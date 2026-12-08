@@ -9,7 +9,7 @@ const GUIDE_TEXT = {
   katalog: [
     ['1. Cek Status', 'Hijau = Aktif (bisa dibuka), Merah = Mati'],
     ['2. Filter Cepat', 'Klik jenis layanan atau alamat server (IP)'],
-    ['3. Unduh Data', 'Klik tombol Unduh Excel (CSV) di kanan atas'],
+    ['3. Unduh Data', 'Klik tombol Unduh Excel di kanan atas'],
   ],
   desa: [
     ['1. Lihat Cakupan', 'Grafik lingkaran & batang menunjukkan % desa aktif'],

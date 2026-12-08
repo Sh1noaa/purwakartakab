@@ -14,9 +14,9 @@ import {
   formatNumber,
   formatPercent,
   toReadableName,
-  exportToCsv,
   toSafeExternalUrl,
 } from '../utils/format.js';
+import { exportToExcel } from '../utils/excelExport.js';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'Semua' },
@@ -158,21 +158,23 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         page: 1,
         limit: 1000,
       });
-      exportToCsv(
-        `katalog-aplikasi-purwakarta-${statusFilter.toLowerCase()}.csv`,
-        [
-          { key: 'no', label: 'No', value: (_r, i) => i + 1 },
-          { key: 'namaAplikasi', label: 'Dinas / Instansi' },
+      exportToExcel({
+        filename: `katalog-aplikasi-purwakarta-${statusFilter.toLowerCase()}.xlsx`,
+        sheetName: 'Katalog Aplikasi',
+        title: 'KATALOG APLIKASI KABUPATEN PURWAKARTA',
+        columns: [
+          { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
+          { key: 'namaAplikasi', label: 'Dinas / Instansi', value: (r) => toReadableName(r.namaAplikasi) },
           { key: 'url', label: 'Alamat Aplikasi (URL)' },
           { key: 'layanan', label: 'Jenis Layanan' },
-          { key: 'status', label: 'Status' },
-          { key: 'serverIp', label: 'Alamat Server (IP)' },
-          { key: 'lokasiServer', label: 'Lokasi Server' },
+          { key: 'status', label: 'Status', align: 'center', isStatus: true },
+          { key: 'serverIp', label: 'Alamat Server (IP)', align: 'center' },
+          { key: 'lokasiServer', label: 'Lokasi Server', align: 'center' },
         ],
-        res.rows || []
-      );
+        rows: res.rows || [],
+      });
     } catch {
-      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
+      setError('Gagal mengunduh file Excel. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }

@@ -16,9 +16,9 @@ import {
   toReadableName,
   getInitials,
   getAvatarTone,
-  exportToCsv,
   toSafeExternalUrl,
 } from '../utils/format.js';
+import { exportToExcel } from '../utils/excelExport.js';
 
 const TYPE_OPTIONS = [
   { id: 'all', label: 'Semua' },
@@ -170,19 +170,26 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         page: 1,
         limit: 1000,
       });
-      exportToCsv(
-        `data-subdomain-purwakarta-${typeFilter}.csv`,
-        [
-          { key: 'no', label: 'No', value: (_r, i) => i + 1 },
-          { key: 'namaOpd', label: 'Dinas / Instansi (OPD)' },
+      exportToExcel({
+        filename: `data-subdomain-purwakarta-${typeFilter}.xlsx`,
+        sheetName: 'Data Subdomain',
+        title: 'DATA SUBDOMAIN PURWAKARTAKAB.GO.ID',
+        columns: [
+          { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
+          { key: 'namaOpd', label: 'Dinas / Instansi (OPD)', value: (r) => toReadableName(r.namaOpd) },
           { key: 'domainName', label: 'Alamat Website / Subdomain' },
-          { key: 'keterangan', label: 'Kategori' },
-          { key: 'status', label: 'Status' },
+          {
+            key: 'keterangan',
+            label: 'Kategori',
+            align: 'center',
+            value: (r) => (r.keterangan === 'WEBSITE' ? 'Website Utama' : 'Aplikasi'),
+          },
+          { key: 'status', label: 'Status', align: 'center', isStatus: true },
         ],
-        res.rows || []
-      );
+        rows: res.rows || [],
+      });
     } catch {
-      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
+      setError('Gagal mengunduh file Excel. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }

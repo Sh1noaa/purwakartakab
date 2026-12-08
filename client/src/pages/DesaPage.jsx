@@ -11,9 +11,9 @@ import {
   formatNumber,
   formatPercent,
   toReadableName,
-  exportToCsv,
   toSafeExternalUrl,
 } from '../utils/format.js';
+import { exportToExcel } from '../utils/excelExport.js';
 
 const STATUS_TABS = [
   { id: 'all', label: 'Semua' },
@@ -173,20 +173,28 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         page: 1,
         limit: 1000,
       });
-      exportToCsv(
-        `domain-desa-purwakarta-${statusFilter.toLowerCase().replace(/\s+/g, '-')}.csv`,
-        [
-          { key: 'no', label: 'No', value: (_r, i) => i + 1 },
-          { key: 'kecamatan', label: 'Kecamatan' },
-          { key: 'namaDesa', label: 'Nama Desa' },
+      exportToExcel({
+        filename: `domain-desa-purwakarta-${statusFilter.toLowerCase().replace(/\s+/g, '-')}.xlsx`,
+        sheetName: 'Domain Desa.id',
+        title: 'DATA DOMAIN DESA.ID KABUPATEN PURWAKARTA',
+        columns: [
+          { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
+          { key: 'kecamatan', label: 'Kecamatan', value: (r) => toReadableName(r.kecamatan) },
+          { key: 'namaDesa', label: 'Nama Desa', value: (r) => toReadableName(r.namaDesa) },
           { key: 'domainDesa', label: 'Alamat Website Desa' },
-          { key: 'status', label: 'Status' },
-          { key: 'keterangan', label: 'Keterangan' },
+          {
+            key: 'status',
+            label: 'Status',
+            align: 'center',
+            isStatus: true,
+            value: (r) => FRIENDLY_STATUS[r.status] || r.status,
+          },
+          { key: 'keterangan', label: 'Keterangan', value: (r) => toReadableName(r.keterangan) },
         ],
-        res.rows || []
-      );
+        rows: res.rows || [],
+      });
     } catch {
-      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
+      setError('Gagal mengunduh file Excel. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }
