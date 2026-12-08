@@ -12,6 +12,7 @@ import {
   formatPercent,
   toReadableName,
   exportToCsv,
+  toSafeExternalUrl,
 } from '../utils/format.js';
 
 const STATUS_TABS = [
@@ -184,6 +185,8 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         ],
         res.rows || []
       );
+    } catch {
+      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }
@@ -218,21 +221,28 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         key: 'domainDesa',
         label: 'Alamat Website Desa',
         width: '34%',
-        render: (row) => (
-          <div className="tbl-host-cell">
-            <a
-              href={`https://${row.domainDesa}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tbl-link"
-              title={`Buka https://${row.domainDesa} di tab baru`}
-            >
-              <span className="tbl-link-text">{row.domainDesa}</span>
-              <span className="tbl-link-arrow" aria-hidden="true">↗</span>
-            </a>
-            <CopyButton text={row.domainDesa} label={`Salin ${row.domainDesa}`} showText={true} />
-          </div>
-        ),
+        render: (row) => {
+          const safeHref = toSafeExternalUrl(row.domainDesa);
+          return (
+            <div className="tbl-host-cell">
+              {safeHref ? (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tbl-link"
+                  title={`Buka ${safeHref} di tab baru`}
+                >
+                  <span className="tbl-link-text">{row.domainDesa}</span>
+                  <span className="tbl-link-arrow" aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="tbl-link-text">{row.domainDesa}</span>
+              )}
+              <CopyButton text={row.domainDesa} label={`Salin ${row.domainDesa}`} showText={true} />
+            </div>
+          );
+        },
       },
       {
         key: 'namaDesa',

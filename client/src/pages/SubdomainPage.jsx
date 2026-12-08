@@ -17,6 +17,7 @@ import {
   getInitials,
   getAvatarTone,
   exportToCsv,
+  toSafeExternalUrl,
 } from '../utils/format.js';
 
 const TYPE_OPTIONS = [
@@ -180,6 +181,8 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         ],
         res.rows || []
       );
+    } catch {
+      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }
@@ -216,21 +219,28 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         key: 'domainName',
         label: 'Alamat Website',
         width: '45%',
-        render: (row) => (
-          <div className="tbl-host-cell">
-            <a
-              href={`https://${row.domainName}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tbl-link"
-              title={`Klik untuk membuka https://${row.domainName} di tab baru`}
-            >
-              <span className="tbl-link-text">{row.domainName}</span>
-              <span className="tbl-link-arrow" aria-hidden="true">↗</span>
-            </a>
-            <CopyButton text={row.domainName} label={`Salin ${row.domainName}`} showText={true} />
-          </div>
-        ),
+        render: (row) => {
+          const safeHref = toSafeExternalUrl(row.domainName);
+          return (
+            <div className="tbl-host-cell">
+              {safeHref ? (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tbl-link"
+                  title={`Klik untuk membuka ${safeHref} di tab baru`}
+                >
+                  <span className="tbl-link-text">{row.domainName}</span>
+                  <span className="tbl-link-arrow" aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="tbl-link-text">{row.domainName}</span>
+              )}
+              <CopyButton text={row.domainName} label={`Salin ${row.domainName}`} showText={true} />
+            </div>
+          );
+        },
       },
       {
         key: 'namaOpd',

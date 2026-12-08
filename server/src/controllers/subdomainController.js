@@ -128,7 +128,7 @@ export async function getSubdomainSummary(req, res, next) {
 export async function getSubdomainList(req, res, next) {
   try {
     const type = String(req.query.type || 'all').toLowerCase();
-    const search = String(req.query.search || '').trim();
+    const search = String(req.query.search || '').trim().slice(0, 120);
     const page = Math.max(1, Number(req.query.page || 1) || 1);
     const limit = Math.min(1000, Math.max(1, Number(req.query.limit || 25) || 25));
     const offset = (page - 1) * limit;

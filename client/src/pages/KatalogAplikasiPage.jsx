@@ -15,6 +15,7 @@ import {
   formatPercent,
   toReadableName,
   exportToCsv,
+  toSafeExternalUrl,
 } from '../utils/format.js';
 
 const STATUS_OPTIONS = [
@@ -170,6 +171,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         ],
         res.rows || []
       );
+    } catch {
+      setError('Gagal mengunduh file CSV. Silakan coba lagi.');
     } finally {
       setExporting(false);
     }
@@ -201,21 +204,28 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         key: 'url',
         label: 'Alamat Aplikasi (URL)',
         width: '28%',
-        render: (row) => (
-          <div className="tbl-host-cell">
-            <a
-              href={`https://${row.url}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tbl-link"
-              title={`Buka https://${row.url} di tab baru`}
-            >
-              <span className="tbl-link-text">{row.url}</span>
-              <span className="tbl-link-arrow" aria-hidden="true">↗</span>
-            </a>
-            <CopyButton text={row.url} label={`Salin link ${row.url}`} />
-          </div>
-        ),
+        render: (row) => {
+          const safeHref = toSafeExternalUrl(row.url);
+          return (
+            <div className="tbl-host-cell">
+              {safeHref ? (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tbl-link"
+                  title={`Buka ${safeHref} di tab baru`}
+                >
+                  <span className="tbl-link-text">{row.url}</span>
+                  <span className="tbl-link-arrow" aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="tbl-link-text">{row.url}</span>
+              )}
+              <CopyButton text={row.url} label={`Salin link ${row.url}`} />
+            </div>
+          );
+        },
       },
       {
         key: 'namaAplikasi',

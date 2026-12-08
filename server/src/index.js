@@ -15,7 +15,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT || 5000);
+
+// HTTP Security Headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
@@ -28,29 +38,22 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Origin tidak diizinkan oleh CORS'));
+      const err = new Error('Origin tidak diizinkan oleh CORS');
+      err.status = 403;
+      return callback(err);
     },
+    methods: ['GET', 'HEAD', 'OPTIONS'],
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '16kb' }));
 
-// API Healthcheck
+// API Healthcheck (tanpa membocorkan host, port, nama database, atau pesan error internal)
 app.get('/api/health', async (_req, res) => {
   try {
     await testConnection();
-    res.json({
-      ok: true,
-      database: process.env.DB_NAME || 'dashboard_purwakarta',
-      host: process.env.DB_HOST || '127.0.0.1',
-      port: Number(process.env.DB_PORT || 3306),
-      timestamp: new Date().toISOString(),
-    });
-  } catch (err) {
-    res.status(503).json({
-      ok: false,
-      message: 'Koneksi database MySQL Laragon gagal',
-      error: err.message,
-    });
+    res.json({ ok: true, status: 'healthy' });
+  } catch {
+    res.status(503).json({ ok: false, status: 'unavailable' });
   }
 });
 
@@ -75,11 +78,11 @@ if (fs.existsSync(clientDist)) {
 
 // Global error handler
 app.use((err, _req, res, _next) => {
-  console.error('[API Error]', err);
-  res.status(500).json({
+  const status = err.status || 500;
+  if (status >= 500) console.error('[API Error]', err);
+  res.status(status).json({
     ok: false,
-    message: 'Terjadi kesalahan pada server',
-    error: process.env.NODE_ENV === 'production' ? undefined : err.message,
+    message: status === 403 ? 'Akses ditolak' : 'Terjadi kesalahan pada server',
   });
 });
 

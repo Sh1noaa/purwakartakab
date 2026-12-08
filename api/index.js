@@ -158,6 +158,9 @@ const DATA = buildDataset();
 function sendJson(res, status, payload) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'public, max-age=30');
   res.end(JSON.stringify(payload));
 }
@@ -174,19 +177,18 @@ function paginate(items, pageRaw, limitRaw) {
 }
 
 export default function handler(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return sendJson(res, 405, { ok: false, message: 'Metode tidak diizinkan' });
+  }
+
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname.replace(/\/+$/, '');
   const sp = url.searchParams;
 
-  // Healthcheck
+  // Healthcheck (minimal, tanpa informasi internal)
   if (pathname === '/api/health') {
-    return sendJson(res, 200, {
-      ok: true,
-      database: 'dashboard_purwakarta (cloud)',
-      host: 'vercel-serverless',
-      port: 443,
-      timestamp: new Date().toISOString(),
-    });
+    return sendJson(res, 200, { ok: true, status: 'healthy' });
   }
 
   // ==========================================

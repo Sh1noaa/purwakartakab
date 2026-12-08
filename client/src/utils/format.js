@@ -50,9 +50,24 @@ export function getAvatarTone(index) {
   return AVATAR_TONES[index % AVATAR_TONES.length];
 }
 
+export function toSafeExternalUrl(raw) {
+  if (!raw) return null;
+  const cleaned = String(raw)
+    .trim()
+    .replace(/^https?:\/\//i, '');
+  if (!cleaned || !/^[a-z0-9.-]+(\/[^\s"'<>]*)?$/i.test(cleaned)) {
+    return null;
+  }
+  return `https://${cleaned}`;
+}
+
 export function exportToCsv(filename, columns, rows) {
   const escapeCell = (val) => {
-    const str = val === null || val === undefined ? '' : String(val);
+    let str = val === null || val === undefined ? '' : String(val);
+    // Cegah CSV / Excel Formula Injection
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     if (/[",\r\n;]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }
