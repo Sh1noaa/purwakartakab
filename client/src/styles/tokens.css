@@ -1,0 +1,159 @@
+/* =========================================================
+   DESIGN TOKENS — Friendly Light Bento + Diskominfo Blue
+   ========================================================= */
+
+:root {
+  /* Surfaces (sentuhan biru es lembut khas Diskominfo) */
+  --bg-canvas: #eef3f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5fa;
+  --bg-hover: #f5f9fe;
+  --bg-active-soft: #e3eefb;
+
+  /* Ink / Text (kontras ramah baca WCAG AA/AAA) */
+  --text-primary: #122033;
+  --text-secondary: #42546a;
+  --text-muted: #64768c;
+  --text-inverse: #ffffff;
+
+  /* Borders & Dividers */
+  --border-subtle: rgba(14, 78, 146, 0.085);
+  --border-default: rgba(14, 78, 146, 0.15);
+  --border-strong: rgba(11, 92, 173, 0.36);
+
+  /* Brand Diskominfo Purwakarta Blue */
+  --brand-blue: #0b5cad;
+  --brand-blue-mid: #0e78c9;
+  --brand-cyan: #0897db;
+  --brand-blue-dark: #084582;
+  --brand-blue-soft: #e5f1fc;
+  --brand-blue-text: #0a4c8c;
+  --brand-gradient: linear-gradient(135deg, #0b5cad 0%, #0d85d0 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #094f96 0%, #0a74b8 100%);
+
+  /* Dark Neutral Accent (untuk pill badge callout agar tetap tajam) */
+  --ink-dark: #102a47;
+
+  /* Badge Lime Lembut (tetap mempertahankan aksen segar referensi) */
+  --accent-lime-bg: #dff56b;
+  --accent-lime-text: #273605;
+
+  /* Grafik Batang — Variasi 1: Biru Diskominfo + Highlight Koral */
+  --bar-blue-cap: #1684db;
+  --bar-blue-soft: rgba(22, 132, 219, 0.40);
+  --bar-blue-fade: rgba(22, 132, 219, 0.03);
+
+  --bar-coral-cap: #f16642;
+  --bar-coral-soft: rgba(241, 102, 66, 0.45);
+  --bar-coral-fade: rgba(241, 102, 66, 0.03);
+
+  /* Grafik Batang — Variasi 2 (Desa.id): Hijau Segar + Highlight Biru Diskominfo */
+  --bar-green-cap: #2da668;
+  --bar-green-soft: rgba(45, 166, 104, 0.38);
+  --bar-green-fade: rgba(45, 166, 104, 0.03);
+
+  /* Semantic Status (ramah pemula) */
+  --status-green: #24a46b;
+  --status-green-bg: #e6f6ee;
+  --status-green-text: #126240;
+
+  --status-amber: #e29d26;
+  --status-amber-bg: #fef4df;
+  --status-amber-text: #7e5105;
+
+  --status-coral: #e45946;
+  --status-coral-bg: #fdece9;
+  --status-coral-text: #962c1c;
+
+  --status-cyan: #0b90b8;
+  --status-cyan-bg: #e4f5fb;
+  --status-cyan-text: #0a5870;
+
+  /* Soft Icon Bubbles untuk Kartu KPI */
+  --icon-blue-bg: #e4f1fd;
+  --icon-blue-fg: #0b5cad;
+  --icon-amber-bg: #fef3dc;
+  --icon-amber-fg: #b46a06;
+  --icon-green-bg: #e5f6ee;
+  --icon-green-fg: #18794e;
+  --icon-coral-bg: #fdece8;
+  --icon-coral-fg: #be3e2a;
+  --icon-cyan-bg: #e3f5fb;
+  --icon-cyan-fg: #0a7496;
+
+  /* Radii */
+  --radius-card: 20px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(11, 58, 108, 0.04), 0 6px 20px rgba(11, 58, 108, 0.03);
+  --shadow-pill: 0 1px 4px rgba(11, 58, 108, 0.06);
+  --shadow-brand: 0 4px 12px rgba(11, 92, 173, 0.24);
+  --shadow-popover: 0 14px 36px rgba(11, 44, 82, 0.14), 0 2px 8px rgba(11, 44, 82, 0.06);
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 280px at 50% -60px,
+    rgba(12, 132, 212, 0.12) 0%,
+    rgba(12, 132, 212, 0.03) 50%,
+    transparent 75%
+  );
+  background-repeat: no-repeat;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

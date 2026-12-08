@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables (JANGAN di-push ke GitHub)
+.env
+.env.*
+server/.env
+server/.env.*
+client/.env
+client/.env.*
+!.env.example
+!server/.env.example
+
+# Build outputs
+dist/
+client/dist/
+.vercel/
+
+# Logs & temporary files
+*.log
+.playwright-mcp/
+.DS_Store
+Thumbs.db
