@@ -376,7 +376,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
 
       {error && (
         <div className="alert-banner" role="alert">
-          {error} — Pastikan aplikasi Laragon (MySQL) sudah dijalankan.
+          Gagal memuat data katalog. Silakan muat ulang halaman beberapa saat lagi.
         </div>
       )}
 

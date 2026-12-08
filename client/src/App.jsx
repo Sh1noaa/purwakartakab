@@ -4,7 +4,6 @@ import GuideBanner from './components/GuideBanner.jsx';
 import SubdomainPage from './pages/SubdomainPage.jsx';
 import KatalogAplikasiPage from './pages/KatalogAplikasiPage.jsx';
 import DesaPage from './pages/DesaPage.jsx';
-import { getHealth } from './services/api.js';
 
 function resolvePageFromPath(pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -18,27 +17,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [resetSignal, setResetSignal] = useState(0);
-  const [showGuide, setShowGuide] = useState(true);
-  const [dbStatus, setDbStatus] = useState('checking');
-  const [dbMeta, setDbMeta] = useState(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 220);
     return () => clearTimeout(t);
   }, [searchQuery]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getHealth(controller.signal)
-      .then((res) => {
-        setDbStatus(res?.ok ? 'ok' : 'error');
-        setDbMeta(res || null);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setDbStatus('error');
-      });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     const pageMeta = PAGES.find((p) => p.id === activePage) || PAGES[0];
@@ -80,9 +64,6 @@ export default function App() {
           onNavigate={handleNavigate}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onReset={handleReset}
-          dbStatus={dbStatus}
-          dbMeta={dbMeta}
           showGuide={showGuide}
           onToggleGuide={() => setShowGuide((v) => !v)}
         />
@@ -135,7 +116,7 @@ export default function App() {
           </div>
           <div className="footer-copy">
             <strong>Dinas Komunikasi dan Informatika Kabupaten Purwakarta</strong>
-            <span>Portal Data purwakartakab.go.id · Terhubung ke MySQL Laragon (data contoh)</span>
+            <span>Pemerintah Kabupaten Purwakarta · purwakartakab.go.id</span>
           </div>
         </footer>
       </div>

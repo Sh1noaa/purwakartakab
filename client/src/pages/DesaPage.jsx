@@ -284,7 +284,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
           <span className="page-eyebrow is-green">Halaman 3 dari 3 · Website Desa Resmi</span>
           <h1 className="page-title">Domain Desa.id Purwakarta</h1>
           <p className="page-subtitle">
-            Perkembangan aktivasi website resmi desa (*.desa.id) per kecamatan — menggunakan data contoh sementara
+            Perkembangan aktivasi website resmi desa (*.desa.id) per kecamatan di Kabupaten Purwakarta
           </p>
         </div>
 
@@ -364,7 +364,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
 
       {error && (
         <div className="alert-banner" role="alert">
-          {error} — Pastikan aplikasi Laragon (MySQL) sudah dijalankan.
+          Gagal memuat data domain desa. Silakan muat ulang halaman beberapa saat lagi.
         </div>
       )}
 
@@ -462,7 +462,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                 </span>
                 <span className="kpi-label">Total Desa</span>
               </span>
-              <span className="badge-soft">Contoh</span>
+              <span className="badge-soft">Terdata</span>
             </div>
             <div className="kpi-bottom">
               <span className="kpi-value">{formatNumber(kpi.totalDesa)}</span>

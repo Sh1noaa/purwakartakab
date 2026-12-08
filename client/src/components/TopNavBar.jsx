@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 
 export const PAGES = [
   {
@@ -48,34 +48,10 @@ export default function TopNavBar({
   onNavigate,
   searchQuery,
   onSearchChange,
-  onReset,
-  dbStatus,
-  dbMeta,
   showGuide,
   onToggleGuide,
 }) {
-  const statusWrapRef = useRef(null);
-  const [statusOpen, setStatusOpen] = useState(false);
-
   const current = PAGES.find((p) => p.id === activePage) || PAGES[0];
-
-  useEffect(() => {
-    if (!statusOpen) return;
-    const onOutside = (e) => {
-      if (statusWrapRef.current && !statusWrapRef.current.contains(e.target)) {
-        setStatusOpen(false);
-      }
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setStatusOpen(false);
-    };
-    document.addEventListener('mousedown', onOutside);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onOutside);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [statusOpen]);
 
   return (
     <header className="nav-header" role="banner">
@@ -170,67 +146,6 @@ export default function TopNavBar({
               <circle cx="12" cy="17" r="0.8" fill="currentColor" />
             </svg>
           </button>
-
-          <div className="nav-status-wrap" ref={statusWrapRef}>
-            <button
-              type="button"
-              className="nav-icon-btn"
-              onClick={() => setStatusOpen((v) => !v)}
-              aria-expanded={statusOpen}
-              aria-haspopup="dialog"
-              aria-label="Lihat status koneksi database"
-              title="Info koneksi database & reset"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <ellipse cx="12" cy="5.5" rx="7.5" ry="3" />
-                <path d="M4.5 5.5v6.5c0 1.65 3.36 3 7.5 3s7.5-1.35 7.5-3V5.5" />
-                <path d="M4.5 12v6.5c0 1.65 3.36 3 7.5 3s7.5-1.35 7.5-3V12" />
-              </svg>
-              <span
-                className={`nav-status-dot ${
-                  dbStatus === 'ok' ? 'is-ok' : dbStatus === 'error' ? 'is-err' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {statusOpen && (
-              <div className="nav-popover" role="dialog" aria-label="Status Koneksi Database">
-                <div className="nav-popover-head">
-                  <span className="nav-popover-title">Status Database</span>
-                  <span className={`badge-status ${dbStatus === 'ok' ? 'is-aktif' : 'is-mati'}`}>
-                    <span className="badge-dot" />
-                    {dbStatus === 'ok' ? 'Aktif' : dbStatus === 'error' ? 'Terputus' : 'Cek...'}
-                  </span>
-                </div>
-                <p className="nav-popover-note">
-                  Data dibaca langsung dari MySQL Laragon. Saat ini menampilkan <strong>data contoh</strong> sambil menunggu data resmi.
-                </p>
-                <dl className="nav-popover-meta">
-                  <div>
-                    <dt>Nama Database</dt>
-                    <dd>{dbMeta?.database || 'dashboard_purwakarta'}</dd>
-                  </div>
-                  <div>
-                    <dt>Alamat Server</dt>
-                    <dd>{dbMeta?.host || '127.0.0.1'}:{dbMeta?.port || 3306}</dd>
-                  </div>
-                </dl>
-                <div className="nav-popover-actions">
-                  <button
-                    type="button"
-                    className="btn-soft btn-sm btn-full"
-                    onClick={() => {
-                      onReset();
-                      setStatusOpen(false);
-                    }}
-                  >
-                    Tampilkan Semua Data (Reset)
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
 
           <div
             className="nav-seal-btn"

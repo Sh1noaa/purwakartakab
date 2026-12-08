@@ -347,7 +347,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
 
       {error && (
         <div className="alert-banner" role="alert">
-          {error} — Pastikan aplikasi Laragon (MySQL) sudah dijalankan.
+          Gagal memuat data. Silakan muat ulang halaman beberapa saat lagi.
         </div>
       )}
 
@@ -490,7 +490,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
                 </svg>
                 Ringkasan Singkat
               </span>
-              <span className="insight-meta">Otomatis dari database</span>
+              <span className="insight-meta">Ringkasan data</span>
             </div>
 
             <p className="insight-body">
