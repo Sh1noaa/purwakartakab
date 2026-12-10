@@ -6,12 +6,12 @@ import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ExportButton from '../components/ExportButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
+import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
 import { getDesaFilters, getDesaSummary, getDesaList } from '../services/api.js';
 import {
   formatNumber,
   formatPercent,
   toReadableName,
-  toSafeExternalUrl,
 } from '../utils/format.js';
 import { exportToExcel } from '../utils/excelExport.js';
 
@@ -56,6 +56,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
   const [selectedKec, setSelectedKec] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [exporting, setExporting] = useState(false);
+  const [expandedRowId, setExpandedRowId] = useState(null);
 
   const [kpi, setKpi] = useState({
     totalKecamatan: 0,
@@ -64,6 +65,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
     totalBelumAktif: 0,
     totalMati: 0,
   });
+  const [tabCounts, setTabCounts] = useState({ all: 0, Aktif: 0, 'Belum Aktif': 0, Mati: 0 });
   const [kecChart, setKecChart] = useState([]);
   const [desaChart, setDesaChart] = useState([]);
   const [error, setError] = useState('');
@@ -98,19 +100,31 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
     if (resetSignal === 0 || !filtersLoaded) return;
     setSelectedKec(filterItems.map((i) => i.key));
     setStatusFilter('all');
+    setExpandedRowId(null);
     setPage(1);
   }, [resetSignal, filtersLoaded, filterItems]);
 
   useEffect(() => {
     setPage(1);
+    setExpandedRowId(null);
   }, [searchQuery]);
 
+  // Summary selalu tersinkron penuh dengan SEMUA filter (status, kecamatan, search)
   useEffect(() => {
     if (!filtersLoaded) return;
     const controller = new AbortController();
-    getDesaSummary(selectedKec, filterItems.length, controller.signal)
+    getDesaSummary(
+      {
+        selectedKec,
+        allCount: filterItems.length,
+        status: statusFilter,
+        search: searchQuery,
+      },
+      controller.signal
+    )
       .then((res) => {
         if (res.kpi) setKpi(res.kpi);
+        if (res.tabCounts) setTabCounts(res.tabCounts);
         setKecChart(res.presentaseKecamatan || []);
         setDesaChart(res.presentaseDesa || []);
         setError('');
@@ -119,7 +133,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         if (!controller.signal.aborted) setError(`Gagal memuat ringkasan Desa.id: ${err.message}`);
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedKec, filterItems.length]);
+  }, [filtersLoaded, selectedKec, filterItems.length, statusFilter, searchQuery]);
 
   useEffect(() => {
     if (!filtersLoaded) return;
@@ -152,6 +166,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
       } else {
         setSelectedKec([kec]);
       }
+      setExpandedRowId(null);
       setPage(1);
     },
     [singleKec, filterItems]
@@ -159,7 +174,12 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
 
   const handleToggleStatus = useCallback((nextStatus) => {
     setStatusFilter((prev) => (prev === nextStatus ? 'all' : nextStatus));
+    setExpandedRowId(null);
     setPage(1);
+  }, []);
+
+  const handleRowClick = useCallback((row) => {
+    setExpandedRowId((prev) => (prev === row.id ? null : row.id));
   }, []);
 
   const handleExport = async () => {
@@ -190,6 +210,8 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             value: (r) => FRIENDLY_STATUS[r.status] || r.status,
           },
           { key: 'keterangan', label: 'Keterangan', value: (r) => toReadableName(r.keterangan) },
+          { key: 'picNama', label: 'PIC Desa' },
+          { key: 'picKontak', label: 'Kontak PIC' },
         ],
         rows: res.rows || [],
       });
@@ -200,6 +222,9 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
     }
   };
 
+  const isStatusFiltered = statusFilter !== 'all';
+  const statusLabelLower = (FRIENDLY_STATUS[statusFilter] || statusFilter).toLowerCase();
+
   const barData = useMemo(() => {
     return kecChart.slice(0, 8).map((k) => {
       const readable = toReadableName(k.kecamatan);
@@ -209,10 +234,12 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         fullLabel: `Kec. ${readable}`,
         value: k.persen,
         valueLabel: `${Math.round(k.persen)}%`,
-        subtext: `${k.totalAktif} dari ${k.totalDesa} desa aktif`,
+        subtext: isStatusFiltered
+          ? `${k.matchedDesa} dari ${k.totalDesa} desa (${statusLabelLower})`
+          : `${k.totalAktif} dari ${k.totalDesa} desa aktif`,
       };
     });
-  }, [kecChart]);
+  }, [kecChart, isStatusFiltered, statusLabelLower]);
 
   const totalDesa = kpi.totalDesa || 0;
   const pctAktifNum = totalDesa > 0 ? (kpi.totalAktif / totalDesa) * 100 : 0;
@@ -228,41 +255,45 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
       {
         key: 'domainDesa',
         label: 'Alamat Website Desa',
-        width: '34%',
-        render: (row) => {
-          const safeHref = toSafeExternalUrl(row.domainDesa);
-          return (
-            <div className="tbl-host-cell">
-              {safeHref ? (
-                <a
-                  href={safeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tbl-link"
-                  title={`Buka ${safeHref} di tab baru`}
-                >
-                  <span className="tbl-link-text">{row.domainDesa}</span>
-                  <span className="tbl-link-arrow" aria-hidden="true">↗</span>
-                </a>
-              ) : (
-                <span className="tbl-link-text">{row.domainDesa}</span>
-              )}
-              <CopyButton text={row.domainDesa} label={`Salin ${row.domainDesa}`} showText={true} />
-            </div>
-          );
-        },
+        width: '27%',
+        render: (row) => (
+          <div className="tbl-host-cell">
+            <button
+              type="button"
+              className="tbl-link-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRowClick(row);
+              }}
+              title="Klik untuk melihat info lengkap website desa & kontak PIC"
+            >
+              <span className="tbl-link-text">{row.domainDesa}</span>
+            </button>
+            <CopyButton text={row.domainDesa} label={`Salin ${row.domainDesa}`} showText={true} />
+          </div>
+        ),
       },
       {
         key: 'namaDesa',
         label: 'Nama Desa',
-        width: '20%',
+        width: '15%',
         render: (row) => <span className="tbl-opd-text">{toReadableName(row.namaDesa)}</span>,
       },
       {
         key: 'kecamatan',
         label: 'Kecamatan',
-        width: '18%',
+        width: '13%',
         render: (row) => <span className="tbl-muted-text">{toReadableName(row.kecamatan)}</span>,
+      },
+      {
+        key: 'picNama',
+        label: 'PIC Desa',
+        width: '14%',
+        render: (row) => (
+          <span className="tbl-pic-mini" title={`${row.picNama} · ${row.picJabatan}`}>
+            {row.picNama}
+          </span>
+        ),
       },
       {
         key: 'status',
@@ -286,11 +317,52 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
       {
         key: 'keterangan',
         label: 'Keterangan',
-        width: '13%',
+        width: '16%',
         align: 'right',
-        render: (row) => <span className="tbl-tiny-text">{toReadableName(row.keterangan)}</span>,
+        render: (row) => (
+          <span className="tbl-tiny-text" title={toReadableName(row.keterangan)}>
+            {toReadableName(row.keterangan)}
+          </span>
+        ),
       },
     ],
+    [handleRowClick]
+  );
+
+  const renderExpandedRow = useCallback(
+    (row) => (
+      <InlineWebsiteDetail
+        title={row.domainDesa}
+        subtitle={`Desa ${toReadableName(row.namaDesa)}, Kec. ${toReadableName(row.kecamatan)}`}
+        domain={row.domainDesa}
+        badges={[
+          {
+            label: FRIENDLY_STATUS[row.status] || row.status,
+            className: `badge-status ${
+              row.status === 'Aktif' ? 'is-aktif' : row.status === 'Belum Aktif' ? 'is-proses' : 'is-mati'
+            }`,
+            dot: true,
+          },
+          { label: toReadableName(row.keterangan), className: 'badge-soft' },
+        ]}
+        description={`Website resmi Pemerintah Desa ${toReadableName(row.namaDesa)}, Kecamatan ${toReadableName(row.kecamatan)}, Kabupaten Purwakarta.`}
+        catatan={row.catatan}
+        metaItems={[
+          { label: 'Nama Desa', value: `Desa ${toReadableName(row.namaDesa)}` },
+          { label: 'Kecamatan', value: `Kec. ${toReadableName(row.kecamatan)}` },
+          { label: 'Domain Desa', value: row.domainDesa, mono: true },
+          { label: 'Status Aktivasi', value: FRIENDLY_STATUS[row.status] || row.status },
+        ]}
+        pic={{
+          picNama: row.picNama,
+          picJabatan: row.picJabatan,
+          picKontak: row.picKontak,
+          picEmail: row.picEmail,
+          picSource: row.picSource,
+        }}
+        onClose={() => setExpandedRowId(null)}
+      />
+    ),
     []
   );
 
@@ -299,10 +371,10 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
       {/* Header Judul & Kontrol Berlabel */}
       <div className="page-head">
         <div className="page-head-copy">
-          <span className="page-eyebrow is-green">Halaman 3 dari 3 · Website Desa Resmi</span>
-          <h1 className="page-title">Domain Desa.id Purwakarta</h1>
+          <span className="page-eyebrow is-green">Portal Informasi Publik · Website Resmi Desa</span>
+          <h1 className="page-title">Direktori Website Desa.id Purwakarta</h1>
           <p className="page-subtitle">
-            Perkembangan aktivasi website resmi desa (*.desa.id) per kecamatan di Kabupaten Purwakarta
+            Cari alamat website resmi desa (*.desa.id) di seluruh kecamatan Kabupaten Purwakarta beserta status akses dan kontak pengelolanya
           </p>
         </div>
 
@@ -317,7 +389,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                   role="tab"
                   aria-selected={statusFilter === opt.id}
                   className={`seg-btn ${statusFilter === opt.id ? 'is-active' : ''}`}
-                  onClick={() => { setStatusFilter(opt.id); setPage(1); }}
+                  onClick={() => { setStatusFilter(opt.id); setExpandedRowId(null); setPage(1); }}
                 >
                   {opt.label}
                 </button>
@@ -332,7 +404,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               allLabel={`Semua Kec. (${filterItems.length || 17})`}
               items={filterItems}
               selectedKeys={selectedKec}
-              onChangeSelected={(next) => { setSelectedKec(next); setPage(1); }}
+              onChangeSelected={(next) => { setSelectedKec(next); setExpandedRowId(null); setPage(1); }}
               loading={!filtersLoaded}
             />
           </div>
@@ -386,22 +458,37 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         </div>
       )}
 
-      {/* Row 1: Hero Banner Hijau-Biru + 2x2 Kartu Metrik Mini */}
+      {/* Row 1: Hero Banner Hijau-Biru + 2x2 Kartu Metrik Mini Berwarna Lembut */}
       <section className="desa-hero-grid" aria-label="Ringkasan aktivasi domain desa">
         <article className="insight-card insight-mint desa-hero-banner">
           <div className="insight-head">
             <span className="insight-pill">
               <span className="badge-dot is-dot-green" />
-              Capaian Aktivasi Website Desa
+              {isStatusFiltered
+                ? `Ringkasan Pilihan: ${FRIENDLY_STATUS[statusFilter] || statusFilter}`
+                : 'Ketersediaan Website Resmi Desa'}
             </span>
             <span className="insight-meta">{kpi.totalKecamatan} kecamatan terdata</span>
           </div>
 
           <div className="desa-hero-metric">
-            <span className="desa-hero-pct">{formatPercent(kpi.totalAktif, totalDesa)}</span>
+            <span className="desa-hero-pct">
+              {isStatusFiltered
+                ? formatPercent(totalDesa, tabCounts.all || totalDesa)
+                : formatPercent(kpi.totalAktif, totalDesa)}
+            </span>
             <span className="desa-hero-caption">
-              <strong>{kpi.totalAktif}</strong> dari <strong>{totalDesa}</strong> desa sudah punya website{' '}
-              <code>*.desa.id</code> aktif
+              {isStatusFiltered ? (
+                <>
+                  <strong>{totalDesa}</strong> dari <strong>{tabCounts.all}</strong> desa berstatus{' '}
+                  <strong>{FRIENDLY_STATUS[statusFilter] || statusFilter}</strong> pada filter aktif
+                </>
+              ) : (
+                <>
+                  <strong>{kpi.totalAktif}</strong> dari <strong>{totalDesa}</strong> desa di Purwakarta sudah memiliki website{' '}
+                  <code>*.desa.id</code> yang aktif dan dapat diakses
+                </>
+              )}
             </span>
           </div>
 
@@ -418,21 +505,21 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                 className={`insight-chip ${statusFilter === 'Aktif' ? 'is-chip-active' : ''}`}
                 onClick={() => handleToggleStatus('Aktif')}
               >
-                <span className="chip-dot is-green" /> Aktif ({kpi.totalAktif})
+                <span className="chip-dot is-green" /> Aktif ({tabCounts.Aktif})
               </button>
               <button
                 type="button"
                 className={`insight-chip ${statusFilter === 'Belum Aktif' ? 'is-chip-active' : ''}`}
                 onClick={() => handleToggleStatus('Belum Aktif')}
               >
-                <span className="chip-dot is-amber" /> Sedang Proses ({kpi.totalBelumAktif})
+                <span className="chip-dot is-amber" /> Sedang Proses ({tabCounts['Belum Aktif']})
               </button>
               <button
                 type="button"
                 className={`insight-chip ${statusFilter === 'Mati' ? 'is-chip-active' : ''}`}
                 onClick={() => handleToggleStatus('Mati')}
               >
-                <span className="chip-dot is-coral" /> Tidak Aktif ({kpi.totalMati})
+                <span className="chip-dot is-coral" /> Tidak Aktif ({tabCounts.Mati})
               </button>
             </div>
 
@@ -441,17 +528,18 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               className="btn-pill-dark btn-sm"
               onClick={() => {
                 setStatusFilter('Belum Aktif');
+                setExpandedRowId(null);
                 setPage(1);
                 tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             >
-              ↓ Lihat yang Belum Aktif
+              ↓ Lihat yang Sedang Proses
             </button>
           </div>
         </article>
 
         <div className="desa-mini-grid">
-          <article className="bento-card kpi-card kpi-card-compact">
+          <article className="bento-card kpi-card kpi-card-compact kpi-tone-blue">
             <div className="kpi-top">
               <span className="kpi-title-wrap">
                 <span className="kpi-icon-box is-blue" aria-hidden="true">
@@ -470,7 +558,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             </div>
           </article>
 
-          <article className="bento-card kpi-card kpi-card-compact">
+          <article className="bento-card kpi-card kpi-card-compact kpi-tone-cyan">
             <div className="kpi-top">
               <span className="kpi-title-wrap">
                 <span className="kpi-icon-box is-cyan" aria-hidden="true">
@@ -480,7 +568,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                 </span>
                 <span className="kpi-label">Total Desa</span>
               </span>
-              <span className="badge-soft">Terdata</span>
+              <span className="badge-cyan">Terfilter</span>
             </div>
             <div className="kpi-bottom">
               <span className="kpi-value">{formatNumber(kpi.totalDesa)}</span>
@@ -488,7 +576,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             </div>
           </article>
 
-          <article className="bento-card kpi-card kpi-card-compact">
+          <article className="bento-card kpi-card kpi-card-compact kpi-tone-green">
             <div className="kpi-top">
               <span className="kpi-title-wrap">
                 <span className="kpi-icon-box is-green" aria-hidden="true">
@@ -498,7 +586,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                 </span>
                 <span className="kpi-label">Sudah Aktif</span>
               </span>
-              <span className="badge-lime">{formatPercent(kpi.totalAktif, totalDesa, 0)}</span>
+              <span className="badge-green-soft">{formatPercent(kpi.totalAktif, totalDesa, 0)}</span>
             </div>
             <div className="kpi-bottom">
               <span className="kpi-value">{formatNumber(kpi.totalAktif)}</span>
@@ -506,7 +594,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             </div>
           </article>
 
-          <article className="bento-card kpi-card kpi-card-compact">
+          <article className="bento-card kpi-card kpi-card-compact kpi-tone-coral">
             <div className="kpi-top">
               <span className="kpi-title-wrap">
                 <span className="kpi-icon-box is-coral" aria-hidden="true">
@@ -515,8 +603,8 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                     <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
                   </svg>
                 </span>
-                <span className="kpi-label">Belum / Mati</span>
-                <InfoTip text="Gabungan desa yang masih dalam proses aktivasi dan website desa yang sedang tidak aktif." />
+                <span className="kpi-label">Proses / Nonaktif</span>
+                <InfoTip text="Website desa yang masih dalam tahap persiapan aktivasi atau sedang tidak dapat diakses." />
               </span>
               <span className="badge-coral-soft">{formatPercent(needFollowUp, totalDesa, 0)}</span>
             </div>
@@ -528,16 +616,16 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         </div>
       </section>
 
-      {/* Row 2: Presentase Desa (Donut) + Presentase Kecamatan (Batang Hijau + Biru Diskominfo) */}
+      {/* Row 2: Presentase Desa (Donut) + Presentase Kecamatan */}
       <section className="desa-chart-split">
         <article className="bento-card donut-card">
           <div className="card-head">
             <div>
               <div className="card-title-row">
                 <h2 className="card-title">Persentase Status Desa</h2>
-                <InfoTip text="Klik salah satu warna grafik atau kotak keterangan di samping untuk menyaring daftar desa." />
+                <InfoTip text="Klik salah satu warna grafik atau kotak keterangan di samping untuk menyaring seluruh panel." />
               </div>
-              <p className="card-hint">Klik salah satu status untuk menyaring tabel</p>
+              <p className="card-hint">Klik salah satu status untuk menyaring seluruh panel</p>
             </div>
             {statusFilter !== 'all' && (
               <button
@@ -620,10 +708,16 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         <article className="bento-card chart-card">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Persentase per Kecamatan</h2>
+              <h2 className="card-title">
+                {isStatusFiltered
+                  ? `Sebaran Desa ${FRIENDLY_STATUS[statusFilter] || statusFilter} per Kecamatan`
+                  : 'Persentase per Kecamatan'}
+              </h2>
               <p className="card-hint">
                 {singleKec
                   ? `Menyorot Kec. ${toReadableName(singleKec)} — klik lagi untuk melihat semua`
+                  : isStatusFiltered
+                  ? `Persentase desa berstatus ${statusLabelLower} dari total desa per kecamatan · Klik batang untuk menyaring`
                   : '8 kecamatan dengan persentase desa aktif tertinggi · Klik batang untuk menyaring'}
               </p>
             </div>
@@ -635,7 +729,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             maxValue={100}
             selectedKey={singleKec}
             onBarClick={(item) => handleToggleKec(item.key)}
-            emptyText="Belum ada kecamatan dipilih"
+            emptyText="Tidak ada kecamatan yang cocok dengan filter saat ini"
             height={196}
           />
         </article>
@@ -646,9 +740,9 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         <article className="bento-card table-card">
           <div className="card-head card-head-wrap">
             <div>
-              <h2 className="card-title">Daftar Website Desa.id</h2>
+              <h2 className="card-title">Daftar Website Resmi Desa.id</h2>
               <p className="card-hint">
-                Klik alamat berwarna biru untuk membuka website desa, atau klik <strong>Salin</strong>
+                Klik alamat website desa atau baris mana saja untuk melihat <strong>info lengkap desa & kontak pengelola (PIC)</strong>
               </p>
             </div>
           </div>
@@ -662,20 +756,26 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             from={tableData.from}
             to={tableData.to}
             loading={tableData.loading}
-            onPageChange={setPage}
+            onPageChange={(p) => {
+              setExpandedRowId(null);
+              setPage(p);
+            }}
+            expandedRowId={expandedRowId}
+            onRowClick={handleRowClick}
+            renderExpandedRow={renderExpandedRow}
             emptyTitle="Tidak ada data desa yang cocok"
             emptyDescription="Coba hapus filter atau kata kunci pencarian untuk melihat seluruh desa."
             onResetFilter={isFiltered ? onRequestReset : undefined}
-            minWidth="600px"
-            maxBodyHeight={400}
+            minWidth="760px"
+            maxBodyHeight={480}
           />
         </article>
 
         <article className="bento-card rank-card">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Capaian per Kecamatan</h2>
-              <p className="card-hint">Klik kecamatan untuk melihat daftar desanya</p>
+              <h2 className="card-title">Sebaran per Kecamatan</h2>
+              <p className="card-hint">Klik nama kecamatan untuk langsung melihat daftar desanya</p>
             </div>
             {singleKec && (
               <button
@@ -689,13 +789,21 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
           </div>
 
           {kecChart.length === 0 ? (
-            <div className="panel-empty">Belum ada kecamatan terpilih.</div>
+            <div className="panel-empty">Tidak ada kecamatan yang sesuai filter saat ini.</div>
           ) : (
             <ul className="owner-list owner-list-scroll" role="list">
               {kecChart.map((k) => {
                 const isActive = singleKec === k.kecamatan;
                 const barTone =
-                  k.persen >= 75 ? 'is-green' : k.persen >= 60 ? 'is-amber' : 'is-coral';
+                  statusFilter === 'Mati'
+                    ? 'is-coral'
+                    : statusFilter === 'Belum Aktif'
+                    ? 'is-amber'
+                    : k.persen >= 75
+                    ? 'is-green'
+                    : k.persen >= 60
+                    ? 'is-amber'
+                    : 'is-coral';
                 return (
                   <li key={k.kecamatan}>
                     <button
@@ -706,7 +814,9 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
                       <span className="owner-info">
                         <span className="owner-name">{toReadableName(k.kecamatan)}</span>
                         <span className="owner-sub">
-                          {k.totalAktif} dari {k.totalDesa} desa aktif
+                          {isStatusFiltered
+                            ? `${k.matchedDesa} dari ${k.totalDesa} desa (${statusLabelLower})`
+                            : `${k.totalAktif} dari ${k.totalDesa} desa aktif`}
                         </span>
                       </span>
                       <span className="owner-bar-wrap" aria-hidden="true">

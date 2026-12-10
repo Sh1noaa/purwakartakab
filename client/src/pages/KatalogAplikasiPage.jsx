@@ -5,6 +5,7 @@ import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ExportButton from '../components/ExportButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
+import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
 import {
   getKatalogFilters,
   getKatalogSummary,
@@ -14,7 +15,6 @@ import {
   formatNumber,
   formatPercent,
   toReadableName,
-  toSafeExternalUrl,
 } from '../utils/format.js';
 import { exportToExcel } from '../utils/excelExport.js';
 
@@ -35,9 +35,11 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
   const [layananFilter, setLayananFilter] = useState('all');
   const [serverIpFilter, setServerIpFilter] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [expandedRowId, setExpandedRowId] = useState(null);
 
   const [summary, setSummary] = useState({
     kpi: { totalAplikasi: 0, totalUrl: 0, totalServer: 0, totalAktif: 0, totalMati: 0 },
+    tabCounts: { all: 0, aktif: 0, mati: 0 },
     byLokasi: [],
     byLayanan: [],
     topServers: [],
@@ -77,20 +79,34 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
     setStatusFilter('all');
     setLayananFilter('all');
     setServerIpFilter('');
+    setExpandedRowId(null);
     setPage(1);
   }, [resetSignal, filtersLoaded, filterItems]);
 
   useEffect(() => {
     setPage(1);
+    setExpandedRowId(null);
   }, [searchQuery]);
 
+  // Summary selalu tersinkron penuh dengan SEMUA filter (status, layanan, serverIp, instansi, search)
   useEffect(() => {
     if (!filtersLoaded) return;
     const controller = new AbortController();
-    getKatalogSummary(selectedNames, filterItems.length, controller.signal)
+    getKatalogSummary(
+      {
+        selectedNames,
+        allCount: filterItems.length,
+        status: statusFilter,
+        layanan: layananFilter,
+        serverIp: serverIpFilter,
+        search: searchQuery,
+      },
+      controller.signal
+    )
       .then((res) => {
         setSummary({
           kpi: res.kpi || { totalAplikasi: 0, totalUrl: 0, totalServer: 0, totalAktif: 0, totalMati: 0 },
+          tabCounts: res.tabCounts || { all: 0, aktif: 0, mati: 0 },
           byLokasi: res.byLokasi || [],
           byLayanan: res.byLayanan || [],
           topServers: res.topServers || [],
@@ -102,7 +118,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         if (!controller.signal.aborted) setError(`Gagal memuat ringkasan katalog: ${err.message}`);
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedNames, filterItems.length]);
+  }, [filtersLoaded, selectedNames, filterItems.length, statusFilter, layananFilter, serverIpFilter, searchQuery]);
 
   useEffect(() => {
     if (!filtersLoaded) return;
@@ -130,19 +146,26 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
 
   const handleSelectedChange = useCallback((nextNames) => {
     setSelectedNames(nextNames);
+    setExpandedRowId(null);
     setPage(1);
   }, []);
 
   const handleToggleServer = useCallback((ip) => {
     setServerIpFilter((prev) => (prev === ip ? '' : ip));
+    setExpandedRowId(null);
     setPage(1);
   }, []);
 
   const handleFocusMati = useCallback((opdName) => {
     setStatusFilter('Mati');
     if (opdName) setSelectedNames([opdName]);
+    setExpandedRowId(null);
     setPage(1);
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const handleRowClick = useCallback((row) => {
+    setExpandedRowId((prev) => (prev === row.id ? null : row.id));
   }, []);
 
   const handleExport = async () => {
@@ -170,6 +193,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
           { key: 'status', label: 'Status', align: 'center', isStatus: true },
           { key: 'serverIp', label: 'Alamat Server (IP)', align: 'center' },
           { key: 'lokasiServer', label: 'Lokasi Server', align: 'center' },
+          { key: 'picNama', label: 'PIC (Penanggung Jawab)' },
+          { key: 'picKontak', label: 'Kontak PIC' },
         ],
         rows: res.rows || [],
       });
@@ -180,7 +205,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
     }
   };
 
-  const { kpi, byLokasi, byLayanan, topServers, topMatiOpd } = summary;
+  const { kpi, tabCounts, byLokasi, byLayanan, topServers, topMatiOpd } = summary;
   const aktifPct = kpi.totalUrl > 0 ? Math.round((kpi.totalAktif / kpi.totalUrl) * 100) : 0;
   const maxServerLoad = topServers.reduce((m, s) => Math.max(m, s.total || 0), 1);
 
@@ -205,34 +230,28 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
       {
         key: 'url',
         label: 'Alamat Aplikasi (URL)',
-        width: '28%',
-        render: (row) => {
-          const safeHref = toSafeExternalUrl(row.url);
-          return (
-            <div className="tbl-host-cell">
-              {safeHref ? (
-                <a
-                  href={safeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tbl-link"
-                  title={`Buka ${safeHref} di tab baru`}
-                >
-                  <span className="tbl-link-text">{row.url}</span>
-                  <span className="tbl-link-arrow" aria-hidden="true">↗</span>
-                </a>
-              ) : (
-                <span className="tbl-link-text">{row.url}</span>
-              )}
-              <CopyButton text={row.url} label={`Salin link ${row.url}`} />
-            </div>
-          );
-        },
+        width: '26%',
+        render: (row) => (
+          <div className="tbl-host-cell">
+            <button
+              type="button"
+              className="tbl-link-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRowClick(row);
+              }}
+              title="Klik untuk melihat detail aplikasi & kontak PIC"
+            >
+              <span className="tbl-link-text">{row.url}</span>
+            </button>
+            <CopyButton text={row.url} label={`Salin link ${row.url}`} />
+          </div>
+        ),
       },
       {
         key: 'namaAplikasi',
         label: 'Dinas / Instansi',
-        width: '23%',
+        width: '21%',
         render: (row) => (
           <span className="tbl-opd-text" title={toReadableName(row.namaAplikasi)}>
             {toReadableName(row.namaAplikasi)}
@@ -240,9 +259,19 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         ),
       },
       {
+        key: 'picNama',
+        label: 'PIC',
+        width: '14%',
+        render: (row) => (
+          <span className="tbl-pic-mini" title={`${row.picNama} · ${row.picJabatan}`}>
+            {row.picNama}
+          </span>
+        ),
+      },
+      {
         key: 'layanan',
-        label: 'Jenis Layanan',
-        width: '13%',
+        label: 'Layanan',
+        width: '11%',
         render: (row) => (
           <span className="tbl-muted-text">
             {row.layanan === 'Layanan Administrasi' ? 'Administrasi' : 'Publik'}
@@ -252,7 +281,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
       {
         key: 'status',
         label: 'Kondisi',
-        width: '11%',
+        width: '9%',
         render: (row) => (
           <span className={`badge-status ${row.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`}>
             <span className="badge-dot" />
@@ -263,7 +292,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
       {
         key: 'serverIp',
         label: 'Server (IP)',
-        width: '13%',
+        width: '11%',
         render: (row) => (
           <div className="tbl-host-cell">
             <span className="tbl-mono">{row.serverIp || '-'}</span>
@@ -273,8 +302,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
       },
       {
         key: 'lokasiServer',
-        label: 'Lokasi Server',
-        width: '12%',
+        label: 'Lokasi',
+        width: '8%',
         align: 'right',
         render: (row) => (
           <span className={`badge-loc ${row.lokasiServer === 'Diskominfo' ? 'is-internal' : 'is-external'}`}>
@@ -283,6 +312,46 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         ),
       },
     ],
+    [handleRowClick]
+  );
+
+  const renderExpandedRow = useCallback(
+    (row) => (
+      <InlineWebsiteDetail
+        title={row.url}
+        subtitle={`${toReadableName(row.namaAplikasi)}${row.singkatan ? ` (${row.singkatan})` : ''}`}
+        domain={row.url}
+        badges={[
+          {
+            label: row.status === 'Aktif' ? 'Aktif' : 'Tidak Aktif (Mati)',
+            className: `badge-status ${row.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`,
+            dot: true,
+          },
+          { label: row.layanan, className: 'badge-blue' },
+          {
+            label: row.lokasiServer === 'Diskominfo' ? 'Server Diskominfo' : 'Server Luar Diskominfo',
+            className: `badge-loc ${row.lokasiServer === 'Diskominfo' ? 'is-internal' : 'is-external'}`,
+          },
+        ]}
+        description={row.deskripsi}
+        catatan={row.catatan}
+        metaItems={[
+          { label: 'Dinas / Instansi Pengelola', value: toReadableName(row.namaAplikasi) },
+          { label: 'Jenis Layanan', value: row.layanan },
+          { label: 'Alamat Server (IP)', value: row.serverIp || '-', mono: true },
+          { label: 'Lokasi Server', value: row.lokasiServer },
+          { label: 'Alamat Kantor', value: row.alamatKantor },
+        ]}
+        pic={{
+          picNama: row.picNama,
+          picJabatan: row.picJabatan,
+          picKontak: row.picKontak,
+          picEmail: row.picEmail,
+          picSource: row.picSource,
+        }}
+        onClose={() => setExpandedRowId(null)}
+      />
+    ),
     []
   );
 
@@ -291,10 +360,10 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
       {/* Header Judul & Kontrol Berlabel */}
       <div className="page-head">
         <div className="page-head-copy">
-          <span className="page-eyebrow is-cyan">Halaman 2 dari 3 · Status & Server Aplikasi</span>
+          <span className="page-eyebrow is-cyan">Portal Informasi Publik · Katalog Layanan Digital</span>
           <h1 className="page-title">Katalog Aplikasi Purwakarta</h1>
           <p className="page-subtitle">
-            Cek aplikasi mana yang sedang aktif atau mati, peruntukan layanan, serta lokasi server penyimpanannya
+            Ketahui aplikasi dan layanan digital Kabupaten Purwakarta yang aktif dapat diakses, jenis layanannya, serta kontak pengelolanya
           </p>
         </div>
 
@@ -309,7 +378,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                   role="tab"
                   aria-selected={statusFilter === opt.id}
                   className={`seg-btn ${statusFilter === opt.id ? 'is-active' : ''}`}
-                  onClick={() => { setStatusFilter(opt.id); setPage(1); }}
+                  onClick={() => { setStatusFilter(opt.id); setExpandedRowId(null); setPage(1); }}
                 >
                   {opt.label}
                 </button>
@@ -392,9 +461,9 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         </div>
       )}
 
-      {/* Row 1: 3 Kartu KPI Bervariasi */}
+      {/* Row 1: 3 Kartu KPI Berwarna Lembut Berbeda */}
       <section className="kpi-grid-3" aria-label="Ringkasan katalog aplikasi">
-        <article className="bento-card kpi-card">
+        <article className="bento-card kpi-card kpi-tone-blue">
           <div className="kpi-top">
             <span className="kpi-title-wrap">
               <span className="kpi-icon-box is-blue" aria-hidden="true">
@@ -402,19 +471,19 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                   <path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5" strokeLinejoin="round" />
                 </svg>
               </span>
-              <span className="kpi-label">Instansi Pengelola</span>
-              <InfoTip text="Jumlah dinas, badan, atau kecamatan yang memiliki aplikasi terdaftar di katalog ini." />
+              <span className="kpi-label">Dinas / Instansi</span>
+              <InfoTip text="Jumlah dinas, badan, atau kecamatan yang menyediakan layanan aplikasi pada pilihan saat ini." />
             </span>
-            <span className="badge-blue">Terdata</span>
+            <span className="badge-blue">Tersedia</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalAplikasi)}</span>
             <span className="kpi-unit">instansi</span>
           </div>
-          <p className="kpi-helper">Dinas & kecamatan pemilik aplikasi</p>
+          <p className="kpi-helper">Instansi penyedia layanan aplikasi digital</p>
         </article>
 
-        <article className="bento-card kpi-card">
+        <article className="bento-card kpi-card kpi-tone-green">
           <div className="kpi-top">
             <span className="kpi-title-wrap">
               <span className="kpi-icon-box is-green" aria-hidden="true">
@@ -424,9 +493,9 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                 </svg>
               </span>
               <span className="kpi-label">Total Alamat Aplikasi</span>
-              <InfoTip text="Garis hijau menunjukkan aplikasi yang aktif (bisa dibuka). Garis merah menunjukkan aplikasi yang sedang mati / tidak aktif." />
+              <InfoTip text="Garis hijau menunjukkan aplikasi yang aktif. Garis merah menunjukkan aplikasi yang sedang mati / tidak aktif." />
             </span>
-            <span className="badge-lime">{formatPercent(kpi.totalAktif, kpi.totalUrl)} aktif</span>
+            <span className="badge-green-soft">{formatPercent(kpi.totalAktif, kpi.totalUrl)} aktif</span>
           </div>
           <div className="kpi-bottom kpi-bottom-split">
             <div className="kpi-num-wrap">
@@ -440,11 +509,11 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
           </div>
           <div className="stacked-bar" aria-label={`${kpi.totalAktif} aktif dan ${kpi.totalMati} mati`}>
             <span className="stacked-seg is-green" style={{ width: `${aktifPct}%` }} />
-            <span className="stacked-seg is-coral" style={{ width: `${Math.max(0, 100 - aktifPct)}%` }} />
+            <span className="stacked-seg is-coral" style={{ width: `${kpi.totalUrl > 0 ? Math.max(0, 100 - aktifPct) : 0}%` }} />
           </div>
         </article>
 
-        <article className="bento-card kpi-card">
+        <article className="bento-card kpi-card kpi-tone-cyan">
           <div className="kpi-top">
             <span className="kpi-title-wrap">
               <span className="kpi-icon-box is-cyan" aria-hidden="true">
@@ -453,8 +522,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                   <rect x="3" y="14" width="18" height="6" rx="1.5" />
                 </svg>
               </span>
-              <span className="kpi-label">Jumlah Server (IP)</span>
-              <InfoTip text="Server IP adalah alamat nomor komputer pusat tempat file dan data aplikasi disimpan." />
+              <span className="kpi-label">Server Layanan</span>
+              <InfoTip text="Jumlah server (alamat IP) tempat aplikasi-aplikasi layanan masyarakat disimpan dan dijalankan." />
             </span>
             <span className="badge-cyan">{byLokasi.length} lokasi</span>
           </div>
@@ -477,7 +546,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                 <line x1="12" y1="9" x2="12" y2="13" />
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
-              Perlu Dicek
+              Status Layanan
             </span>
             <span className="insight-meta">{formatPercent(kpi.totalMati, kpi.totalUrl)} tidak aktif</span>
           </div>
@@ -485,17 +554,17 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
           <p className="insight-body">
             {kpi.totalMati > 0 ? (
               <>
-                Ada <strong>{kpi.totalMati} alamat aplikasi yang mati</strong> dari total {kpi.totalUrl}.
-                Anda bisa mengecek daftarnya dengan sekali klik di bawah.
+                Saat ini terdapat <strong>{kpi.totalMati} aplikasi yang sedang tidak aktif</strong> (dalam pemeliharaan/gangguan) dari total {kpi.totalUrl} layanan.
+                Anda dapat mengecek daftarnya di bawah ini.
               </>
             ) : (
-              'Kabar baik! Semua aplikasi pada pilihan saat ini dalam kondisi Aktif dan bisa diakses.'
+              'Semua aplikasi pada pilihan saat ini dalam kondisi Aktif dan dapat diakses oleh masyarakat.'
             )}
           </p>
 
           {topMatiOpd.length > 0 && (
             <div>
-              <span className="insight-chips-label">Terbanyak di instansi:</span>
+              <span className="insight-chips-label">Instansi dengan layanan tidak aktif:</span>
               <div className="insight-chips">
                 {topMatiOpd.slice(0, 3).map((item) => {
                   const label = toReadableName(item.namaAplikasi);
@@ -522,7 +591,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
               className="btn-pill-dark btn-sm"
               onClick={() => handleFocusMati(null)}
             >
-              ↓ Lihat Aplikasi Mati
+              ↓ Lihat Layanan Tidak Aktif
             </button>
             {statusFilter === 'Mati' && (
               <button
@@ -544,7 +613,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                 <h2 className="card-title">Lokasi & Jenis Layanan</h2>
                 <InfoTip text="Layanan Publik ditujukan untuk masyarakat umum. Layanan Administrasi dipakai untuk keperluan internal pegawai pemerintahan." />
               </div>
-              <p className="card-hint">Klik jenis layanan untuk menyaring tabel</p>
+              <p className="card-hint">Klik jenis layanan untuk menyaring seluruh panel</p>
             </div>
             <div className="mini-ring" title={`${aktifPct}% aplikasi dalam kondisi aktif`}>
               <PieChart width={56} height={56}>
@@ -613,6 +682,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                     className={`bk-row bk-row-btn ${isSelected ? 'is-selected' : ''}`}
                     onClick={() => {
                       setLayananFilter((prev) => (prev === lay.layanan ? 'all' : lay.layanan));
+                      setExpandedRowId(null);
                       setPage(1);
                     }}
                     title={`Klik untuk menyaring ${lay.layanan}`}
@@ -641,10 +711,10 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
           <div className="card-head">
             <div>
               <div className="card-title-row">
-                <h2 className="card-title">Server Paling Banyak Dipakai</h2>
-                <InfoTip text="Klik salah satu nomor IP di bawah untuk melihat aplikasi apa saja yang tersimpan di server tersebut." />
+                <h2 className="card-title">Sebaran Server Layanan</h2>
+                <InfoTip text="Klik salah satu alamat IP untuk melihat aplikasi apa saja yang berjalan di server tersebut." />
               </div>
-              <p className="card-hint">Klik alamat IP untuk menyaring tabel</p>
+              <p className="card-hint">Klik alamat IP untuk menyaring daftar aplikasi</p>
             </div>
             {serverIpFilter && (
               <button
@@ -702,7 +772,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
             <div>
               <h2 className="card-title">Daftar Lengkap Katalog Aplikasi</h2>
               <p className="card-hint">
-                Pilih tab di kanan untuk melihat semua aplikasi, yang aktif saja, atau yang sedang mati
+                Klik alamat aplikasi atau baris mana saja untuk melihat <strong>informasi layanan, kondisi akses, & kontak PIC</strong>
               </p>
             </div>
 
@@ -712,27 +782,27 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
                 role="tab"
                 aria-selected={statusFilter === 'all'}
                 className={`inline-tab ${statusFilter === 'all' ? 'is-active' : ''}`}
-                onClick={() => { setStatusFilter('all'); setPage(1); }}
+                onClick={() => { setStatusFilter('all'); setExpandedRowId(null); setPage(1); }}
               >
-                Semua <span>{kpi.totalUrl}</span>
+                Semua <span>{tabCounts.all}</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={statusFilter === 'Aktif'}
                 className={`inline-tab ${statusFilter === 'Aktif' ? 'is-active' : ''}`}
-                onClick={() => { setStatusFilter('Aktif'); setPage(1); }}
+                onClick={() => { setStatusFilter('Aktif'); setExpandedRowId(null); setPage(1); }}
               >
-                Aktif <span>{kpi.totalAktif}</span>
+                Aktif <span>{tabCounts.aktif}</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={statusFilter === 'Mati'}
                 className={`inline-tab ${statusFilter === 'Mati' ? 'is-active' : ''}`}
-                onClick={() => { setStatusFilter('Mati'); setPage(1); }}
+                onClick={() => { setStatusFilter('Mati'); setExpandedRowId(null); setPage(1); }}
               >
-                Tidak Aktif <span>{kpi.totalMati}</span>
+                Tidak Aktif <span>{tabCounts.mati}</span>
               </button>
             </div>
           </div>
@@ -746,12 +816,18 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
             from={tableData.from}
             to={tableData.to}
             loading={tableData.loading}
-            onPageChange={setPage}
+            onPageChange={(p) => {
+              setExpandedRowId(null);
+              setPage(p);
+            }}
+            expandedRowId={expandedRowId}
+            onRowClick={handleRowClick}
+            renderExpandedRow={renderExpandedRow}
             emptyTitle="Tidak ada aplikasi ditemukan"
             emptyDescription="Coba pilih status 'Semua' atau klik tombol di bawah untuk mengembalikan daftar lengkap."
             onResetFilter={isFiltered ? onRequestReset : undefined}
-            minWidth="740px"
-            maxBodyHeight={430}
+            minWidth="820px"
+            maxBodyHeight={480}
           />
         </article>
       </section>

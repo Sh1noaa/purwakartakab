@@ -2,19 +2,19 @@ import React from 'react';
 
 const GUIDE_TEXT = {
   subdomain: [
-    ['1. Pindah Halaman', 'Klik menu biru di atas'],
-    ['2. Saring Data', 'Pilih kategori atau klik batang grafik'],
-    ['3. Buka Website', 'Klik alamat biru di tabel untuk langsung membuka'],
+    ['1. Pilih Menu', 'Gunakan menu di atas untuk melihat Website Dinas, Katalog Aplikasi, atau Website Desa'],
+    ['2. Saring Daftar', 'Pilih jenis website, dinas tertentu, atau klik batang grafik'],
+    ['3. Info & Kontak PIC', 'Klik baris website di tabel untuk melihat info lengkap & kontak penanggung jawab'],
   ],
   katalog: [
-    ['1. Cek Status', 'Hijau = Aktif (bisa dibuka), Merah = Mati'],
-    ['2. Filter Cepat', 'Klik jenis layanan atau alamat server (IP)'],
-    ['3. Unduh Data', 'Klik tombol Unduh Excel di kanan atas'],
+    ['1. Cek Ketersediaan', 'Hijau = Aktif (bisa diakses), Merah = Sedang Tidak Aktif'],
+    ['2. Saring Cepat', 'Klik jenis layanan atau klik aplikasi di tabel untuk melihat detail & kontak PIC'],
+    ['3. Simpan Daftar', 'Klik tombol Unduh Excel untuk menyimpan daftar layanan ke perangkat Anda'],
   ],
   desa: [
-    ['1. Lihat Cakupan', 'Grafik lingkaran & batang menunjukkan % desa aktif'],
-    ['2. Pilih Kecamatan', 'Klik nama kecamatan di daftar kanan'],
-    ['3. Cek Domain', 'Klik link *.desa.id atau tombol Salin pada tabel'],
+    ['1. Cek Website Desa', 'Lihat desa mana saja di Purwakarta yang sudah memiliki website resmi'],
+    ['2. Pilih Kecamatan', 'Klik nama kecamatan di daftar kanan untuk melihat daftar desanya'],
+    ['3. Info & Kontak Desa', 'Klik alamat website desa di tabel untuk melihat detail & kontak pengelola'],
   ],
 };
 
@@ -24,7 +24,7 @@ export default function GuideBanner({ activePage, onDismiss }) {
   return (
     <div className="guide-bar" role="region" aria-label="Panduan singkat penggunaan">
       <div className="guide-bar-main">
-        <span className="guide-badge">Cara Pakai</span>
+        <span className="guide-badge">Panduan</span>
         <div className="guide-steps">
           {items.map(([title, desc]) => (
             <span key={title}>

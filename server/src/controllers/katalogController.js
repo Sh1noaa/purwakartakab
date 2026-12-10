@@ -1,4 +1,5 @@
 import pool from '../config/db.js';
+import { generateDummySubdomainPic } from '../utils/picDummy.js';
 
 function parseNames(query) {
   if (query.none === '1' || query.none === 'true') {
@@ -16,15 +17,87 @@ function parseNames(query) {
   return { mode: 'filter', names };
 }
 
+function buildKatalogConditions({ filter, status = 'all', layanan = 'all', serverIp = '', search = '' }) {
+  const conditions = [];
+  const params = [];
+
+  if (filter.mode === 'filter') {
+    conditions.push(`k.nama_aplikasi IN (${filter.names.map(() => '?').join(',')})`);
+    params.push(...filter.names);
+  }
+
+  const st = String(status || 'all').trim().toLowerCase();
+  if (st === 'aktif') {
+    conditions.push(`k.status = 'Aktif'`);
+  } else if (st === 'mati') {
+    conditions.push(`k.status = 'Mati'`);
+  }
+
+  const lay = String(layanan || 'all').trim();
+  if (['Layanan Publik', 'Layanan Administrasi'].includes(lay)) {
+    conditions.push(`k.layanan = ?`);
+    params.push(lay);
+  }
+
+  const ip = String(serverIp || '').trim();
+  if (ip) {
+    conditions.push(`TRIM(k.server_ip) = ?`);
+    params.push(ip);
+  }
+
+  const q = String(search || '').trim().slice(0, 120);
+  if (q) {
+    conditions.push(
+      `(k.nama_aplikasi LIKE ? OR k.url LIKE ? OR k.layanan LIKE ? OR k.server_ip LIKE ? OR k.lokasi_server LIKE ? OR COALESCE(k.pic_nama, o.pic_nama, '') LIKE ?)`
+    );
+    const like = `%${q}%`;
+    params.push(like, like, like, like, like, like);
+  }
+
+  return {
+    whereSql: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+  };
+}
+
+function resolveKatalogPic(r) {
+  if (r.katPicNama) {
+    return {
+      picNama: r.katPicNama,
+      picJabatan: r.katPicJabatan || 'Admin Teknis Aplikasi',
+      picKontak: r.katPicKontak || r.opdPicKontak || '-',
+      picEmail: r.katPicEmail || r.opdPicEmail || '-',
+      picSource: 'spesifik',
+    };
+  }
+  if (r.opdPicNama) {
+    return {
+      picNama: r.opdPicNama,
+      picJabatan: r.opdPicJabatan || 'PIC Utama Dinas / OPD',
+      picKontak: r.opdPicKontak || '-',
+      picEmail: r.opdPicEmail || '-',
+      picSource: 'opd',
+    };
+  }
+  const dummy = generateDummySubdomainPic(r.url, r.namaAplikasi);
+  return {
+    picNama: dummy.pic_nama,
+    picJabatan: dummy.pic_jabatan,
+    picKontak: dummy.pic_kontak,
+    picEmail: dummy.pic_email,
+    picSource: 'dummy',
+  };
+}
+
 export async function getKatalogFilters(_req, res, next) {
   try {
     const [rows] = await pool.query(`
       SELECT
-        nama_aplikasi AS namaAplikasi,
+        k.nama_aplikasi AS namaAplikasi,
         COUNT(*) AS totalUrl
-      FROM katalog_aplikasi
-      GROUP BY nama_aplikasi
-      ORDER BY nama_aplikasi DESC
+      FROM katalog_aplikasi k
+      GROUP BY k.nama_aplikasi
+      ORDER BY k.nama_aplikasi ASC
     `);
     res.json({ items: rows });
   } catch (err) {
@@ -34,7 +107,12 @@ export async function getKatalogFilters(_req, res, next) {
 
 export async function getKatalogSummary(req, res, next) {
   try {
+    const statusParam = String(req.query.status || 'all').trim();
+    const layananParam = String(req.query.layanan || 'all').trim();
+    const serverIpParam = String(req.query.serverIp || '').trim();
+    const search = String(req.query.search || '').trim().slice(0, 120);
     const filter = parseNames(req.query);
+
     if (filter.mode === 'none') {
       return res.json({
         kpi: {
@@ -44,6 +122,7 @@ export async function getKatalogSummary(req, res, next) {
           totalAktif: 0,
           totalMati: 0,
         },
+        tabCounts: { all: 0, aktif: 0, mati: 0 },
         byLokasi: [],
         byLayanan: [],
         topServers: [],
@@ -51,91 +130,118 @@ export async function getKatalogSummary(req, res, next) {
       });
     }
 
-    const params = [];
-    let whereSql = '';
-    if (filter.mode === 'filter') {
-      whereSql = `WHERE nama_aplikasi IN (${filter.names.map(() => '?').join(',')})`;
-      params.push(...filter.names);
-    }
+    const full = buildKatalogConditions({
+      filter,
+      status: statusParam,
+      layanan: layananParam,
+      serverIp: serverIpParam,
+      search,
+    });
+
+    const baseStatus = buildKatalogConditions({
+      filter,
+      status: 'all',
+      layanan: layananParam,
+      serverIp: serverIpParam,
+      search,
+    });
 
     const [[row]] = await pool.query(
       `
       SELECT
-        COUNT(DISTINCT nama_aplikasi) AS totalAplikasi,
+        COUNT(DISTINCT k.nama_aplikasi) AS totalAplikasi,
         COUNT(*) AS totalUrl,
-        COUNT(DISTINCT CASE WHEN server_ip IS NOT NULL AND TRIM(server_ip) <> '' AND TRIM(server_ip) <> '-' THEN TRIM(server_ip) END) AS totalServer,
-        COALESCE(SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END), 0) AS totalAktif,
-        COALESCE(SUM(CASE WHEN status = 'Mati' THEN 1 ELSE 0 END), 0) AS totalMati
-      FROM katalog_aplikasi
-      ${whereSql}
+        COUNT(DISTINCT CASE WHEN k.server_ip IS NOT NULL AND TRIM(k.server_ip) <> '' AND TRIM(k.server_ip) <> '-' THEN TRIM(k.server_ip) END) AS totalServer,
+        COALESCE(SUM(CASE WHEN k.status = 'Aktif' THEN 1 ELSE 0 END), 0) AS totalAktif,
+        COALESCE(SUM(CASE WHEN k.status = 'Mati' THEN 1 ELSE 0 END), 0) AS totalMati
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
+      ${full.whereSql}
       `,
-      params
+      full.params
+    );
+
+    const [[tabRow]] = await pool.query(
+      `
+      SELECT
+        COUNT(*) AS totalAll,
+        COALESCE(SUM(CASE WHEN k.status = 'Aktif' THEN 1 ELSE 0 END), 0) AS totalAktif,
+        COALESCE(SUM(CASE WHEN k.status = 'Mati' THEN 1 ELSE 0 END), 0) AS totalMati
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
+      ${baseStatus.whereSql}
+      `,
+      baseStatus.params
     );
 
     const [lokasiRows] = await pool.query(
       `
       SELECT
-        lokasi_server AS lokasi,
+        k.lokasi_server AS lokasi,
         COUNT(*) AS total,
-        COALESCE(SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
-        COALESCE(SUM(CASE WHEN status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
-      FROM katalog_aplikasi
-      ${whereSql}
-      GROUP BY lokasi_server
+        COALESCE(SUM(CASE WHEN k.status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
+        COALESCE(SUM(CASE WHEN k.status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
+      ${full.whereSql}
+      GROUP BY k.lokasi_server
       ORDER BY total DESC
       `,
-      params
+      full.params
     );
 
     const [layananRows] = await pool.query(
       `
       SELECT
-        layanan,
+        k.layanan,
         COUNT(*) AS total,
-        COALESCE(SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
-        COALESCE(SUM(CASE WHEN status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
-      FROM katalog_aplikasi
-      ${whereSql}
-      GROUP BY layanan
+        COALESCE(SUM(CASE WHEN k.status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
+        COALESCE(SUM(CASE WHEN k.status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
+      ${full.whereSql}
+      GROUP BY k.layanan
       ORDER BY total DESC
       `,
-      params
+      full.params
     );
 
-    const serverWhere = whereSql
-      ? `${whereSql} AND server_ip IS NOT NULL AND TRIM(server_ip) <> '' AND TRIM(server_ip) <> '-'`
-      : `WHERE server_ip IS NOT NULL AND TRIM(server_ip) <> '' AND TRIM(server_ip) <> '-'`;
+    const serverWhere = full.whereSql
+      ? `${full.whereSql} AND k.server_ip IS NOT NULL AND TRIM(k.server_ip) <> '' AND TRIM(k.server_ip) <> '-'`
+      : `WHERE k.server_ip IS NOT NULL AND TRIM(k.server_ip) <> '' AND TRIM(k.server_ip) <> '-'`;
 
     const [serverRows] = await pool.query(
       `
       SELECT
-        TRIM(server_ip) AS serverIp,
-        MAX(lokasi_server) AS lokasi,
+        TRIM(k.server_ip) AS serverIp,
+        MAX(k.lokasi_server) AS lokasi,
         COUNT(*) AS total,
-        COALESCE(SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
-        COALESCE(SUM(CASE WHEN status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
-      FROM katalog_aplikasi
+        COALESCE(SUM(CASE WHEN k.status = 'Aktif' THEN 1 ELSE 0 END), 0) AS aktif,
+        COALESCE(SUM(CASE WHEN k.status = 'Mati' THEN 1 ELSE 0 END), 0) AS mati
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
       ${serverWhere}
-      GROUP BY TRIM(server_ip)
+      GROUP BY TRIM(k.server_ip)
       ORDER BY total DESC, serverIp ASC
       LIMIT 6
       `,
-      params
+      full.params
     );
 
-    const matiWhere = whereSql ? `${whereSql} AND status = 'Mati'` : `WHERE status = 'Mati'`;
+    const matiWhere = full.whereSql ? `${full.whereSql} AND k.status = 'Mati'` : `WHERE k.status = 'Mati'`;
     const [matiOpdRows] = await pool.query(
       `
       SELECT
-        nama_aplikasi AS namaAplikasi,
+        k.nama_aplikasi AS namaAplikasi,
         COUNT(*) AS totalMati
-      FROM katalog_aplikasi
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
       ${matiWhere}
-      GROUP BY nama_aplikasi
-      ORDER BY totalMati DESC, nama_aplikasi ASC
+      GROUP BY k.nama_aplikasi
+      ORDER BY totalMati DESC, k.nama_aplikasi ASC
       LIMIT 4
       `,
-      params
+      full.params
     );
 
     res.json({
@@ -145,6 +251,11 @@ export async function getKatalogSummary(req, res, next) {
         totalServer: Number(row?.totalServer || 0),
         totalAktif: Number(row?.totalAktif || 0),
         totalMati: Number(row?.totalMati || 0),
+      },
+      tabCounts: {
+        all: Number(tabRow?.totalAll || 0),
+        aktif: Number(tabRow?.totalAktif || 0),
+        mati: Number(tabRow?.totalMati || 0),
       },
       byLokasi: lokasiRows.map((r) => ({
         lokasi: r.lokasi,
@@ -190,63 +301,76 @@ export async function getKatalogList(req, res, next) {
       return res.json({ rows: [], total: 0, page, limit, from: 0, to: 0 });
     }
 
-    const conditions = [];
-    const params = [];
-
-    if (filter.mode === 'filter') {
-      conditions.push(`nama_aplikasi IN (${filter.names.map(() => '?').join(',')})`);
-      params.push(...filter.names);
-    }
-
-    if (statusParam.toLowerCase() === 'aktif') {
-      conditions.push(`status = 'Aktif'`);
-    } else if (statusParam.toLowerCase() === 'mati') {
-      conditions.push(`status = 'Mati'`);
-    }
-
-    if (['Layanan Publik', 'Layanan Administrasi'].includes(layananParam)) {
-      conditions.push(`layanan = ?`);
-      params.push(layananParam);
-    }
-
-    if (serverIpParam) {
-      conditions.push(`TRIM(server_ip) = ?`);
-      params.push(serverIpParam);
-    }
-
-    if (search) {
-      conditions.push(
-        `(nama_aplikasi LIKE ? OR url LIKE ? OR layanan LIKE ? OR server_ip LIKE ? OR lokasi_server LIKE ?)`
-      );
-      const like = `%${search}%`;
-      params.push(like, like, like, like, like);
-    }
-
-    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const { whereSql, params } = buildKatalogConditions({
+      filter,
+      status: statusParam,
+      layanan: layananParam,
+      serverIp: serverIpParam,
+      search,
+    });
 
     const [[countRow]] = await pool.query(
-      `SELECT COUNT(*) AS total FROM katalog_aplikasi ${whereSql}`,
+      `SELECT COUNT(*) AS total FROM katalog_aplikasi k LEFT JOIN opd o ON o.id = k.opd_id ${whereSql}`,
       params
     );
     const total = Number(countRow?.total || 0);
 
-    const [rows] = await pool.query(
+    const [rawRows] = await pool.query(
       `
       SELECT
-        id,
-        nama_aplikasi AS namaAplikasi,
-        url,
-        layanan,
-        status,
-        server_ip AS serverIp,
-        lokasi_server AS lokasiServer
-      FROM katalog_aplikasi
+        k.id,
+        k.opd_id AS opdId,
+        k.nama_aplikasi AS namaAplikasi,
+        o.singkatan,
+        o.kategori,
+        o.alamat_kantor AS alamatKantor,
+        k.url,
+        k.layanan,
+        k.status,
+        k.server_ip AS serverIp,
+        k.lokasi_server AS lokasiServer,
+        k.deskripsi,
+        k.catatan,
+        k.pic_nama AS katPicNama,
+        k.pic_jabatan AS katPicJabatan,
+        k.pic_kontak AS katPicKontak,
+        k.pic_email AS katPicEmail,
+        o.pic_nama AS opdPicNama,
+        o.pic_jabatan AS opdPicJabatan,
+        o.pic_kontak AS opdPicKontak,
+        o.pic_email AS opdPicEmail,
+        k.updated_at AS updatedAt
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
       ${whereSql}
-      ORDER BY id ASC
+      ORDER BY k.id ASC
       LIMIT ? OFFSET ?
       `,
       [...params, limit, offset]
     );
+
+    const rows = rawRows.map((r) => {
+      const pic = resolveKatalogPic(r);
+      return {
+        id: r.id,
+        opdId: r.opdId,
+        namaAplikasi: r.namaAplikasi,
+        singkatan: r.singkatan || null,
+        kategori: r.kategori || null,
+        alamatKantor: r.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat',
+        url: r.url,
+        layanan: r.layanan,
+        status: r.status,
+        serverIp: r.serverIp,
+        lokasiServer: r.lokasiServer,
+        deskripsi:
+          r.deskripsi ||
+          `Aplikasi ${r.layanan.toLowerCase()} milik ${r.namaAplikasi} yang tersimpan di server ${r.lokasiServer}.`,
+        catatan: r.catatan || null,
+        updatedAt: r.updatedAt,
+        ...pic,
+      };
+    });
 
     const from = total === 0 ? 0 : offset + 1;
     const to = Math.min(offset + rows.length, total);

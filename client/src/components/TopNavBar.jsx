@@ -6,7 +6,7 @@ export const PAGES = [
     path: '/',
     label: 'Data Subdomain',
     fullLabel: 'Data Subdomain Purwakarta',
-    searchHint: 'Cari website atau dinas...',
+    searchHint: 'Cari website, layanan, atau dinas...',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
@@ -19,7 +19,7 @@ export const PAGES = [
     path: '/katalog',
     label: 'Katalog Aplikasi',
     fullLabel: 'Katalog Aplikasi Kab. Purwakarta',
-    searchHint: 'Cari aplikasi, dinas, IP...',
+    searchHint: 'Cari aplikasi atau layanan publik...',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -32,9 +32,9 @@ export const PAGES = [
   {
     id: 'desa',
     path: '/desa',
-    label: 'Domain Desa.id',
-    fullLabel: 'Dashboard Domain Desa.id',
-    searchHint: 'Cari desa atau kecamatan...',
+    label: 'Website Desa.id',
+    fullLabel: 'Direktori Website Desa.id',
+    searchHint: 'Cari nama desa atau kecamatan...',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" strokeLinejoin="round" />

@@ -1,4 +1,5 @@
 const API_BASE = '/api';
+const ADMIN_API_BASE = '/api/kelola-pwk';
 
 async function fetchJson(url, signal) {
   const res = await fetch(url, { signal });
@@ -15,13 +16,43 @@ async function fetchJson(url, signal) {
   return res.json();
 }
 
+async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
+  const headers = {
+    'X-Requested-With': 'XMLHttpRequest',
+  };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(`${ADMIN_API_BASE}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
+  });
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    const err = new Error(data?.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 export function getHealth(signal) {
   return fetchJson(`${API_BASE}/health`, signal);
 }
 
-// ==========================================
+// =========================================================
 // Halaman 1: Data Subdomain Purwakarta
-// ==========================================
+// =========================================================
 function buildOpdParams(selectedIds, allCount, extra = {}) {
   const params = new URLSearchParams();
   if (allCount > 0 && selectedIds.length === 0) {
@@ -41,8 +72,11 @@ export function getSubdomainFilters(signal) {
   return fetchJson(`${API_BASE}/subdomains/filters`, signal);
 }
 
-export function getSubdomainSummary(selectedIds, allCount, signal) {
-  const qs = buildOpdParams(selectedIds, allCount);
+export function getSubdomainSummary({ selectedIds, allCount, type = 'all', search = '' }, signal) {
+  const qs = buildOpdParams(selectedIds, allCount, {
+    type: type !== 'all' ? type : undefined,
+    search: search || undefined,
+  });
   return fetchJson(`${API_BASE}/subdomains/summary${qs ? `?${qs}` : ''}`, signal);
 }
 
@@ -51,9 +85,9 @@ export function getSubdomainList({ type = 'all', selectedIds, allCount, page = 1
   return fetchJson(`${API_BASE}/subdomains/list?${qs}`, signal);
 }
 
-// ==========================================
+// =========================================================
 // Halaman 2: Katalog Aplikasi Kab. Purwakarta
-// ==========================================
+// =========================================================
 function buildMultiStringParams(paramKey, selectedItems, allCount, extra = {}) {
   const params = new URLSearchParams();
   if (allCount > 0 && selectedItems.length === 0) {
@@ -73,8 +107,16 @@ export function getKatalogFilters(signal) {
   return fetchJson(`${API_BASE}/katalog/filters`, signal);
 }
 
-export function getKatalogSummary(selectedNames, allCount, signal) {
-  const qs = buildMultiStringParams('nama', selectedNames, allCount);
+export function getKatalogSummary(
+  { selectedNames, allCount, status = 'all', layanan = 'all', serverIp = '', search = '' },
+  signal
+) {
+  const qs = buildMultiStringParams('nama', selectedNames, allCount, {
+    status: status !== 'all' ? status : undefined,
+    layanan: layanan !== 'all' ? layanan : undefined,
+    serverIp: serverIp || undefined,
+    search: search || undefined,
+  });
   return fetchJson(`${API_BASE}/katalog/summary${qs ? `?${qs}` : ''}`, signal);
 }
 
@@ -102,15 +144,18 @@ export function getKatalogList(
   return fetchJson(`${API_BASE}/katalog/list?${qs}`, signal);
 }
 
-// ==========================================
+// =========================================================
 // Halaman 3: Domain Desa.id
-// ==========================================
+// =========================================================
 export function getDesaFilters(signal) {
   return fetchJson(`${API_BASE}/desa/filters`, signal);
 }
 
-export function getDesaSummary(selectedKec, allCount, signal) {
-  const qs = buildMultiStringParams('kecamatan', selectedKec, allCount);
+export function getDesaSummary({ selectedKec, allCount, status = 'all', search = '' }, signal) {
+  const qs = buildMultiStringParams('kecamatan', selectedKec, allCount, {
+    status: status !== 'all' ? status : undefined,
+    search: search || undefined,
+  });
   return fetchJson(`${API_BASE}/desa/summary${qs ? `?${qs}` : ''}`, signal);
 }
 
@@ -118,3 +163,45 @@ export function getDesaList({ status = 'all', selectedKec, allCount, page = 1, l
   const qs = buildMultiStringParams('kecamatan', selectedKec, allCount, { status, page, limit, search });
   return fetchJson(`${API_BASE}/desa/list?${qs}`, signal);
 }
+
+// =========================================================
+// Portal Admin Tersembunyi (/api/kelola-pwk)
+// =========================================================
+export const adminApi = {
+  me: (signal) => adminFetchJson('/auth/me', { signal }),
+  login: (username, password) =>
+    adminFetchJson('/auth/login', { method: 'POST', body: { username, password } }),
+  logout: () => adminFetchJson('/auth/logout', { method: 'POST' }),
+  changePassword: (currentPassword, newPassword) =>
+    adminFetchJson('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
+  getAuditLogs: (limit = 40) => adminFetchJson(`/audit-logs?limit=${limit}`),
+
+  listOpd: (search = '') =>
+    adminFetchJson(`/opd${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  createOpd: (payload) => adminFetchJson('/opd', { method: 'POST', body: payload }),
+  updateOpd: (id, payload) => adminFetchJson(`/opd/${id}`, { method: 'PUT', body: payload }),
+  deleteOpd: (id) => adminFetchJson(`/opd/${id}`, { method: 'DELETE' }),
+
+  listSubdomains: (search = '', opdId = '') => {
+    const sp = new URLSearchParams();
+    if (search) sp.set('search', search);
+    if (opdId) sp.set('opdId', opdId);
+    const qs = sp.toString();
+    return adminFetchJson(`/subdomains${qs ? `?${qs}` : ''}`);
+  },
+  createSubdomain: (payload) => adminFetchJson('/subdomains', { method: 'POST', body: payload }),
+  updateSubdomain: (id, payload) => adminFetchJson(`/subdomains/${id}`, { method: 'PUT', body: payload }),
+  deleteSubdomain: (id) => adminFetchJson(`/subdomains/${id}`, { method: 'DELETE' }),
+
+  listKatalog: (search = '') =>
+    adminFetchJson(`/katalog${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  createKatalog: (payload) => adminFetchJson('/katalog', { method: 'POST', body: payload }),
+  updateKatalog: (id, payload) => adminFetchJson(`/katalog/${id}`, { method: 'PUT', body: payload }),
+  deleteKatalog: (id) => adminFetchJson(`/katalog/${id}`, { method: 'DELETE' }),
+
+  listDesa: (search = '') =>
+    adminFetchJson(`/desa${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  createDesa: (payload) => adminFetchJson('/desa', { method: 'POST', body: payload }),
+  updateDesa: (id, payload) => adminFetchJson(`/desa/${id}`, { method: 'PUT', body: payload }),
+  deleteDesa: (id) => adminFetchJson(`/desa/${id}`, { method: 'DELETE' }),
+};

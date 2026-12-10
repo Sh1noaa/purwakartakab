@@ -1,4 +1,5 @@
 import pool from '../config/db.js';
+import { generateDummyOpdPic, generateDummySubdomainPic } from '../utils/picDummy.js';
 
 function parseArrayParam(val) {
   if (val === undefined || val === null) return null;
@@ -26,6 +27,88 @@ function parseOpdIds(query) {
   return { mode: 'filter', ids };
 }
 
+function buildSubdomainConditions({ filter, type = 'all', search = '' }) {
+  const conditions = [];
+  const params = [];
+
+  if (filter.mode === 'filter') {
+    conditions.push(`s.opd_id IN (${filter.ids.map(() => '?').join(',')})`);
+    params.push(...filter.ids);
+  }
+
+  const normType = String(type || 'all').toLowerCase();
+  if (normType === 'domain' || normType === 'website') {
+    conditions.push(`s.keterangan = 'WEBSITE'`);
+  } else if (normType === 'subdomain' || normType === 'aplikasi') {
+    conditions.push(`s.keterangan = 'APLIKASI'`);
+  }
+
+  const cleanSearch = String(search || '').trim().slice(0, 120);
+  if (cleanSearch) {
+    conditions.push(
+      `(o.nama_opd LIKE ? OR o.singkatan LIKE ? OR s.domain_name LIKE ? OR s.keterangan LIKE ? OR COALESCE(s.pic_nama, o.pic_nama, '') LIKE ?)`
+    );
+    const like = `%${cleanSearch}%`;
+    params.push(like, like, like, like, like);
+  }
+
+  return {
+    whereSql: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+  };
+}
+
+function resolveOpdPic(row) {
+  if (row.picNama) {
+    return {
+      picNama: row.picNama,
+      picJabatan: row.picJabatan || 'Pengelola Website & Aplikasi OPD',
+      picKontak: row.picKontak || '-',
+      picEmail: row.picEmail || '-',
+      alamatKantor: row.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat',
+      picSource: 'terdaftar',
+    };
+  }
+  const dummy = generateDummyOpdPic(row.namaOpd, row.singkatan || '', row.id || 0);
+  return {
+    picNama: dummy.pic_nama,
+    picJabatan: dummy.pic_jabatan,
+    picKontak: dummy.pic_kontak,
+    picEmail: dummy.pic_email,
+    alamatKantor: row.alamatKantor || dummy.alamat_kantor,
+    picSource: 'dummy',
+  };
+}
+
+function resolveSubdomainPic(row) {
+  if (row.subPicNama) {
+    return {
+      picNama: row.subPicNama,
+      picJabatan: row.subPicJabatan || 'Admin Teknis Subdomain',
+      picKontak: row.subPicKontak || row.opdPicKontak || '-',
+      picEmail: row.subPicEmail || row.opdPicEmail || '-',
+      picSource: 'spesifik',
+    };
+  }
+  if (row.opdPicNama) {
+    return {
+      picNama: row.opdPicNama,
+      picJabatan: row.opdPicJabatan || 'PIC Utama Dinas / OPD',
+      picKontak: row.opdPicKontak || '-',
+      picEmail: row.opdPicEmail || '-',
+      picSource: 'opd',
+    };
+  }
+  const dummy = generateDummySubdomainPic(row.domainName, row.namaOpd);
+  return {
+    picNama: dummy.pic_nama,
+    picJabatan: dummy.pic_jabatan,
+    picKontak: dummy.pic_kontak,
+    picEmail: dummy.pic_email,
+    picSource: 'dummy',
+  };
+}
+
 export async function getSubdomainFilters(_req, res, next) {
   try {
     const [rows] = await pool.query(`
@@ -34,13 +117,37 @@ export async function getSubdomainFilters(_req, res, next) {
         o.nama_opd AS namaOpd,
         o.singkatan,
         o.kategori,
-        COUNT(s.id) AS totalItem
+        o.alamat_kantor AS alamatKantor,
+        o.pic_nama AS picNama,
+        o.pic_jabatan AS picJabatan,
+        o.pic_kontak AS picKontak,
+        o.pic_email AS picEmail,
+        COUNT(s.id) AS totalItem,
+        COALESCE(SUM(CASE WHEN s.keterangan = 'WEBSITE' THEN 1 ELSE 0 END), 0) AS totalWebsite,
+        COALESCE(SUM(CASE WHEN s.keterangan = 'APLIKASI' THEN 1 ELSE 0 END), 0) AS totalAplikasi,
+        MAX(CASE WHEN s.keterangan = 'WEBSITE' THEN s.domain_name ELSE NULL END) AS mainDomain
       FROM opd o
       LEFT JOIN subdomains s ON s.opd_id = o.id
-      GROUP BY o.id, o.nama_opd, o.singkatan, o.kategori
+      GROUP BY o.id, o.nama_opd, o.singkatan, o.kategori, o.alamat_kantor, o.pic_nama, o.pic_jabatan, o.pic_kontak, o.pic_email
       ORDER BY o.nama_opd ASC
     `);
-    res.json({ items: rows });
+
+    const items = rows.map((r) => {
+      const pic = resolveOpdPic(r);
+      return {
+        id: r.id,
+        namaOpd: r.namaOpd,
+        singkatan: r.singkatan,
+        kategori: r.kategori,
+        mainDomain: r.mainDomain,
+        totalItem: Number(r.totalItem || 0),
+        totalWebsite: Number(r.totalWebsite || 0),
+        totalAplikasi: Number(r.totalAplikasi || 0),
+        ...pic,
+      };
+    });
+
+    res.json({ items });
   } catch (err) {
     next(err);
   }
@@ -48,7 +155,10 @@ export async function getSubdomainFilters(_req, res, next) {
 
 export async function getSubdomainSummary(req, res, next) {
   try {
+    const type = String(req.query.type || 'all').toLowerCase();
+    const search = String(req.query.search || '').trim().slice(0, 120);
     const filter = parseOpdIds(req.query);
+
     if (filter.mode === 'none') {
       return res.json({
         kpi: {
@@ -58,17 +168,13 @@ export async function getSubdomainSummary(req, res, next) {
           totalDomain: 0,
           totalSubdomain: 0,
         },
+        tabCounts: { all: 0, domain: 0, subdomain: 0 },
         chart: [],
       });
     }
 
-    const params = [];
-    let whereSql = '';
-    if (filter.mode === 'filter') {
-      const placeholders = filter.ids.map(() => '?').join(',');
-      whereSql = `WHERE s.opd_id IN (${placeholders})`;
-      params.push(...filter.ids);
-    }
+    // 1. Kondisi penuh (termasuk type + opdId + search) -> untuk KPI, Chart, Ranking!
+    const full = buildSubdomainConditions({ filter, type, search });
 
     const [[kpiRow]] = await pool.query(
       `
@@ -79,10 +185,31 @@ export async function getSubdomainSummary(req, res, next) {
         COALESCE(SUM(CASE WHEN s.keterangan = 'WEBSITE' THEN 1 ELSE 0 END), 0) AS totalDomain,
         COALESCE(SUM(CASE WHEN s.keterangan = 'APLIKASI' THEN 1 ELSE 0 END), 0) AS totalSubdomain
       FROM subdomains s
-      ${whereSql}
+      INNER JOIN opd o ON o.id = s.opd_id
+      ${full.whereSql}
       `,
-      params
+      full.params
     );
+
+    // 2. Hitungan tab (hanya opdId + search, tanpa type) agar tombol tab tetap menunjukkan jumlah opsi
+    const base = buildSubdomainConditions({ filter, type: 'all', search });
+    const [[tabRow]] = await pool.query(
+      `
+      SELECT
+        COUNT(*) AS totalAll,
+        COALESCE(SUM(CASE WHEN s.keterangan = 'WEBSITE' THEN 1 ELSE 0 END), 0) AS totalDomain,
+        COALESCE(SUM(CASE WHEN s.keterangan = 'APLIKASI' THEN 1 ELSE 0 END), 0) AS totalSubdomain
+      FROM subdomains s
+      INNER JOIN opd o ON o.id = s.opd_id
+      ${base.whereSql}
+      `,
+      base.params
+    );
+
+    const orderByChart =
+      type === 'domain' || type === 'website'
+        ? 'totalDomain DESC, o.nama_opd ASC'
+        : 'totalSubdomain DESC, totalDomain DESC, o.nama_opd ASC';
 
     const [chartRows] = await pool.query(
       `
@@ -90,17 +217,18 @@ export async function getSubdomainSummary(req, res, next) {
         o.id AS opdId,
         o.nama_opd AS namaOpd,
         o.singkatan,
+        o.kategori,
         COUNT(s.id) AS totalAll,
         COALESCE(SUM(CASE WHEN s.keterangan = 'WEBSITE' THEN 1 ELSE 0 END), 0) AS totalDomain,
         COALESCE(SUM(CASE WHEN s.keterangan = 'APLIKASI' THEN 1 ELSE 0 END), 0) AS totalSubdomain
       FROM subdomains s
       INNER JOIN opd o ON o.id = s.opd_id
-      ${whereSql}
-      GROUP BY o.id, o.nama_opd, o.singkatan
-      ORDER BY totalSubdomain DESC, totalDomain DESC, o.nama_opd ASC
+      ${full.whereSql}
+      GROUP BY o.id, o.nama_opd, o.singkatan, o.kategori
+      ORDER BY ${orderByChart}
       LIMIT 10
       `,
-      params
+      full.params
     );
 
     res.json({
@@ -111,10 +239,16 @@ export async function getSubdomainSummary(req, res, next) {
         totalDomain: Number(kpiRow?.totalDomain || 0),
         totalSubdomain: Number(kpiRow?.totalSubdomain || 0),
       },
+      tabCounts: {
+        all: Number(tabRow?.totalAll || 0),
+        domain: Number(tabRow?.totalDomain || 0),
+        subdomain: Number(tabRow?.totalSubdomain || 0),
+      },
       chart: chartRows.map((r) => ({
         opdId: r.opdId,
         namaOpd: r.namaOpd,
         singkatan: r.singkatan,
+        kategori: r.kategori,
         totalAll: Number(r.totalAll || 0),
         totalDomain: Number(r.totalDomain || 0),
         totalSubdomain: Number(r.totalSubdomain || 0),
@@ -138,27 +272,7 @@ export async function getSubdomainList(req, res, next) {
       return res.json({ rows: [], total: 0, page, limit, from: 0, to: 0 });
     }
 
-    const conditions = [];
-    const params = [];
-
-    if (filter.mode === 'filter') {
-      conditions.push(`s.opd_id IN (${filter.ids.map(() => '?').join(',')})`);
-      params.push(...filter.ids);
-    }
-
-    if (type === 'domain' || type === 'website') {
-      conditions.push(`s.keterangan = 'WEBSITE'`);
-    } else if (type === 'subdomain' || type === 'aplikasi') {
-      conditions.push(`s.keterangan = 'APLIKASI'`);
-    }
-
-    if (search) {
-      conditions.push(`(o.nama_opd LIKE ? OR s.domain_name LIKE ? OR s.keterangan LIKE ?)`);
-      const like = `%${search}%`;
-      params.push(like, like, like);
-    }
-
-    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const { whereSql, params } = buildSubdomainConditions({ filter, type, search });
 
     const [[countRow]] = await pool.query(
       `
@@ -172,24 +286,71 @@ export async function getSubdomainList(req, res, next) {
 
     const total = Number(countRow?.total || 0);
 
-    const [rows] = await pool.query(
+    const [rawRows] = await pool.query(
       `
       SELECT
         s.id,
         s.opd_id AS opdId,
         o.nama_opd AS namaOpd,
+        o.singkatan,
+        o.kategori,
+        o.alamat_kantor AS alamatKantor,
         s.domain_name AS domainName,
         s.keterangan,
         s.is_main_domain AS isMainDomain,
-        s.status
+        s.status,
+        s.deskripsi,
+        s.catatan,
+        s.pic_nama AS subPicNama,
+        s.pic_jabatan AS subPicJabatan,
+        s.pic_kontak AS subPicKontak,
+        s.pic_email AS subPicEmail,
+        o.pic_nama AS opdPicNama,
+        o.pic_jabatan AS opdPicJabatan,
+        o.pic_kontak AS opdPicKontak,
+        o.pic_email AS opdPicEmail,
+        k.server_ip AS serverIp,
+        k.lokasi_server AS lokasiServer,
+        k.layanan AS jenisLayanan,
+        s.updated_at AS updatedAt
       FROM subdomains s
       INNER JOIN opd o ON o.id = s.opd_id
+      LEFT JOIN (
+        SELECT url, MAX(server_ip) AS server_ip, MAX(lokasi_server) AS lokasi_server, MAX(layanan) AS layanan
+        FROM katalog_aplikasi
+        GROUP BY url
+      ) k ON k.url = s.domain_name
       ${whereSql}
-      ORDER BY o.id ASC, s.is_main_domain ASC, s.id ASC
+      ORDER BY o.id ASC, s.is_main_domain DESC, s.id ASC
       LIMIT ? OFFSET ?
       `,
       [...params, limit, offset]
     );
+
+    const rows = rawRows.map((r) => {
+      const pic = resolveSubdomainPic(r);
+      return {
+        id: r.id,
+        opdId: r.opdId,
+        namaOpd: r.namaOpd,
+        singkatan: r.singkatan,
+        kategori: r.kategori,
+        alamatKantor: r.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat',
+        domainName: r.domainName,
+        keterangan: r.keterangan,
+        isMainDomain: r.isMainDomain,
+        status: r.status,
+        deskripsi:
+          r.deskripsi ||
+          `${r.keterangan === 'WEBSITE' ? 'Website profil resmi' : 'Subdomain layanan aplikasi'} yang dikelola oleh ${r.namaOpd} Kabupaten Purwakarta.`,
+        catatan: r.catatan || null,
+        serverIp: r.serverIp || null,
+        lokasiServer: r.lokasiServer || null,
+        jenisLayanan: r.jenisLayanan || null,
+        updatedAt: r.updatedAt,
+        ...pic,
+      };
+    });
 
     const from = total === 0 ? 0 : offset + 1;
     const to = Math.min(offset + rows.length, total);

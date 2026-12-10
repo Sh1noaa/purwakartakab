@@ -4,9 +4,14 @@ import GuideBanner from './components/GuideBanner.jsx';
 import SubdomainPage from './pages/SubdomainPage.jsx';
 import KatalogAplikasiPage from './pages/KatalogAplikasiPage.jsx';
 import DesaPage from './pages/DesaPage.jsx';
+import AdminPortalPage from './pages/AdminPortalPage.jsx';
+
+// Path tersembunyi khusus administrator (tidak pernah ditampilkan di navigasi publik)
+const HIDDEN_ADMIN_PATH = '/gerbang-kelola-pwk';
 
 function resolvePageFromPath(pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === HIDDEN_ADMIN_PATH) return 'admin';
   if (clean === '/katalog') return 'katalog';
   if (clean === '/desa') return 'desa';
   return 'subdomain';
@@ -25,6 +30,7 @@ export default function App() {
   }, [searchQuery]);
 
   useEffect(() => {
+    if (activePage === 'admin') return;
     const pageMeta = PAGES.find((p) => p.id === activePage) || PAGES[0];
     document.title = `${pageMeta.fullLabel} — Diskominfo Purwakarta`;
   }, [activePage]);
@@ -55,6 +61,11 @@ export default function App() {
     setDebouncedSearch('');
     setResetSignal((n) => n + 1);
   }, []);
+
+  // Halaman admin terisolasi penuh (tanpa navbar/footer publik)
+  if (activePage === 'admin') {
+    return <AdminPortalPage />;
+  }
 
   return (
     <div className="app-shell">

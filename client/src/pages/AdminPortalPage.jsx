@@ -1,0 +1,1267 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { adminApi } from '../services/api.js';
+import { toReadableName } from '../utils/format.js';
+import '../styles/admin.css';
+
+const OPD_CATEGORIES = [
+  'DINAS',
+  'BADAN',
+  'SEKRETARIAT',
+  'INSPEKTORAT',
+  'KECAMATAN',
+  'SATPOL_PP',
+  'RSUD',
+  'LAINNYA',
+];
+
+const EMPTY_OPD = {
+  namaOpd: '',
+  singkatan: '',
+  kategori: 'DINAS',
+  alamatKantor: '',
+  picNama: '',
+  picJabatan: '',
+  picKontak: '',
+  picEmail: '',
+};
+
+const EMPTY_SUBDOMAIN = {
+  opdId: '',
+  domainName: '',
+  keterangan: 'APLIKASI',
+  status: 'Aktif',
+  deskripsi: '',
+  catatan: '',
+  picNama: '',
+  picJabatan: '',
+  picKontak: '',
+  picEmail: '',
+};
+
+const EMPTY_KATALOG = {
+  opdId: '',
+  namaAplikasi: '',
+  url: '',
+  layanan: 'Layanan Publik',
+  status: 'Aktif',
+  serverIp: '',
+  lokasiServer: 'Diskominfo',
+  deskripsi: '',
+  catatan: '',
+  picNama: '',
+  picJabatan: '',
+  picKontak: '',
+  picEmail: '',
+};
+
+const EMPTY_DESA = {
+  kecamatan: '',
+  namaDesa: '',
+  domainDesa: '',
+  status: 'Aktif',
+  keterangan: 'WEBSITE DESA',
+  catatan: '',
+  picNama: '',
+  picJabatan: '',
+  picKontak: '',
+  picEmail: '',
+};
+
+export default function AdminPortalPage() {
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [admin, setAdmin] = useState(null);
+
+  // Login state
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  // Active workspace tab
+  const [activeTab, setActiveTab] = useState('subdomains');
+  const [toast, setToast] = useState({ type: '', text: '' });
+
+  // Datasets
+  const [opdRows, setOpdRows] = useState([]);
+  const [subRows, setSubRows] = useState([]);
+  const [katRows, setKatRows] = useState([]);
+  const [desaRows, setDesaRows] = useState([]);
+  const [auditRows, setAuditRows] = useState([]);
+  const [loadingTab, setLoadingTab] = useState(false);
+
+  // Search filters per tab
+  const [searchText, setSearchText] = useState('');
+  const [subOpdFilter, setSubOpdFilter] = useState('');
+
+  // Editor form state (inline — tidak memakai popup)
+  const [editorMode, setEditorMode] = useState(null); // null | 'create' | 'edit'
+  const [editingId, setEditingId] = useState(null);
+  const [formState, setFormState] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  // Security password form
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwBusy, setPwBusy] = useState(false);
+
+  // Tambahkan meta noindex, nofollow selama berada di halaman admin
+  useEffect(() => {
+    document.title = 'Portal Kelola Internal — Diskominfo Purwakarta';
+    let meta = document.querySelector('meta[name="robots"]');
+    let created = false;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+      created = true;
+    }
+    const prevContent = meta.getAttribute('content');
+    meta.setAttribute('content', 'noindex, nofollow, noarchive');
+    return () => {
+      if (created) meta.remove();
+      else if (prevContent !== null) meta.setAttribute('content', prevContent);
+      else meta.removeAttribute('content');
+    };
+  }, []);
+
+  // Cek sesi saat halaman dibuka
+  useEffect(() => {
+    const controller = new AbortController();
+    adminApi
+      .me(controller.signal)
+      .then((res) => {
+        if (res?.admin) setAdmin(res.admin);
+      })
+      .catch(() => {
+        setAdmin(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCheckingAuth(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const showToast = useCallback((type, text) => {
+    setToast({ type, text });
+  }, []);
+
+  useEffect(() => {
+    if (!toast.text) return;
+    const t = setTimeout(() => setToast({ type: '', text: '' }), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const loadAllCountsAndTab = useCallback(
+    async (tab = activeTab, q = searchText, opdFilter = subOpdFilter) => {
+      if (!admin) return;
+      setLoadingTab(true);
+      try {
+        // Selalu muat daftar OPD agar dropdown OPD di form selalu terbaru
+        const opdRes = await adminApi.listOpd(tab === 'opd' ? q : '');
+        setOpdRows(opdRes.rows || []);
+
+        if (tab === 'subdomains') {
+          const res = await adminApi.listSubdomains(q, opdFilter);
+          setSubRows(res.rows || []);
+        } else if (tab === 'katalog') {
+          const res = await adminApi.listKatalog(q);
+          setKatRows(res.rows || []);
+        } else if (tab === 'desa') {
+          const res = await adminApi.listDesa(q);
+          setDesaRows(res.rows || []);
+        } else if (tab === 'security') {
+          const res = await adminApi.getAuditLogs(50);
+          setAuditRows(res.rows || []);
+        }
+      } catch (err) {
+        if (err.status === 401) {
+          setAdmin(null);
+          setLoginError('Sesi Anda telah berakhir. Silakan login kembali.');
+        } else {
+          showToast('error', err.message || 'Gagal memuat data.');
+        }
+      } finally {
+        setLoadingTab(false);
+      }
+    },
+    [admin, activeTab, searchText, subOpdFilter, showToast]
+  );
+
+  useEffect(() => {
+    if (!admin) return;
+    const t = setTimeout(() => {
+      loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
+    }, 180);
+    return () => clearTimeout(t);
+  }, [admin, activeTab, searchText, subOpdFilter, loadAllCountsAndTab]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginBusy(true);
+    try {
+      const res = await adminApi.login(username.trim(), password);
+      setAdmin(res.admin);
+      setPassword('');
+    } catch (err) {
+      setLoginError(err.message || 'Gagal login.');
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await adminApi.logout();
+    } catch {
+      // ignore
+    }
+    setAdmin(null);
+    setEditorMode(null);
+    setEditingId(null);
+  };
+
+  const switchTab = (nextTab) => {
+    setActiveTab(nextTab);
+    setSearchText('');
+    setSubOpdFilter('');
+    setEditorMode(null);
+    setEditingId(null);
+  };
+
+  const openCreateForm = () => {
+    setEditorMode('create');
+    setEditingId(null);
+    if (activeTab === 'opd') setFormState({ ...EMPTY_OPD });
+    else if (activeTab === 'subdomains') setFormState({ ...EMPTY_SUBDOMAIN, opdId: opdRows[0]?.id || '' });
+    else if (activeTab === 'katalog') setFormState({ ...EMPTY_KATALOG, opdId: opdRows[0]?.id || '', namaAplikasi: opdRows[0]?.namaOpd || '' });
+    else if (activeTab === 'desa') setFormState({ ...EMPTY_DESA });
+  };
+
+  const openEditForm = (row) => {
+    setEditorMode('edit');
+    setEditingId(row.id);
+    if (activeTab === 'opd') {
+      setFormState({
+        namaOpd: row.namaOpd || '',
+        singkatan: row.singkatan || '',
+        kategori: row.kategori || 'DINAS',
+        alamatKantor: row.alamatKantor || '',
+        picNama: row.picNama || '',
+        picJabatan: row.picJabatan || '',
+        picKontak: row.picKontak || '',
+        picEmail: row.picEmail || '',
+      });
+    } else if (activeTab === 'subdomains') {
+      setFormState({
+        opdId: row.opdId || '',
+        domainName: row.domainName || '',
+        keterangan: row.keterangan || 'APLIKASI',
+        status: row.status || 'Aktif',
+        deskripsi: row.deskripsi || '',
+        catatan: row.catatan || '',
+        picNama: row.picNama || '',
+        picJabatan: row.picJabatan || '',
+        picKontak: row.picKontak || '',
+        picEmail: row.picEmail || '',
+      });
+    } else if (activeTab === 'katalog') {
+      setFormState({
+        opdId: row.opdId || '',
+        namaAplikasi: row.namaAplikasi || '',
+        url: row.url || '',
+        layanan: row.layanan || 'Layanan Publik',
+        status: row.status || 'Aktif',
+        serverIp: row.serverIp || '',
+        lokasiServer: row.lokasiServer || 'Diskominfo',
+        deskripsi: row.deskripsi || '',
+        catatan: row.catatan || '',
+        picNama: row.picNama || '',
+        picJabatan: row.picJabatan || '',
+        picKontak: row.picKontak || '',
+        picEmail: row.picEmail || '',
+      });
+    } else if (activeTab === 'desa') {
+      setFormState({
+        kecamatan: row.kecamatan || '',
+        namaDesa: row.namaDesa || '',
+        domainDesa: row.domainDesa || '',
+        status: row.status || 'Aktif',
+        keterangan: row.keterangan || 'WEBSITE DESA',
+        catatan: row.catatan || '',
+        picNama: row.picNama || '',
+        picJabatan: row.picJabatan || '',
+        picKontak: row.picKontak || '',
+        picEmail: row.picEmail || '',
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveForm = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      let res;
+      if (activeTab === 'opd') {
+        res =
+          editorMode === 'create'
+            ? await adminApi.createOpd(formState)
+            : await adminApi.updateOpd(editingId, formState);
+      } else if (activeTab === 'subdomains') {
+        res =
+          editorMode === 'create'
+            ? await adminApi.createSubdomain(formState)
+            : await adminApi.updateSubdomain(editingId, formState);
+      } else if (activeTab === 'katalog') {
+        res =
+          editorMode === 'create'
+            ? await adminApi.createKatalog(formState)
+            : await adminApi.updateKatalog(editingId, formState);
+      } else if (activeTab === 'desa') {
+        res =
+          editorMode === 'create'
+            ? await adminApi.createDesa(formState)
+            : await adminApi.updateDesa(editingId, formState);
+      }
+      showToast('success', res?.message || 'Data berhasil disimpan.');
+      setEditorMode(null);
+      setEditingId(null);
+      await loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
+    } catch (err) {
+      showToast('error', err.message || 'Gagal menyimpan data.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteRow = async (row) => {
+    const label = row.domainName || row.url || row.domainDesa || row.namaOpd;
+    const confirmed = window.confirm(`Yakin ingin menghapus data "${label}"? Tindakan ini tidak dapat dibatalkan.`);
+    if (!confirmed) return;
+
+    try {
+      let res;
+      if (activeTab === 'opd') res = await adminApi.deleteOpd(row.id);
+      else if (activeTab === 'subdomains') res = await adminApi.deleteSubdomain(row.id);
+      else if (activeTab === 'katalog') res = await adminApi.deleteKatalog(row.id);
+      else if (activeTab === 'desa') res = await adminApi.deleteDesa(row.id);
+      showToast('success', res?.message || 'Data berhasil dihapus.');
+      await loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
+    } catch (err) {
+      showToast('error', err.message || 'Gagal menghapus data.');
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      showToast('error', 'Konfirmasi password baru tidak cocok.');
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await adminApi.changePassword(pwForm.currentPassword, pwForm.newPassword);
+      showToast('success', res?.message || 'Password berhasil diperbarui.');
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      await loadAllCountsAndTab('security', '', '');
+    } catch (err) {
+      showToast('error', err.message || 'Gagal memperbarui password.');
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const setField = (key, val) => setFormState((prev) => ({ ...prev, [key]: val }));
+
+  if (checkingAuth) {
+    return (
+      <div className="adm-shell">
+        <div className="adm-login-wrap">
+          <div className="adm-login-card">
+            <p className="adm-login-sub">Memeriksa sesi keamanan...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================
+  // TAMPILAN LOGIN ADMIN
+  // =========================================================
+  if (!admin) {
+    return (
+      <div className="adm-shell">
+        <div className="adm-login-wrap">
+          <div className="adm-login-card">
+            <div className="adm-login-brand">
+              <div className="adm-login-logo">
+                <img src="/assets/logo-diskominfo-mark.png" alt="Logo Diskominfo" />
+              </div>
+              <div>
+                <h1 className="adm-login-title">Portal Kelola Data</h1>
+                <p className="adm-login-sub">Akses Terbatas · Diskominfo Kab. Purwakarta</p>
+              </div>
+            </div>
+
+            <div className="adm-sec-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span>Autentikasi Terenkripsi · HttpOnly Session · Proteksi Brute-Force</span>
+            </div>
+
+            {loginError && (
+              <div className="adm-alert is-error" role="alert">
+                {loginError}
+              </div>
+            )}
+
+            <form className="adm-form" onSubmit={handleLogin}>
+              <div className="adm-field">
+                <label htmlFor="adm-user">Username Administrator</label>
+                <input
+                  id="adm-user"
+                  type="text"
+                  className="adm-input"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  placeholder="Masukkan username"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className="adm-field">
+                <label htmlFor="adm-pass">Password</label>
+                <div className="adm-pw-wrap">
+                  <input
+                    id="adm-pass"
+                    type={showPw ? 'text' : 'password'}
+                    className="adm-input"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    placeholder="Masukkan password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="adm-pw-toggle"
+                    onClick={() => setShowPw((v) => !v)}
+                  >
+                    {showPw ? 'Tutup' : 'Lihat'}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" className="btn-pill-dark btn-full" disabled={loginBusy}>
+                {loginBusy ? 'Memverifikasi...' : 'Masuk ke Panel Kelola'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================
+  // WORKSPACE KELOLA DATA ADMIN (FULL CRUD + PIC + SECURITY)
+  // =========================================================
+  return (
+    <div className="adm-shell">
+      <div className="adm-frame">
+        {/* Top Bar Admin */}
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
+            <div className="adm-login-logo">
+              <img src="/assets/logo-diskominfo-mark.png" alt="Logo Diskominfo" />
+            </div>
+            <div>
+              <h1 className="adm-topbar-title">Panel Kelola Dashboard Purwakarta</h1>
+              <p className="adm-topbar-sub">
+                Perubahan data langsung tampil secara real-time di dashboard publik
+              </p>
+            </div>
+          </div>
+
+          <div className="adm-topbar-right">
+            <span className="adm-user-pill">
+              <span className="badge-dot is-dot-green" />
+              {admin.namaLengkap} ({admin.username})
+            </span>
+            <a href="/" target="_blank" rel="noopener noreferrer" className="btn-soft btn-sm" style={{ textDecoration: 'none' }}>
+              Lihat Website Publik ↗
+            </a>
+            <button type="button" className="adm-btn-danger" onClick={handleLogout}>
+              Keluar
+            </button>
+          </div>
+        </header>
+
+        {/* Tab Navigasi Entitas */}
+        <nav className="adm-tabs" aria-label="Menu Kelola Data">
+          <button
+            type="button"
+            className={`adm-tab-btn ${activeTab === 'subdomains' ? 'is-active' : ''}`}
+            onClick={() => switchTab('subdomains')}
+          >
+            Subdomain & Website
+            {subRows.length > 0 && <span className="adm-tab-count">{subRows.length}</span>}
+          </button>
+          <button
+            type="button"
+            className={`adm-tab-btn ${activeTab === 'opd' ? 'is-active' : ''}`}
+            onClick={() => switchTab('opd')}
+          >
+            Dinas / Instansi (OPD)
+            {opdRows.length > 0 && <span className="adm-tab-count">{opdRows.length}</span>}
+          </button>
+          <button
+            type="button"
+            className={`adm-tab-btn ${activeTab === 'katalog' ? 'is-active' : ''}`}
+            onClick={() => switchTab('katalog')}
+          >
+            Katalog Aplikasi
+            {katRows.length > 0 && <span className="adm-tab-count">{katRows.length}</span>}
+          </button>
+          <button
+            type="button"
+            className={`adm-tab-btn ${activeTab === 'desa' ? 'is-active' : ''}`}
+            onClick={() => switchTab('desa')}
+          >
+            Domain Desa.id
+            {desaRows.length > 0 && <span className="adm-tab-count">{desaRows.length}</span>}
+          </button>
+          <button
+            type="button"
+            className={`adm-tab-btn ${activeTab === 'security' ? 'is-active' : ''}`}
+            onClick={() => switchTab('security')}
+          >
+            Keamanan & Audit Log
+          </button>
+        </nav>
+
+        {toast.text && (
+          <div className={`adm-alert ${toast.type === 'error' ? 'is-error' : 'is-success'}`} role="status">
+            {toast.text}
+          </div>
+        )}
+
+        {/* Konten Tab */}
+        {activeTab !== 'security' ? (
+          <section className="bento-card">
+            {/* Toolbar Pencarian & Tombol Tambah */}
+            <div className="adm-toolbar">
+              <div style={{ display: 'flex', gap: '0.6rem', flex: 1, flexWrap: 'wrap' }}>
+                <input
+                  type="search"
+                  className="adm-input adm-search-box"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder={
+                    activeTab === 'opd'
+                      ? 'Cari nama dinas, singkatan, atau PIC...'
+                      : activeTab === 'subdomains'
+                      ? 'Cari domain, dinas, atau PIC...'
+                      : activeTab === 'katalog'
+                      ? 'Cari URL, instansi, IP server, atau PIC...'
+                      : 'Cari kecamatan, desa, domain desa, atau PIC...'
+                  }
+                />
+
+                {activeTab === 'subdomains' && (
+                  <select
+                    className="adm-select"
+                    style={{ maxWidth: '260px' }}
+                    value={subOpdFilter}
+                    onChange={(e) => setSubOpdFilter(e.target.value)}
+                  >
+                    <option value="">Semua Dinas / OPD</option>
+                    {opdRows.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.singkatan ? `${o.singkatan} — ` : ''}
+                        {toReadableName(o.namaOpd)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
+                + Tambah{' '}
+                {activeTab === 'opd'
+                  ? 'Dinas / OPD'
+                  : activeTab === 'subdomains'
+                  ? 'Subdomain Baru'
+                  : activeTab === 'katalog'
+                  ? 'Aplikasi Baru'
+                  : 'Domain Desa'}
+              </button>
+            </div>
+
+            {/* Inline Editor Form (Create / Edit) */}
+            {editorMode && (
+              <form className="adm-editor-box" onSubmit={handleSaveForm}>
+                <div className="adm-editor-head">
+                  <h2 className="adm-editor-title">
+                    {editorMode === 'create' ? 'Tambah Data Baru' : 'Edit Data'} —{' '}
+                    {activeTab === 'opd'
+                      ? 'Dinas / Instansi (OPD)'
+                      : activeTab === 'subdomains'
+                      ? 'Subdomain / Website'
+                      : activeTab === 'katalog'
+                      ? 'Katalog Aplikasi'
+                      : 'Domain Desa.id'}
+                  </h2>
+                  <button
+                    type="button"
+                    className="inline-detail-close"
+                    onClick={() => { setEditorMode(null); setEditingId(null); }}
+                    aria-label="Tutup form"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                {/* Form fields spesifik per tab */}
+                {activeTab === 'opd' && (
+                  <div className="adm-grid-3">
+                    <div className="adm-field">
+                      <label>Nama Dinas / Instansi (OPD) *</label>
+                      <input
+                        className="adm-input"
+                        required
+                        value={formState.namaOpd || ''}
+                        onChange={(e) => setField('namaOpd', e.target.value)}
+                        placeholder="Mis. DINAS KOMUNIKASI DAN INFORMATIKA"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Singkatan</label>
+                      <input
+                        className="adm-input"
+                        value={formState.singkatan || ''}
+                        onChange={(e) => setField('singkatan', e.target.value)}
+                        placeholder="Mis. DISKOMINFO"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Kategori</label>
+                      <select
+                        className="adm-select"
+                        value={formState.kategori || 'DINAS'}
+                        onChange={(e) => setField('kategori', e.target.value)}
+                      >
+                        {OPD_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Alamat Kantor</label>
+                      <input
+                        className="adm-input"
+                        value={formState.alamatKantor || ''}
+                        onChange={(e) => setField('alamatKantor', e.target.value)}
+                        placeholder="Alamat lengkap kantor instansi"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'subdomains' && (
+                  <>
+                    <div className="adm-grid-4">
+                      <div className="adm-field" style={{ gridColumn: 'span 2' }}>
+                        <label>Dinas / Instansi (OPD) *</label>
+                        <select
+                          className="adm-select"
+                          required
+                          value={formState.opdId || ''}
+                          onChange={(e) => setField('opdId', Number(e.target.value))}
+                        >
+                          <option value="">-- Pilih Dinas / OPD --</option>
+                          {opdRows.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {toReadableName(o.namaOpd)} {o.singkatan ? `(${o.singkatan})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Jenis *</label>
+                        <select
+                          className="adm-select"
+                          value={formState.keterangan || 'APLIKASI'}
+                          onChange={(e) => setField('keterangan', e.target.value)}
+                        >
+                          <option value="WEBSITE">WEBSITE (Website Utama)</option>
+                          <option value="APLIKASI">APLIKASI (Subdomain)</option>
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Status *</label>
+                        <select
+                          className="adm-select"
+                          value={formState.status || 'Aktif'}
+                          onChange={(e) => setField('status', e.target.value)}
+                        >
+                          <option value="Aktif">Aktif</option>
+                          <option value="Mati">Mati</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="adm-grid-2">
+                      <div className="adm-field">
+                        <label>Alamat Domain / Subdomain *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.domainName || ''}
+                          onChange={(e) => setField('domainName', e.target.value)}
+                          placeholder="contoh.purwakartakab.go.id"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Catatan Singkat</label>
+                        <input
+                          className="adm-input"
+                          value={formState.catatan || ''}
+                          onChange={(e) => setField('catatan', e.target.value)}
+                          placeholder="Catatan operasional atau pembaruan"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="adm-field">
+                      <label>Deskripsi Website / Aplikasi</label>
+                      <textarea
+                        className="adm-textarea"
+                        value={formState.deskripsi || ''}
+                        onChange={(e) => setField('deskripsi', e.target.value)}
+                        placeholder="Penjelasan singkat fungsi website/subdomain ini..."
+                      />
+                    </div>
+                  </>
+                )}
+
+                {activeTab === 'katalog' && (
+                  <>
+                    <div className="adm-grid-3">
+                      <div className="adm-field">
+                        <label>Tautkan ke OPD (opsional)</label>
+                        <select
+                          className="adm-select"
+                          value={formState.opdId || ''}
+                          onChange={(e) => {
+                            const nextId = e.target.value ? Number(e.target.value) : '';
+                            const found = opdRows.find((o) => o.id === nextId);
+                            setFormState((prev) => ({
+                              ...prev,
+                              opdId: nextId,
+                              namaAplikasi: found ? found.namaOpd : prev.namaAplikasi,
+                            }));
+                          }}
+                        >
+                          <option value="">-- Pilih OPD atau isi manual --</option>
+                          {opdRows.map((o) => (
+                            <option key={o.id} value={o.id}>{toReadableName(o.namaOpd)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Nama Instansi Pengelola *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.namaAplikasi || ''}
+                          onChange={(e) => setField('namaAplikasi', e.target.value)}
+                          placeholder="Nama instansi"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Alamat URL Aplikasi *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.url || ''}
+                          onChange={(e) => setField('url', e.target.value)}
+                          placeholder="aplikasi.purwakartakab.go.id"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="adm-grid-4">
+                      <div className="adm-field">
+                        <label>Jenis Layanan</label>
+                        <select
+                          className="adm-select"
+                          value={formState.layanan || 'Layanan Publik'}
+                          onChange={(e) => setField('layanan', e.target.value)}
+                        >
+                          <option value="Layanan Publik">Layanan Publik</option>
+                          <option value="Layanan Administrasi">Layanan Administrasi</option>
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Kondisi / Status</label>
+                        <select
+                          className="adm-select"
+                          value={formState.status || 'Aktif'}
+                          onChange={(e) => setField('status', e.target.value)}
+                        >
+                          <option value="Aktif">Aktif</option>
+                          <option value="Mati">Mati</option>
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Alamat Server (IP)</label>
+                        <input
+                          className="adm-input"
+                          value={formState.serverIp || ''}
+                          onChange={(e) => setField('serverIp', e.target.value)}
+                          placeholder="103.133.x.x atau -"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Lokasi Server</label>
+                        <select
+                          className="adm-select"
+                          value={formState.lokasiServer || 'Diskominfo'}
+                          onChange={(e) => setField('lokasiServer', e.target.value)}
+                        >
+                          <option value="Diskominfo">Diskominfo</option>
+                          <option value="Luar Diskominfo">Luar Diskominfo</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="adm-grid-2">
+                      <div className="adm-field">
+                        <label>Deskripsi Aplikasi</label>
+                        <input
+                          className="adm-input"
+                          value={formState.deskripsi || ''}
+                          onChange={(e) => setField('deskripsi', e.target.value)}
+                          placeholder="Kegunaan aplikasi"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Catatan</label>
+                        <input
+                          className="adm-input"
+                          value={formState.catatan || ''}
+                          onChange={(e) => setField('catatan', e.target.value)}
+                          placeholder="Catatan teknis"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeTab === 'desa' && (
+                  <>
+                    <div className="adm-grid-3">
+                      <div className="adm-field">
+                        <label>Kecamatan *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.kecamatan || ''}
+                          onChange={(e) => setField('kecamatan', e.target.value)}
+                          placeholder="Mis. JATILUHUR"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Nama Desa *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.namaDesa || ''}
+                          onChange={(e) => setField('namaDesa', e.target.value)}
+                          placeholder="Mis. CIKAOBANDUNG"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Domain Desa.id *</label>
+                        <input
+                          className="adm-input"
+                          required
+                          value={formState.domainDesa || ''}
+                          onChange={(e) => setField('domainDesa', e.target.value)}
+                          placeholder="namadesa.desa.id"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="adm-grid-3">
+                      <div className="adm-field">
+                        <label>Status</label>
+                        <select
+                          className="adm-select"
+                          value={formState.status || 'Aktif'}
+                          onChange={(e) => setField('status', e.target.value)}
+                        >
+                          <option value="Aktif">Aktif</option>
+                          <option value="Belum Aktif">Belum Aktif (Proses)</option>
+                          <option value="Mati">Mati</option>
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label>Keterangan</label>
+                        <input
+                          className="adm-input"
+                          value={formState.keterangan || ''}
+                          onChange={(e) => setField('keterangan', e.target.value)}
+                          placeholder="WEBSITE DESA"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Catatan</label>
+                        <input
+                          className="adm-input"
+                          value={formState.catatan || ''}
+                          onChange={(e) => setField('catatan', e.target.value)}
+                          placeholder="Catatan aktivasi"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Bagian PIC (Penanggung Jawab) — Tersedia di SEMUA entitas */}
+                <div className="adm-section-divider">
+                  Data PIC (Penanggung Jawab) — Kosongkan jika ingin mewarisi PIC OPD / data default
+                </div>
+                <div className="adm-grid-4">
+                  <div className="adm-field">
+                    <label>Nama PIC</label>
+                    <input
+                      className="adm-input"
+                      value={formState.picNama || ''}
+                      onChange={(e) => setField('picNama', e.target.value)}
+                      placeholder="Nama lengkap PIC"
+                    />
+                  </div>
+                  <div className="adm-field">
+                    <label>Jabatan / Peran PIC</label>
+                    <input
+                      className="adm-input"
+                      value={formState.picJabatan || ''}
+                      onChange={(e) => setField('picJabatan', e.target.value)}
+                      placeholder="Pranata Komputer / Operator"
+                    />
+                  </div>
+                  <div className="adm-field">
+                    <label>Kontak / WA PIC</label>
+                    <input
+                      className="adm-input"
+                      value={formState.picKontak || ''}
+                      onChange={(e) => setField('picKontak', e.target.value)}
+                      placeholder="0812-xxxx-xxxx"
+                    />
+                  </div>
+                  <div className="adm-field">
+                    <label>Email PIC</label>
+                    <input
+                      className="adm-input"
+                      type="email"
+                      value={formState.picEmail || ''}
+                      onChange={(e) => setField('picEmail', e.target.value)}
+                      placeholder="pic@purwakartakab.go.id"
+                    />
+                  </div>
+                </div>
+
+                <div className="adm-editor-actions">
+                  <button
+                    type="button"
+                    className="btn-pill-white btn-sm"
+                    onClick={() => { setEditorMode(null); setEditingId(null); }}
+                  >
+                    Batal
+                  </button>
+                  <button type="submit" className="btn-pill-dark btn-sm" disabled={saving}>
+                    {saving ? 'Menyimpan...' : editorMode === 'create' ? 'Simpan Data Baru' : 'Simpan Perubahan'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Tabel Data per Tab */}
+            <div className="adm-table-wrap">
+              {loadingTab ? (
+                <div className="panel-empty">Memuat data...</div>
+              ) : activeTab === 'opd' ? (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Dinas / OPD</th>
+                      <th>Singkatan</th>
+                      <th>Kategori</th>
+                      <th>PIC Utama</th>
+                      <th>Kontak PIC</th>
+                      <th>Total Web</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {opdRows.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong>{toReadableName(r.namaOpd)}</strong></td>
+                        <td>{r.singkatan || '-'}</td>
+                        <td><span className="badge-soft">{r.kategori}</span></td>
+                        <td>
+                          <div>{r.picNama || '-'}</div>
+                          <small style={{ color: 'var(--text-muted)' }}>{r.picJabatan || ''}</small>
+                        </td>
+                        <td>
+                          <div>{r.picKontak || '-'}</div>
+                          <small style={{ color: 'var(--text-muted)' }}>{r.picEmail || ''}</small>
+                        </td>
+                        <td><strong>{r.totalSubdomain}</strong></td>
+                        <td>
+                          <div className="adm-row-actions">
+                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
+                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : activeTab === 'subdomains' ? (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Alamat Website / Subdomain</th>
+                      <th>Dinas / OPD</th>
+                      <th>Jenis</th>
+                      <th>Status</th>
+                      <th>PIC</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {subRows.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong className="tbl-mono">{r.domainName}</strong></td>
+                        <td>{toReadableName(r.namaOpd)}</td>
+                        <td>
+                          <span className={`badge-cat ${r.keterangan === 'WEBSITE' ? 'is-web' : 'is-app'}`}>
+                            {r.keterangan === 'WEBSITE' ? 'Website Utama' : 'Aplikasi'}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge-status ${r.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`}>
+                            <span className="badge-dot" /> {r.status}
+                          </span>
+                        </td>
+                        <td>
+                          <div>{r.picNama || r.opdPicNama || '-'}</div>
+                          <small style={{ color: 'var(--text-muted)' }}>
+                            {r.picNama ? 'PIC Khusus' : 'Mengikuti PIC OPD'}
+                          </small>
+                        </td>
+                        <td>
+                          <div className="adm-row-actions">
+                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
+                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : activeTab === 'katalog' ? (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>URL Aplikasi</th>
+                      <th>Instansi</th>
+                      <th>Layanan</th>
+                      <th>Status</th>
+                      <th>Server IP / Lokasi</th>
+                      <th>PIC</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {katRows.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong className="tbl-mono">{r.url}</strong></td>
+                        <td>{toReadableName(r.namaAplikasi)}</td>
+                        <td>{r.layanan}</td>
+                        <td>
+                          <span className={`badge-status ${r.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`}>
+                            <span className="badge-dot" /> {r.status}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="tbl-mono">{r.serverIp}</div>
+                          <small style={{ color: 'var(--text-muted)' }}>{r.lokasiServer}</small>
+                        </td>
+                        <td>{r.picNama || '-'}</td>
+                        <td>
+                          <div className="adm-row-actions">
+                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
+                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Domain Desa.id</th>
+                      <th>Nama Desa</th>
+                      <th>Kecamatan</th>
+                      <th>Status</th>
+                      <th>PIC Desa</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {desaRows.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong className="tbl-mono">{r.domainDesa}</strong></td>
+                        <td>{toReadableName(r.namaDesa)}</td>
+                        <td>{toReadableName(r.kecamatan)}</td>
+                        <td>
+                          <span
+                            className={`badge-status ${
+                              r.status === 'Aktif'
+                                ? 'is-aktif'
+                                : r.status === 'Belum Aktif'
+                                ? 'is-proses'
+                                : 'is-mati'
+                            }`}
+                          >
+                            <span className="badge-dot" /> {r.status}
+                          </span>
+                        </td>
+                        <td>
+                          <div>{r.picNama || '-'}</div>
+                          <small style={{ color: 'var(--text-muted)' }}>{r.picKontak || ''}</small>
+                        </td>
+                        <td>
+                          <div className="adm-row-actions">
+                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
+                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+        ) : (
+          /* Tab Keamanan & Audit Log */
+          <section className="adm-sec-grid">
+            <article className="bento-card">
+              <div className="card-head">
+                <div>
+                  <h2 className="card-title">Ganti Password Administrator</h2>
+                  <p className="card-hint">
+                    Minimal 10 karakter, wajib huruf besar, huruf kecil, angka, dan simbol
+                  </p>
+                </div>
+              </div>
+
+              <form className="adm-form" onSubmit={handleChangePassword}>
+                <div className="adm-field">
+                  <label>Password Saat Ini</label>
+                  <input
+                    type="password"
+                    className="adm-input"
+                    required
+                    value={pwForm.currentPassword}
+                    onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                  />
+                </div>
+                <div className="adm-field">
+                  <label>Password Baru</label>
+                  <input
+                    type="password"
+                    className="adm-input"
+                    required
+                    value={pwForm.newPassword}
+                    onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+                  />
+                </div>
+                <div className="adm-field">
+                  <label>Ulangi Password Baru</label>
+                  <input
+                    type="password"
+                    className="adm-input"
+                    required
+                    value={pwForm.confirmPassword}
+                    onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                  />
+                </div>
+                <button type="submit" className="btn-pill-dark btn-sm" disabled={pwBusy}>
+                  {pwBusy ? 'Memperbarui...' : 'Simpan Password Baru'}
+                </button>
+              </form>
+            </article>
+
+            <article className="bento-card">
+              <div className="card-head">
+                <div>
+                  <h2 className="card-title">Audit Log Aktivitas Admin</h2>
+                  <p className="card-hint">Catatan login, perubahan data, dan keamanan terbaru</p>
+                </div>
+              </div>
+
+              <div className="adm-table-wrap">
+                <table className="adm-table" style={{ minWidth: '580px' }}>
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Username</th>
+                      <th>Aksi</th>
+                      <th>Detail</th>
+                      <th>IP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditRows.map((log) => (
+                      <tr key={log.id}>
+                        <td className="tbl-tiny-text">
+                          {log.createdAt ? new Date(log.createdAt).toLocaleString('id-ID') : '-'}
+                        </td>
+                        <td><strong>{log.username || '-'}</strong></td>
+                        <td>
+                          <span
+                            className={`badge-soft ${
+                              log.action.includes('FAILED') || log.action.includes('LOCKED')
+                                ? 'badge-coral-soft'
+                                : ''
+                            }`}
+                          >
+                            {log.action}
+                          </span>
+                        </td>
+                        <td>{log.detail || '-'}</td>
+                        <td className="tbl-mono">{log.ipAddress || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

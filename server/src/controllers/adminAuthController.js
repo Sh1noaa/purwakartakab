@@ -1,0 +1,252 @@
+import pool from '../config/db.js';
+import {
+  verifyPassword,
+  hashPassword,
+  generateSessionToken,
+  hashSessionToken,
+  validatePasswordStrength,
+} from '../utils/authCrypto.js';
+import {
+  ADMIN_COOKIE_NAME,
+  SESSION_TTL_MS,
+  parseCookies,
+  setSessionCookie,
+  clearSessionCookie,
+  getClientIp,
+  resetIpLoginAttempts,
+  writeAuditLog,
+} from '../middleware/adminSecurity.js';
+
+const MAX_ACCOUNT_FAILS = 5;
+const ACCOUNT_LOCK_MINUTES = 15;
+
+export async function loginAdmin(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    const ua = String(req.headers['user-agent'] || '').slice(0, 255);
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!username || !password || username.length > 64 || password.length > 128) {
+      return res.status(400).json({ ok: false, message: 'Username dan password wajib diisi.' });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT id, username, nama_lengkap AS namaLengkap, password_hash AS passwordHash,
+              role, failed_attempts AS failedAttempts, locked_until AS lockedUntil
+       FROM admin_users
+       WHERE username = ?
+       LIMIT 1`,
+      [username]
+    );
+
+    const user = rows[0] || null;
+
+    if (user && user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+      const waitMin = Math.max(1, Math.ceil((new Date(user.lockedUntil) - new Date()) / 60000));
+      await writeAuditLog({
+        adminId: user.id,
+        username: user.username,
+        action: 'LOGIN_LOCKED',
+        detail: `Akun terkunci selama ${waitMin} menit`,
+        ip,
+      });
+      return res.status(423).json({
+        ok: false,
+        message: `Akun dikunci sementara demi keamanan. Coba lagi dalam ${waitMin} menit.`,
+      });
+    }
+
+    const isValid = await verifyPassword(password, user?.passwordHash || null);
+
+    if (!user || !isValid) {
+      if (user) {
+        const nextFails = Number(user.failedAttempts || 0) + 1;
+        if (nextFails >= MAX_ACCOUNT_FAILS) {
+          await pool.execute(
+            `UPDATE admin_users
+             SET failed_attempts = ?, locked_until = DATE_ADD(NOW(), INTERVAL ? MINUTE)
+             WHERE id = ?`,
+            [nextFails, ACCOUNT_LOCK_MINUTES, user.id]
+          );
+        } else {
+          await pool.execute(
+            'UPDATE admin_users SET failed_attempts = ? WHERE id = ?',
+            [nextFails, user.id]
+          );
+        }
+      }
+
+      await writeAuditLog({
+        adminId: user?.id || null,
+        username,
+        action: 'LOGIN_FAILED',
+        detail: 'Kredensial tidak cocok',
+        ip,
+      });
+
+      return res.status(401).json({
+        ok: false,
+        message: 'Username atau password salah.',
+      });
+    }
+
+    // Reset lockout & buat session baru
+    await pool.execute(
+      `UPDATE admin_users
+       SET failed_attempts = 0, locked_until = NULL, last_login_at = NOW()
+       WHERE id = ?`,
+      [user.id]
+    );
+
+    // Hapus sesi lama yang sudah kadaluwarsa
+    await pool.execute('DELETE FROM admin_sessions WHERE expires_at < NOW()');
+
+    const { rawToken, tokenHash } = generateSessionToken();
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+
+    await pool.execute(
+      `INSERT INTO admin_sessions (token_hash, admin_id, ip_address, user_agent, expires_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [tokenHash, user.id, ip, ua, expiresAt]
+    );
+
+    resetIpLoginAttempts(req);
+    setSessionCookie(res, rawToken);
+
+    await writeAuditLog({
+      adminId: user.id,
+      username: user.username,
+      action: 'LOGIN_SUCCESS',
+      detail: 'Masuk ke panel kelola',
+      ip,
+    });
+
+    return res.json({
+      ok: true,
+      admin: {
+        id: user.id,
+        username: user.username,
+        namaLengkap: user.namaLengkap,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function logoutAdmin(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    const cookies = parseCookies(req.headers.cookie);
+    const rawToken = cookies[ADMIN_COOKIE_NAME];
+
+    if (rawToken) {
+      const tokenHash = hashSessionToken(rawToken);
+      const [rows] = await pool.query(
+        `SELECT s.admin_id AS adminId, u.username
+         FROM admin_sessions s
+         INNER JOIN admin_users u ON u.id = s.admin_id
+         WHERE s.token_hash = ? LIMIT 1`,
+        [tokenHash]
+      );
+      await pool.execute('DELETE FROM admin_sessions WHERE token_hash = ?', [tokenHash]);
+      if (rows[0]) {
+        await writeAuditLog({
+          adminId: rows[0].adminId,
+          username: rows[0].username,
+          action: 'LOGOUT',
+          detail: 'Keluar dari panel kelola',
+          ip,
+        });
+      }
+    }
+
+    clearSessionCookie(res);
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getAdminMe(req, res) {
+  return res.json({
+    ok: true,
+    admin: {
+      id: req.admin.id,
+      username: req.admin.username,
+      namaLengkap: req.admin.namaLengkap,
+      role: req.admin.role,
+    },
+  });
+}
+
+export async function changeAdminPassword(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ ok: false, message: 'Password saat ini dan password baru wajib diisi.' });
+    }
+
+    const strengthError = validatePasswordStrength(newPassword);
+    if (strengthError) {
+      return res.status(400).json({ ok: false, message: strengthError });
+    }
+
+    const [rows] = await pool.query(
+      'SELECT password_hash AS passwordHash FROM admin_users WHERE id = ? LIMIT 1',
+      [req.admin.id]
+    );
+    if (!rows[0]) {
+      return res.status(404).json({ ok: false, message: 'Akun tidak ditemukan.' });
+    }
+
+    const okCurrent = await verifyPassword(currentPassword, rows[0].passwordHash);
+    if (!okCurrent) {
+      return res.status(400).json({ ok: false, message: 'Password saat ini tidak sesuai.' });
+    }
+
+    const nextHash = await hashPassword(newPassword);
+    await pool.execute('UPDATE admin_users SET password_hash = ? WHERE id = ?', [nextHash, req.admin.id]);
+
+    // Cabut semua sesi lain milik admin ini demi keamanan
+    await pool.execute(
+      'DELETE FROM admin_sessions WHERE admin_id = ? AND token_hash <> ?',
+      [req.admin.id, req.admin.tokenHash]
+    );
+
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'CHANGE_PASSWORD',
+      entity: 'admin_users',
+      entityId: req.admin.id,
+      detail: 'Password diperbarui dan sesi lain dicabut',
+      ip,
+    });
+
+    return res.json({ ok: true, message: 'Password berhasil diperbarui.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getAuditLogs(req, res, next) {
+  try {
+    const limit = Math.min(100, Math.max(10, Number(req.query.limit || 40) || 40));
+    const [rows] = await pool.query(
+      `SELECT id, username, action, entity, entity_id AS entityId, detail, ip_address AS ipAddress, created_at AS createdAt
+       FROM admin_audit_logs
+       ORDER BY id DESC
+       LIMIT ?`,
+      [limit]
+    );
+    res.json({ ok: true, rows });
+  } catch (err) {
+    next(err);
+  }
+}

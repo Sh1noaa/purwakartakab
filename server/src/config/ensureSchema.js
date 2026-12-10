@@ -1,0 +1,117 @@
+import pool from './db.js';
+import { hashPassword } from '../utils/authCrypto.js';
+
+async function columnExists(tableName, colName) {
+  const [rows] = await pool.query(
+    `SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
+     LIMIT 1`,
+    [tableName, colName]
+  );
+  return rows.length > 0;
+}
+
+async function addColumnIfMissing(tableName, colName, colDef) {
+  const exists = await columnExists(tableName, colName);
+  if (!exists) {
+    await pool.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${colName}\` ${colDef}`);
+  }
+}
+
+export async function ensureSchemaAndAdmin() {
+  // Pastikan kolom PIC & deskripsi tersedia di tabel eksisting
+  await addColumnIfMissing('opd', 'alamat_kantor', 'VARCHAR(255) DEFAULT NULL');
+  await addColumnIfMissing('opd', 'pic_nama', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('opd', 'pic_jabatan', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('opd', 'pic_kontak', 'VARCHAR(60) DEFAULT NULL');
+  await addColumnIfMissing('opd', 'pic_email', 'VARCHAR(150) DEFAULT NULL');
+
+  await addColumnIfMissing('subdomains', 'deskripsi', 'TEXT DEFAULT NULL');
+  await addColumnIfMissing('subdomains', 'pic_nama', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('subdomains', 'pic_jabatan', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('subdomains', 'pic_kontak', 'VARCHAR(60) DEFAULT NULL');
+  await addColumnIfMissing('subdomains', 'pic_email', 'VARCHAR(150) DEFAULT NULL');
+
+  await addColumnIfMissing('katalog_aplikasi', 'deskripsi', 'TEXT DEFAULT NULL');
+  await addColumnIfMissing('katalog_aplikasi', 'pic_nama', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('katalog_aplikasi', 'pic_jabatan', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('katalog_aplikasi', 'pic_kontak', 'VARCHAR(60) DEFAULT NULL');
+  await addColumnIfMissing('katalog_aplikasi', 'pic_email', 'VARCHAR(150) DEFAULT NULL');
+
+  await addColumnIfMissing('desa_domains', 'catatan', 'VARCHAR(255) DEFAULT NULL');
+  await addColumnIfMissing('desa_domains', 'pic_nama', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('desa_domains', 'pic_jabatan', 'VARCHAR(120) DEFAULT NULL');
+  await addColumnIfMissing('desa_domains', 'pic_kontak', 'VARCHAR(60) DEFAULT NULL');
+  await addColumnIfMissing('desa_domains', 'pic_email', 'VARCHAR(150) DEFAULT NULL');
+
+  // Pastikan tabel autentikasi & audit log ada
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`admin_users\` (
+      \`id\` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`username\` VARCHAR(64) NOT NULL,
+      \`nama_lengkap\` VARCHAR(120) NOT NULL,
+      \`password_hash\` VARCHAR(255) NOT NULL,
+      \`role\` ENUM('superadmin','admin') NOT NULL DEFAULT 'admin',
+      \`failed_attempts\` INT UNSIGNED NOT NULL DEFAULT 0,
+      \`locked_until\` DATETIME DEFAULT NULL,
+      \`last_login_at\` DATETIME DEFAULT NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_admin_username\` (\`username\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`admin_sessions\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`token_hash\` CHAR(64) NOT NULL,
+      \`admin_id\` INT UNSIGNED NOT NULL,
+      \`ip_address\` VARCHAR(64) DEFAULT NULL,
+      \`user_agent\` VARCHAR(255) DEFAULT NULL,
+      \`expires_at\` DATETIME NOT NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_session_token_hash\` (\`token_hash\`),
+      KEY \`idx_session_admin\` (\`admin_id\`),
+      KEY \`idx_session_expires\` (\`expires_at\`),
+      CONSTRAINT \`fk_session_admin\`
+        FOREIGN KEY (\`admin_id\`) REFERENCES \`admin_users\` (\`id\`)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`admin_audit_logs\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`admin_id\` INT UNSIGNED DEFAULT NULL,
+      \`username\` VARCHAR(64) DEFAULT NULL,
+      \`action\` VARCHAR(64) NOT NULL,
+      \`entity\` VARCHAR(64) DEFAULT NULL,
+      \`entity_id\` VARCHAR(64) DEFAULT NULL,
+      \`detail\` VARCHAR(255) DEFAULT NULL,
+      \`ip_address\` VARCHAR(64) DEFAULT NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      KEY \`idx_audit_created\` (\`created_at\`),
+      KEY \`idx_audit_admin\` (\`admin_id\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  // Bersihkan sesi kedaluwarsa
+  await pool.query('DELETE FROM admin_sessions WHERE expires_at < NOW()');
+
+  // Buat admin default jika belum ada
+  const [[countRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM admin_users');
+  if (Number(countRow?.cnt || 0) === 0) {
+    const username = (process.env.ADMIN_INIT_USERNAME || 'admin_diskominfo').trim();
+    const password = process.env.ADMIN_INIT_PASSWORD || 'Pwk@Diskominfo2026!';
+    const hash = await hashPassword(password);
+    await pool.execute(
+      `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
+       VALUES (?, ?, ?, 'superadmin')`,
+      [username, 'Administrator Diskominfo Purwakarta', hash]
+    );
+  }
+}

@@ -45,7 +45,6 @@ function formatIndoDate(date = new Date()) {
   }
 }
 
-// =========================================================
 // Minimalist Stylesheet (xl/styles.xml)
 // Tanpa warna biru tua — palet netral abu lembut & arang elegan
 // Style indices (cellXfs):
@@ -64,7 +63,6 @@ function formatIndoDate(date = new Date()) {
 //  12: Status Proses/Belum Aktif (even)
 //  13: Status Mati/Tidak Aktif (odd, teks merah tenang #9E3326 bold, center)
 //  14: Status Mati/Tidak Aktif (even)
-// =========================================================
 function buildStylesXml() {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">

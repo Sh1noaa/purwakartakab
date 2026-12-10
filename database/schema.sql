@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS `opd` (
   `nama_opd` VARCHAR(200) NOT NULL,
   `singkatan` VARCHAR(60) DEFAULT NULL,
   `kategori` ENUM('SEKRETARIAT','INSPEKTORAT','DINAS','BADAN','SATPOL_PP','KECAMATAN','RSUD','LAINNYA') NOT NULL DEFAULT 'DINAS',
+  `alamat_kantor` VARCHAR(255) DEFAULT NULL,
+  `pic_nama` VARCHAR(120) DEFAULT NULL,
+  `pic_jabatan` VARCHAR(120) DEFAULT NULL,
+  `pic_kontak` VARCHAR(60) DEFAULT NULL,
+  `pic_email` VARCHAR(150) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -28,7 +33,12 @@ CREATE TABLE IF NOT EXISTS `subdomains` (
   `keterangan` ENUM('WEBSITE','APLIKASI') NOT NULL DEFAULT 'APLIKASI',
   `is_main_domain` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = Domain Utama (WEBSITE), 0 = Subdomain (APLIKASI)',
   `status` ENUM('Aktif','Mati') NOT NULL DEFAULT 'Aktif',
+  `deskripsi` TEXT DEFAULT NULL,
   `catatan` VARCHAR(255) DEFAULT NULL,
+  `pic_nama` VARCHAR(120) DEFAULT NULL,
+  `pic_jabatan` VARCHAR(120) DEFAULT NULL,
+  `pic_kontak` VARCHAR(60) DEFAULT NULL,
+  `pic_email` VARCHAR(150) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -52,7 +62,12 @@ CREATE TABLE IF NOT EXISTS `katalog_aplikasi` (
   `status` ENUM('Aktif','Mati') NOT NULL DEFAULT 'Aktif',
   `server_ip` VARCHAR(64) NOT NULL DEFAULT '-',
   `lokasi_server` VARCHAR(100) NOT NULL DEFAULT 'Diskominfo',
+  `deskripsi` TEXT DEFAULT NULL,
   `catatan` VARCHAR(255) DEFAULT NULL,
+  `pic_nama` VARCHAR(120) DEFAULT NULL,
+  `pic_jabatan` VARCHAR(120) DEFAULT NULL,
+  `pic_kontak` VARCHAR(60) DEFAULT NULL,
+  `pic_email` VARCHAR(150) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -75,10 +90,66 @@ CREATE TABLE IF NOT EXISTS `desa_domains` (
   `domain_desa` VARCHAR(255) NOT NULL,
   `status` ENUM('Aktif','Belum Aktif','Mati') NOT NULL DEFAULT 'Aktif',
   `keterangan` VARCHAR(100) NOT NULL DEFAULT 'WEBSITE DESA',
+  `catatan` VARCHAR(255) DEFAULT NULL,
+  `pic_nama` VARCHAR(120) DEFAULT NULL,
+  `pic_jabatan` VARCHAR(120) DEFAULT NULL,
+  `pic_kontak` VARCHAR(60) DEFAULT NULL,
+  `pic_email` VARCHAR(150) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_desa_domain` (`domain_desa`),
   KEY `idx_desa_kecamatan` (`kecamatan`),
   KEY `idx_desa_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Tabel Admin Users (Autentikasi Terenkripsi scrypt + Lockout)
+CREATE TABLE IF NOT EXISTS `admin_users` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(64) NOT NULL,
+  `nama_lengkap` VARCHAR(120) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `role` ENUM('superadmin','admin') NOT NULL DEFAULT 'admin',
+  `failed_attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+  `locked_until` DATETIME DEFAULT NULL,
+  `last_login_at` DATETIME DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_admin_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Tabel Admin Sessions (Menyimpan hash SHA-256 token sesi)
+CREATE TABLE IF NOT EXISTS `admin_sessions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `token_hash` CHAR(64) NOT NULL,
+  `admin_id` INT UNSIGNED NOT NULL,
+  `ip_address` VARCHAR(64) DEFAULT NULL,
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_session_token_hash` (`token_hash`),
+  KEY `idx_session_admin` (`admin_id`),
+  KEY `idx_session_expires` (`expires_at`),
+  CONSTRAINT `fk_session_admin`
+    FOREIGN KEY (`admin_id`) REFERENCES `admin_users` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Tabel Audit Log Admin (Jejak Keamanan & Perubahan Data)
+CREATE TABLE IF NOT EXISTS `admin_audit_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `admin_id` INT UNSIGNED DEFAULT NULL,
+  `username` VARCHAR(64) DEFAULT NULL,
+  `action` VARCHAR(64) NOT NULL,
+  `entity` VARCHAR(64) DEFAULT NULL,
+  `entity_id` VARCHAR(64) DEFAULT NULL,
+  `detail` VARCHAR(255) DEFAULT NULL,
+  `ip_address` VARCHAR(64) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_created` (`created_at`),
+  KEY `idx_audit_admin` (`admin_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
