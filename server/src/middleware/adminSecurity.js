@@ -3,15 +3,69 @@ import { hashSessionToken } from '../utils/authCrypto.js';
 
 export const ADMIN_COOKIE_NAME = 'pwk_admin_sid';
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 jam
+export const MAX_SESSIONS_PER_ADMIN = 5;
 
-// In-memory sliding window rate limiter per IP untuk login (maks 8 percobaan / 15 menit)
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_ATTEMPTS = 8;
-const loginAttemptsByIp = new Map();
+function createRateLimiter({ windowMs, maxAttempts, message }) {
+  const buckets = new Map();
 
+  function middleware(req, res, next) {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const prev = (buckets.get(ip) || []).filter((ts) => now - ts < windowMs);
+
+    if (prev.length >= maxAttempts) {
+      const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - prev[0])) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        message: typeof message === 'function' ? message(retryAfterSec) : message,
+      });
+    }
+
+    prev.push(now);
+    buckets.set(ip, prev);
+
+    if (buckets.size > 3000) {
+      for (const [k, list] of buckets.entries()) {
+        const valid = list.filter((ts) => now - ts < windowMs);
+        if (valid.length === 0) buckets.delete(k);
+        else buckets.set(k, valid);
+      }
+    }
+
+    return next();
+  }
+
+  middleware.resetForReq = (req) => {
+    buckets.delete(getClientIp(req));
+  };
+
+  return middleware;
+}
+
+/**
+ * Menggunakan req.ip yang dihitung aman oleh Express (tidak mempercayai header X-Forwarded-For mentah
+ * kecuali TRUST_PROXY=1 diaktifkan secara eksplisit di belakang reverse proxy terpercaya).
+ */
 export function getClientIp(req) {
-  const raw = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '';
-  return String(raw).split(',')[0].trim().slice(0, 64) || 'unknown';
+  const raw = req.ip || req.socket?.remoteAddress || 'unknown';
+  return String(raw).replace(/[\r\n\t]/g, '').slice(0, 64) || 'unknown';
+}
+
+export function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  if (allowedOrigins.includes(origin)) return true;
+
+  // Hanya izinkan wildcard localhost pada mode development (bukan produksi)
+  if (process.env.NODE_ENV !== 'production') {
+    return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  }
+  return false;
 }
 
 export function parseCookies(cookieHeader) {
@@ -66,7 +120,7 @@ export function clearSessionCookie(res) {
 }
 
 /**
- * Header keamanan khusus endpoint admin (no-store, no-referrer, no-sniff).
+ * Header keamanan khusus endpoint admin (no-store, no-referrer, noindex).
  */
 export function adminNoStoreHeaders(_req, res, next) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -78,8 +132,8 @@ export function adminNoStoreHeaders(_req, res, next) {
 
 /**
  * Proteksi CSRF berlapis untuk request mutasi (POST/PUT/DELETE):
- * 1. Memastikan header kustom X-Requested-With: XMLHttpRequest (tidak bisa dikirim cross-site form).
- * 2. Memverifikasi Origin/Referer jika tersedia berasal dari origin yang diizinkan.
+ * 1. Memastikan header kustom X-Requested-With: XMLHttpRequest.
+ * 2. Memverifikasi Origin berasal dari daftar origin yang diizinkan.
  */
 export function csrfProtection(req, res, next) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
@@ -94,62 +148,47 @@ export function csrfProtection(req, res, next) {
     });
   }
 
-  const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-
   const origin = req.headers.origin;
-  if (origin) {
-    const isAllowed =
-      allowedOrigins.includes(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-    if (!isAllowed) {
-      return res.status(403).json({
-        ok: false,
-        message: 'Origin tidak diizinkan.',
-      });
-    }
-  }
-
-  return next();
-}
-
-/**
- * Rate limiter khusus login untuk mencegah brute-force.
- */
-export function loginRateLimiter(req, res, next) {
-  const ip = getClientIp(req);
-  const now = Date.now();
-  const prev = (loginAttemptsByIp.get(ip) || []).filter((ts) => now - ts < LOGIN_WINDOW_MS);
-
-  if (prev.length >= LOGIN_MAX_ATTEMPTS) {
-    const retryAfterSec = Math.ceil((LOGIN_WINDOW_MS - (now - prev[0])) / 1000);
-    res.setHeader('Retry-After', String(Math.max(1, retryAfterSec)));
-    return res.status(429).json({
+  if (origin && !isOriginAllowed(origin)) {
+    return res.status(403).json({
       ok: false,
-      message: `Terlalu banyak percobaan login. Silakan coba lagi dalam ${Math.ceil(retryAfterSec / 60)} menit.`,
+      message: 'Origin tidak diizinkan.',
     });
   }
 
-  prev.push(now);
-  loginAttemptsByIp.set(ip, prev);
-
-  // Pembersihan berkala agar map tidak membengkak
-  if (loginAttemptsByIp.size > 2000) {
-    for (const [k, list] of loginAttemptsByIp.entries()) {
-      const valid = list.filter((ts) => now - ts < LOGIN_WINDOW_MS);
-      if (valid.length === 0) loginAttemptsByIp.delete(k);
-      else loginAttemptsByIp.set(k, valid);
-    }
-  }
-
   return next();
 }
 
+// Rate limiter khusus login (maks 8 percobaan / 15 menit per IP)
+export const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxAttempts: 8,
+  message: (sec) => `Terlalu banyak percobaan login. Silakan coba lagi dalam ${Math.ceil(sec / 60)} menit.`,
+});
+
+// Rate limiter umum untuk API publik (maks 180 request / menit per IP)
+export const publicApiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxAttempts: 180,
+  message: 'Terlalu banyak permintaan. Silakan tunggu sebentar.',
+});
+
+// Rate limiter untuk operasi admin (maks 80 request / menit per IP)
+export const adminApiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxAttempts: 80,
+  message: 'Terlalu banyak permintaan pada panel kelola. Silakan tunggu sebentar.',
+});
+
 export function resetIpLoginAttempts(req) {
-  const ip = getClientIp(req);
-  loginAttemptsByIp.delete(ip);
+  loginRateLimiter.resetForReq(req);
+}
+
+/**
+ * Escape karakter wildcard LIKE (% dan _) serta backslash agar pencarian aman & tidak memicu full-scan palsu.
+ */
+export function escapeLike(str) {
+  return String(str || '').replace(/[\\%_]/g, '\\$&');
 }
 
 /**
@@ -159,7 +198,7 @@ export async function requireAdminAuth(req, res, next) {
   try {
     const cookies = parseCookies(req.headers.cookie);
     const rawToken = cookies[ADMIN_COOKIE_NAME];
-    if (!rawToken || rawToken.length < 32) {
+    if (!rawToken || rawToken.length < 32 || rawToken.length > 128) {
       return res.status(401).json({ ok: false, message: 'Sesi tidak valid atau telah berakhir.' });
     }
 
@@ -200,18 +239,23 @@ export async function requireAdminAuth(req, res, next) {
 }
 
 export async function writeAuditLog({ adminId = null, username = null, action, entity = null, entityId = null, detail = null, ip = null }) {
+  const sanitize = (v, max) =>
+    v !== null && v !== undefined
+      ? String(v).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max)
+      : null;
+
   try {
     await pool.execute(
       `INSERT INTO admin_audit_logs (admin_id, username, action, entity, entity_id, detail, ip_address)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         adminId,
-        username ? String(username).slice(0, 64) : null,
-        String(action).slice(0, 64),
-        entity ? String(entity).slice(0, 64) : null,
-        entityId !== null && entityId !== undefined ? String(entityId).slice(0, 64) : null,
-        detail ? String(detail).slice(0, 255) : null,
-        ip ? String(ip).slice(0, 64) : null,
+        sanitize(username, 64),
+        sanitize(action, 64) || 'UNKNOWN',
+        sanitize(entity, 64),
+        sanitize(entityId, 64),
+        sanitize(detail, 255),
+        sanitize(ip, 64),
       ]
     );
   } catch (err) {

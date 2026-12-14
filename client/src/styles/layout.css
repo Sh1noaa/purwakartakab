@@ -20,7 +20,7 @@
   padding-top: var(--space-3);
 }
 
-/* ---------- Floating Pill Top Navbar ---------- */
+/* ---------- Floating Pill Top Navbar (Morphs Smoothly on Scroll) ---------- */
 .nav-header {
   position: sticky;
   top: 0;
@@ -29,13 +29,74 @@
   background: rgba(238, 243, 249, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  transition:
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-header.is-scrolled {
+  background: rgba(238, 243, 249, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  pointer-events: none;
 }
 
 .nav-inner {
+  width: 100%;
+  max-width: 1332px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-4);
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid rgba(11, 92, 173, 0);
+  box-shadow: 0 0 0 rgba(11, 44, 82, 0);
+  transform: translateY(0);
+  pointer-events: auto;
+  will-change: max-width, transform, padding, box-shadow;
+  transition:
+    max-width 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.42s ease;
+}
+
+.nav-header.is-scrolled .nav-inner {
+  max-width: 1080px;
+  padding: 0.42rem 0.65rem;
+  transform: translateY(8px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(11, 92, 173, 0.14);
+  box-shadow:
+    0 12px 32px rgba(11, 44, 82, 0.1),
+    0 2px 8px rgba(11, 44, 82, 0.05);
+}
+
+/* Penyesuaian permukaan elemen di dalam kapsul saat melayang (tanpa mengubah ukuran sedikit pun) */
+.nav-header.is-scrolled .nav-pill-group {
+  background: var(--bg-subtle);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.nav-header.is-scrolled .nav-search {
+  background: var(--bg-subtle);
+  border-color: rgba(11, 92, 173, 0.08);
+  box-shadow: none;
+}
+
+.nav-header.is-scrolled .nav-icon-btn,
+.nav-header.is-scrolled .nav-brand-badge,
+.nav-header.is-scrolled .nav-seal-btn {
+  box-shadow: none;
 }
 
 /* Kiri: Brand Diskominfo HD */
@@ -111,6 +172,7 @@
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+  transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .nav-pill-group::-webkit-scrollbar {
@@ -172,7 +234,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-pill);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.4s ease, background-color 0.4s ease;
 }
 
 .nav-search:focus-within {
@@ -503,6 +565,10 @@
     padding: 0 var(--space-4) 1.75rem;
   }
 
+  .nav-header.is-scrolled .nav-inner {
+    gap: 0.65rem;
+  }
+
   .nav-search {
     width: 188px;
   }
@@ -514,9 +580,41 @@
 }
 
 @media (max-width: 880px) {
-  .nav-inner {
+  /* Di HP / tablet: matikan efek floating capsule, navbar tetap normal & rapi menempel di atas */
+  .nav-header,
+  .nav-header.is-scrolled {
+    padding: 0.7rem 0 0.6rem;
+    background: rgba(238, 243, 249, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: auto;
+  }
+
+  .nav-inner,
+  .nav-header.is-scrolled .nav-inner {
     grid-template-columns: 1fr auto;
     gap: 0.625rem;
+    max-width: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transform: none;
+  }
+
+  .nav-header.is-scrolled .nav-pill-group {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
+    box-shadow: var(--shadow-pill);
+  }
+
+  .nav-header.is-scrolled .nav-search {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
+    box-shadow: var(--shadow-pill);
   }
 
   .nav-pill-group {
@@ -551,10 +649,11 @@
 
 @media (max-width: 580px) {
   .app-frame {
-    padding: 0 0.75rem 1.5rem;
+    padding: 0 0.85rem 1.5rem;
   }
 
-  .nav-inner {
+  .nav-inner,
+  .nav-header.is-scrolled .nav-inner {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.45rem;
   }
@@ -565,6 +664,12 @@
 
   .nav-brand-text {
     display: none;
+  }
+
+  .nav-pill-item {
+    padding: 0.52rem 0.45rem;
+    font-size: 0.76rem;
+    min-height: 38px;
   }
 
   .nav-pill-item svg {
@@ -581,29 +686,38 @@
     flex: 1;
     width: auto;
     min-width: 0;
+    height: 38px;
     padding: 0 0.5rem 0 0.7rem;
   }
 
   .nav-icon-btn,
   .nav-brand-badge,
   .nav-seal-btn {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
   }
 
   .page-head {
     align-items: stretch;
+    gap: 0.85rem;
   }
 
   .page-head-controls {
     width: 100%;
+    flex-direction: column;
     align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .ctrl-group {
+    width: 100%;
   }
 
   .app-footer {
     flex-direction: column;
     align-items: center;
     text-align: center;
+    padding: 1rem;
   }
 
   .footer-copy {

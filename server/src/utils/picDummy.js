@@ -68,11 +68,11 @@ function slug(str) {
 export function generateDummyOpdPic(namaOpd, singkatan = '', idx = 0) {
   const h = hashSeed(`${namaOpd}-${idx}`);
   const first = PIC_FIRST_NAMES[h % PIC_FIRST_NAMES.length];
-  const last = PIC_LAST_NAMES[(h >> 3) % PIC_LAST_NAMES.length];
+  const last = PIC_LAST_NAMES[(h >>> 3) % PIC_LAST_NAMES.length];
   const gelar = h % 3 === 0 ? ', S.Kom.' : h % 3 === 1 ? ', S.T.' : ', A.Md.Kom.';
   const jabatan = OPD_ROLES[h % OPD_ROLES.length];
   const phoneMid = String(2100 + (h % 7800)).padStart(4, '0');
-  const phoneEnd = String(1000 + ((h >> 5) % 8900)).padStart(4, '0');
+  const phoneEnd = String(1000 + ((h >>> 5) % 8900)).padStart(4, '0');
   const emailSlug = slug(singkatan || namaOpd);
   const alamat = OFFICE_STREETS[h % OFFICE_STREETS.length];
 
@@ -91,7 +91,7 @@ export function generateDummySubdomainPic(domainName, namaOpd = '') {
   const last = PIC_LAST_NAMES[(h + 11) % PIC_LAST_NAMES.length];
   const jabatan = SUBDOMAIN_ROLES[h % SUBDOMAIN_ROLES.length];
   const phoneMid = String(3100 + (h % 6800)).padStart(4, '0');
-  const phoneEnd = String(1200 + ((h >> 4) % 8700)).padStart(4, '0');
+  const phoneEnd = String(1200 + ((h >>> 4) % 8700)).padStart(4, '0');
   const hostSlug = slug(String(domainName || '').split('.')[0]);
 
   return {
@@ -108,7 +108,7 @@ export function generateDummyDesaPic(namaDesa, kecamatan = '') {
   const last = PIC_LAST_NAMES[(h + 13) % PIC_LAST_NAMES.length];
   const jabatan = DESA_ROLES[h % DESA_ROLES.length];
   const phoneMid = String(4100 + (h % 5800)).padStart(4, '0');
-  const phoneEnd = String(1500 + ((h >> 6) % 8400)).padStart(4, '0');
+  const phoneEnd = String(1500 + ((h >>> 6) % 8400)).padStart(4, '0');
   const desaSlug = slug(namaDesa);
 
   return {

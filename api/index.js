@@ -1,152 +1,112 @@
-import {
-  OPD_LIST,
-  SUBDOMAIN_APPS_BY_OPD,
-  SERVER_IPS,
-  KATALOG_FEATURED_ROWS,
-  KECAMATAN_DESA_SAMPLE,
-} from '../server/src/scripts/seedData.js';
+import { KECAMATAN_DESA_SAMPLE } from '../server/src/scripts/seedData.js';
+import { REAL_OPD_LIST, REAL_SUBDOMAIN_RECORDS } from '../server/src/scripts/realSubdomainData.js';
+import { generateDummyDesaPic } from '../server/src/utils/picDummy.js';
 
-// Bangun dataset in-memory yang identik dengan seed MySQL Laragon
-// sehingga deployment Vercel langsung berjalan 100% interaktif tanpa memerlukan MySQL lokal.
 function slugify(str) {
-  return str.toLowerCase().replace(/[^a-z0-9]+/g, '').trim();
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .trim();
 }
 
 function buildDataset() {
-  const opds = OPD_LIST.map((item, idx) => ({
-    id: idx + 1,
-    namaOpd: item.nama,
-    singkatan: item.singkatan,
-    kategori: item.kategori,
-    mainDomain: item.mainDomain,
-  }));
-  const opdByName = new Map(opds.map((o) => [o.namaOpd, o]));
+  const opds = REAL_OPD_LIST.map((item, idx) => {
+    const emailSlug = slugify(item.singkatan || item.nama);
+    return {
+      id: idx + 1,
+      code: item.code,
+      namaOpd: item.nama,
+      singkatan: item.singkatan,
+      kategori: item.kategori,
+      alamatKantor: item.alamat,
+      picNama: item.picNama,
+      picJabatan: `PIC Pengelola Layanan ${item.singkatan}`,
+      picKontak: item.picKontak || '-',
+      picEmail: `pic.${emailSlug}@purwakartakab.go.id`,
+      picSource: 'terdaftar',
+    };
+  });
 
-  // 1. Subdomains (37 WEBSITE + 109 APLIKASI; 144 distinct domain_name)
+  const opdByCode = new Map(opds.map((o) => [o.code, o]));
+
   const subdomains = [];
-  let subId = 1;
-  for (const o of opds) {
-    subdomains.push({
-      id: subId++,
-      opdId: o.id,
-      namaOpd: o.namaOpd,
-      singkatan: o.singkatan,
-      domainName: o.mainDomain,
-      keterangan: 'WEBSITE',
-      isMainDomain: 1,
-      status: 'Aktif',
-    });
-  }
-
-  const mainSet = new Set(OPD_LIST.map((o) => o.mainDomain));
-  const rawApps = [];
-  for (const [opdNama, domains] of Object.entries(SUBDOMAIN_APPS_BY_OPD)) {
-    const o = opdByName.get(opdNama);
-    if (!o) continue;
-    for (const dom of domains) {
-      if (!mainSet.has(dom)) {
-        rawApps.push({ opd: o, domainName: dom });
-      }
-    }
-  }
-  const apps = rawApps.slice(0, 107);
-  apps.push({ opd: opdByName.get('BADAN PENANGGULANGAN BENCANA DAERAH'), domainName: 'bpbd.purwakartakab.go.id' });
-  apps.push({ opd: opdByName.get('DINAS PEMADAM KEBAKARAN DAN PENYELAMATAN'), domainName: 'damkar.purwakartakab.go.id' });
-
-  for (const a of apps) {
-    if (!a.opd) continue;
-    subdomains.push({
-      id: subId++,
-      opdId: a.opd.id,
-      namaOpd: a.opd.namaOpd,
-      singkatan: a.opd.singkatan,
-      domainName: a.domainName,
-      keterangan: 'APLIKASI',
-      isMainDomain: 0,
-      status: 'Aktif',
-    });
-  }
-
-  // 2. Katalog Aplikasi (37 OPD, 144 URL: 105 Aktif, 39 Mati, 18 Server IP)
   const katalog = [];
-  const usedUrls = new Set();
-  let katId = 1;
-  for (const row of KATALOG_FEATURED_ROWS) {
-    katalog.push({
-      id: katId++,
-      namaAplikasi: row.nama,
-      url: row.url,
-      layanan: row.layanan,
-      status: row.status,
-      serverIp: row.server_ip,
-      lokasiServer: row.lokasi,
+
+  REAL_SUBDOMAIN_RECORDS.forEach((r, idx) => {
+    const opd = opdByCode.get(r.opdCode);
+    if (!opd) return;
+    const hostSlug = slugify(r.domain.split('.')[0]);
+
+    const picNama = r.picNama || opd.picNama;
+    const picJabatan = r.picNama ? `PIC ${r.namaLayanan.slice(0, 60)}` : opd.picJabatan;
+    const picKontak = r.picKontak || opd.picKontak || '-';
+    const picEmail = r.picNama ? `admin.${hostSlug}@purwakartakab.go.id` : opd.picEmail;
+    const picSource = r.picNama ? 'spesifik' : 'opd';
+
+    subdomains.push({
+      id: idx + 1,
+      opdId: opd.id,
+      namaOpd: opd.namaOpd,
+      singkatan: opd.singkatan,
+      kategori: opd.kategori,
+      alamatKantor: opd.alamatKantor,
+      domainName: r.domain,
+      namaLayanan: r.namaLayanan,
+      keterangan: r.keterangan,
+      isMainDomain: r.keterangan === 'WEBSITE' ? 1 : 0,
+      deskripsi: r.deskripsi,
+      catatan: r.namaLayanan,
+      jenisLayanan: r.layanan,
+      picNama,
+      picJabatan,
+      picKontak,
+      picEmail,
+      picSource,
     });
-    usedUrls.add(row.url);
-  }
-
-  const candidates = [];
-  for (const o of OPD_LIST) {
-    candidates.push({ nama: o.nama, url: o.mainDomain, layanan: 'Layanan Publik' });
-  }
-  for (const [opdNama, domains] of Object.entries(SUBDOMAIN_APPS_BY_OPD)) {
-    domains.forEach((d, idx) => {
-      candidates.push({
-        nama: opdNama,
-        url: d,
-        layanan: idx % 3 === 1 ? 'Layanan Administrasi' : 'Layanan Publik',
-      });
-    });
-  }
-
-  let serverIdx = 0;
-  for (const cand of candidates) {
-    if (katalog.length >= 144) break;
-    if (usedUrls.has(cand.url)) continue;
-    const matiCount = katalog.filter((r) => r.status === 'Mati').length;
-    const needMati = 39 - matiCount;
-    const remaining = 144 - katalog.length;
-    let status = 'Aktif';
-    if (needMati >= remaining) status = 'Mati';
-    else if (needMati > 0 && katalog.length % 4 === 3 && !mainSet.has(cand.url)) status = 'Mati';
-
-    const ip = status === 'Mati' && matiCount % 6 === 0
-      ? '-'
-      : SERVER_IPS[serverIdx++ % SERVER_IPS.length];
-    const lokasi = ip.startsWith('163.53.') || ip.startsWith('202.') ? 'Luar Diskominfo' : 'Diskominfo';
 
     katalog.push({
-      id: katId++,
-      namaAplikasi: cand.nama,
-      url: cand.url,
-      layanan: cand.layanan,
-      status,
-      serverIp: ip,
-      lokasiServer: lokasi,
+      id: idx + 1,
+      opdId: opd.id,
+      namaAplikasi: opd.namaOpd,
+      namaLayanan: r.namaLayanan,
+      singkatan: opd.singkatan,
+      kategori: opd.kategori,
+      alamatKantor: opd.alamatKantor,
+      url: r.domain,
+      layanan: r.layanan,
+      deskripsi: r.deskripsi,
+      catatan: r.namaLayanan,
+      picNama,
+      picJabatan,
+      picKontak,
+      picEmail,
+      picSource,
     });
-    usedUrls.add(cand.url);
-  }
+  });
 
-  // 3. Desa.id (17 Kecamatan, 133 Desa)
   const desa = [];
   const seenDesa = new Set();
   let dId = 1;
-  let dIdx = 0;
   for (const group of KECAMATAN_DESA_SAMPLE) {
     for (const namaDesa of group.desa) {
-      let domain = `${slugify(namaDesa)}.desa.id`;
-      if (seenDesa.has(domain)) domain = `${slugify(namaDesa)}-${slugify(group.kecamatan)}.desa.id`;
+      const slug = slugify(namaDesa);
+      let domain = `${slug}.desa.id`;
+      if (seenDesa.has(domain)) domain = `${slug}-${slugify(group.kecamatan)}.desa.id`;
       seenDesa.add(domain);
-      const mod = dIdx % 10;
-      const status = mod < 7 ? 'Aktif' : mod < 9 ? 'Belum Aktif' : 'Mati';
+      const pic = generateDummyDesaPic(namaDesa, group.kecamatan);
       desa.push({
         id: dId++,
         kecamatan: group.kecamatan,
         namaDesa: namaDesa.toUpperCase(),
         domainDesa: domain,
-        status,
-        keterangan: status === 'Aktif' ? 'WEBSITE DESA' : status === 'Belum Aktif' ? 'PROSES AKTIVASI' : 'TIDAK AKTIF',
+        keterangan: 'WEBSITE DESA',
+        catatan: `Website resmi Pemerintah Desa ${namaDesa} Kecamatan ${group.kecamatan}`,
+        picNama: pic.pic_nama,
+        picJabatan: pic.pic_jabatan,
+        picKontak: pic.pic_kontak,
+        picEmail: pic.pic_email,
+        picSource: 'dummy',
       });
-      dIdx++;
     }
   }
 
@@ -186,37 +146,65 @@ export default function handler(req, res) {
   const pathname = url.pathname.replace(/\/+$/, '');
   const sp = url.searchParams;
 
-  // Healthcheck (minimal, tanpa informasi internal)
   if (pathname === '/api/health') {
     return sendJson(res, 200, { ok: true, status: 'healthy' });
   }
 
-  // ==========================================
   // 1. /api/subdomains/*
-  // ==========================================
   if (pathname === '/api/subdomains/filters') {
-    const countMap = new Map();
-    for (const s of DATA.subdomains) {
-      countMap.set(s.opdId, (countMap.get(s.opdId) || 0) + 1);
-    }
     const items = [...DATA.opds]
       .sort((a, b) => a.namaOpd.localeCompare(b.namaOpd))
-      .map((o) => ({
-        id: o.id,
-        namaOpd: o.namaOpd,
-        singkatan: o.singkatan,
-        kategori: o.kategori,
-        totalItem: countMap.get(o.id) || 0,
-      }));
+      .map((o) => {
+        const owned = DATA.subdomains.filter((s) => s.opdId === o.id);
+        const main = owned.find((s) => s.keterangan === 'WEBSITE');
+        return {
+          id: o.id,
+          namaOpd: o.namaOpd,
+          singkatan: o.singkatan,
+          kategori: o.kategori,
+          mainDomain: main?.domainName || null,
+          totalItem: owned.length,
+          totalWebsite: owned.filter((s) => s.keterangan === 'WEBSITE').length,
+          totalAplikasi: owned.filter((s) => s.keterangan === 'APLIKASI').length,
+          alamatKantor: o.alamatKantor,
+          picNama: o.picNama,
+          picJabatan: o.picJabatan,
+          picKontak: o.picKontak,
+          picEmail: o.picEmail,
+          picSource: o.picSource,
+        };
+      });
     return sendJson(res, 200, { items });
   }
 
   if (pathname === '/api/subdomains/summary' || pathname === '/api/subdomains/list') {
     const isNone = sp.get('none') === '1' || sp.get('none') === 'true';
-    const rawIds = sp.getAll('opdId').flatMap((s) => s.split(',')).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    const rawIds = sp
+      .getAll('opdId')
+      .flatMap((s) => s.split(','))
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .slice(0, 200);
     const idSet = rawIds.length > 0 ? new Set(rawIds) : null;
+    const type = (sp.get('type') || 'all').toLowerCase();
+    const search = (sp.get('search') || '').trim().toLowerCase().slice(0, 120);
 
-    let filtered = isNone ? [] : DATA.subdomains.filter((s) => !idSet || idSet.has(s.opdId));
+    let base = isNone ? [] : DATA.subdomains.filter((s) => !idSet || idSet.has(s.opdId));
+    if (search) {
+      base = base.filter(
+        (s) =>
+          s.namaOpd.toLowerCase().includes(search) ||
+          (s.singkatan || '').toLowerCase().includes(search) ||
+          s.domainName.toLowerCase().includes(search) ||
+          (s.namaLayanan || '').toLowerCase().includes(search) ||
+          s.keterangan.toLowerCase().includes(search) ||
+          (s.picNama || '').toLowerCase().includes(search)
+      );
+    }
+
+    let filtered = base;
+    if (type === 'domain' || type === 'website') filtered = base.filter((s) => s.keterangan === 'WEBSITE');
+    else if (type === 'subdomain' || type === 'aplikasi') filtered = base.filter((s) => s.keterangan === 'APLIKASI');
 
     if (pathname === '/api/subdomains/summary') {
       const opdSet = new Set();
@@ -236,6 +224,7 @@ export default function handler(req, res) {
             opdId: s.opdId,
             namaOpd: s.namaOpd,
             singkatan: s.singkatan,
+            kategori: s.kategori,
             totalAll: 0,
             totalDomain: 0,
             totalSubdomain: 0,
@@ -247,9 +236,11 @@ export default function handler(req, res) {
         else entry.totalSubdomain++;
       }
 
-      const chart = Array.from(byOpd.values())
-        .sort((a, b) => b.totalSubdomain - a.totalSubdomain || b.totalDomain - a.totalDomain || a.namaOpd.localeCompare(b.namaOpd))
-        .slice(0, 10);
+      const chart = Array.from(byOpd.values()).sort((a, b) =>
+        type === 'domain' || type === 'website'
+          ? b.totalDomain - a.totalDomain || a.namaOpd.localeCompare(b.namaOpd)
+          : b.totalSubdomain - a.totalSubdomain || b.totalDomain - a.totalDomain || a.namaOpd.localeCompare(b.namaOpd)
+      );
 
       return sendJson(res, 200, {
         kpi: {
@@ -259,139 +250,113 @@ export default function handler(req, res) {
           totalDomain,
           totalSubdomain,
         },
+        tabCounts: {
+          all: base.length,
+          domain: base.filter((s) => s.keterangan === 'WEBSITE').length,
+          subdomain: base.filter((s) => s.keterangan === 'APLIKASI').length,
+        },
         chart,
       });
     }
 
-    const type = (sp.get('type') || 'all').toLowerCase();
-    const search = (sp.get('search') || '').trim().toLowerCase();
-    if (type === 'domain' || type === 'website') filtered = filtered.filter((s) => s.keterangan === 'WEBSITE');
-    else if (type === 'subdomain' || type === 'aplikasi') filtered = filtered.filter((s) => s.keterangan === 'APLIKASI');
-
-    if (search) {
-      filtered = filtered.filter(
-        (s) =>
-          s.namaOpd.toLowerCase().includes(search) ||
-          s.domainName.toLowerCase().includes(search) ||
-          s.keterangan.toLowerCase().includes(search)
-      );
-    }
-
-    filtered.sort((a, b) => a.opdId - b.opdId || a.isMainDomain - b.isMainDomain || a.id - b.id);
+    filtered.sort((a, b) => a.opdId - b.opdId || b.isMainDomain - a.isMainDomain || a.id - b.id);
     return sendJson(res, 200, paginate(filtered, sp.get('page'), sp.get('limit')));
   }
 
-  // ==========================================
   // 2. /api/katalog/*
-  // ==========================================
   if (pathname === '/api/katalog/filters') {
     const counts = new Map();
     for (const k of DATA.katalog) {
       counts.set(k.namaAplikasi, (counts.get(k.namaAplikasi) || 0) + 1);
     }
     const items = Array.from(counts.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
+      .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([namaAplikasi, totalUrl]) => ({ namaAplikasi, totalUrl }));
     return sendJson(res, 200, { items });
   }
 
   if (pathname === '/api/katalog/summary' || pathname === '/api/katalog/list') {
     const isNone = sp.get('none') === '1' || sp.get('none') === 'true';
-    const names = sp.getAll('nama').map((v) => v.trim()).filter(Boolean);
+    const names = sp.getAll('nama').map((v) => v.trim()).filter(Boolean).slice(0, 200);
     const nameSet = names.length > 0 ? new Set(names) : null;
+    const layanan = (sp.get('layanan') || 'all').trim();
+    const search = (sp.get('search') || '').trim().toLowerCase().slice(0, 120);
 
-    let filtered = isNone ? [] : DATA.katalog.filter((k) => !nameSet || nameSet.has(k.namaAplikasi));
+    let baseLayanan = isNone ? [] : DATA.katalog.filter((k) => !nameSet || nameSet.has(k.namaAplikasi));
+    if (search) {
+      baseLayanan = baseLayanan.filter(
+        (k) =>
+          k.namaAplikasi.toLowerCase().includes(search) ||
+          k.url.toLowerCase().includes(search) ||
+          (k.namaLayanan || '').toLowerCase().includes(search) ||
+          k.layanan.toLowerCase().includes(search) ||
+          (k.picNama || '').toLowerCase().includes(search)
+      );
+    }
+
+    const filtered = ['Layanan Publik', 'Layanan Administrasi'].includes(layanan)
+      ? baseLayanan.filter((k) => k.layanan === layanan)
+      : baseLayanan;
 
     if (pathname === '/api/katalog/summary') {
       const appSet = new Set();
-      const srvSet = new Set();
-      let totalAktif = 0;
-      let totalMati = 0;
-      const lokasiMap = new Map();
+      let totalPublik = 0;
+      let totalAdministrasi = 0;
       const layananMap = new Map();
-      const serverMap = new Map();
-      const matiOpdMap = new Map();
+      const kategoriMap = new Map();
+      const instansiMap = new Map();
 
       for (const k of filtered) {
         appSet.add(k.namaAplikasi);
-        const ip = (k.serverIp || '').trim();
-        if (ip && ip !== '-') srvSet.add(ip);
-        if (k.status === 'Aktif') totalAktif++;
-        else totalMati++;
+        if (k.layanan === 'Layanan Publik') totalPublik++;
+        else totalAdministrasi++;
 
-        const loc = lokasiMap.get(k.lokasiServer) || { lokasi: k.lokasiServer, total: 0, aktif: 0, mati: 0 };
-        loc.total++;
-        if (k.status === 'Aktif') loc.aktif++;
-        else loc.mati++;
-        lokasiMap.set(k.lokasiServer, loc);
-
-        const lay = layananMap.get(k.layanan) || { layanan: k.layanan, total: 0, aktif: 0, mati: 0 };
+        const lay = layananMap.get(k.layanan) || { layanan: k.layanan, total: 0 };
         lay.total++;
-        if (k.status === 'Aktif') lay.aktif++;
-        else lay.mati++;
         layananMap.set(k.layanan, lay);
 
-        if (ip && ip !== '-') {
-          const srv = serverMap.get(ip) || { serverIp: ip, lokasi: k.lokasiServer, total: 0, aktif: 0, mati: 0 };
-          srv.total++;
-          if (k.status === 'Aktif') srv.aktif++;
-          else srv.mati++;
-          serverMap.set(ip, srv);
-        }
+        const katKey = k.kategori || 'LAINNYA';
+        const kat = kategoriMap.get(katKey) || { kategori: katKey, total: 0 };
+        kat.total++;
+        kategoriMap.set(katKey, kat);
 
-        if (k.status === 'Mati') {
-          matiOpdMap.set(k.namaAplikasi, (matiOpdMap.get(k.namaAplikasi) || 0) + 1);
-        }
+        const inst = instansiMap.get(k.namaAplikasi) || {
+          namaAplikasi: k.namaAplikasi,
+          singkatan: k.singkatan,
+          total: 0,
+          publik: 0,
+          administrasi: 0,
+        };
+        inst.total++;
+        if (k.layanan === 'Layanan Publik') inst.publik++;
+        else inst.administrasi++;
+        instansiMap.set(k.namaAplikasi, inst);
       }
 
       return sendJson(res, 200, {
         kpi: {
           totalAplikasi: appSet.size,
           totalUrl: filtered.length,
-          totalServer: srvSet.size,
-          totalAktif,
-          totalMati,
+          totalPublik,
+          totalAdministrasi,
         },
-        byLokasi: Array.from(lokasiMap.values()).sort((a, b) => b.total - a.total),
+        tabCounts: {
+          all: baseLayanan.length,
+          publik: baseLayanan.filter((k) => k.layanan === 'Layanan Publik').length,
+          administrasi: baseLayanan.filter((k) => k.layanan === 'Layanan Administrasi').length,
+        },
         byLayanan: Array.from(layananMap.values()).sort((a, b) => b.total - a.total),
-        topServers: Array.from(serverMap.values())
-          .sort((a, b) => b.total - a.total || a.serverIp.localeCompare(b.serverIp))
-          .slice(0, 6),
-        topMatiOpd: Array.from(matiOpdMap.entries())
-          .map(([namaAplikasi, totalMati]) => ({ namaAplikasi, totalMati }))
-          .sort((a, b) => b.totalMati - a.totalMati || a.namaAplikasi.localeCompare(b.namaAplikasi))
-          .slice(0, 4),
+        byKategori: Array.from(kategoriMap.values()).sort((a, b) => b.total - a.total),
+        topInstansi: Array.from(instansiMap.values()).sort(
+          (a, b) => b.total - a.total || a.namaAplikasi.localeCompare(b.namaAplikasi)
+        ),
       });
-    }
-
-    const status = (sp.get('status') || 'all').trim().toLowerCase();
-    const layanan = (sp.get('layanan') || 'all').trim();
-    const serverIp = (sp.get('serverIp') || '').trim();
-    const search = (sp.get('search') || '').trim().toLowerCase();
-
-    if (status === 'aktif') filtered = filtered.filter((k) => k.status === 'Aktif');
-    else if (status === 'mati') filtered = filtered.filter((k) => k.status === 'Mati');
-    if (['Layanan Publik', 'Layanan Administrasi'].includes(layanan)) {
-      filtered = filtered.filter((k) => k.layanan === layanan);
-    }
-    if (serverIp) filtered = filtered.filter((k) => (k.serverIp || '').trim() === serverIp);
-    if (search) {
-      filtered = filtered.filter(
-        (k) =>
-          k.namaAplikasi.toLowerCase().includes(search) ||
-          k.url.toLowerCase().includes(search) ||
-          k.layanan.toLowerCase().includes(search) ||
-          k.serverIp.toLowerCase().includes(search) ||
-          k.lokasiServer.toLowerCase().includes(search)
-      );
     }
 
     return sendJson(res, 200, paginate(filtered, sp.get('page'), sp.get('limit')));
   }
 
-  // ==========================================
   // 3. /api/desa/*
-  // ==========================================
   if (pathname === '/api/desa/filters') {
     const counts = new Map();
     for (const d of DATA.desa) {
@@ -405,73 +370,44 @@ export default function handler(req, res) {
 
   if (pathname === '/api/desa/summary' || pathname === '/api/desa/list') {
     const isNone = sp.get('none') === '1' || sp.get('none') === 'true';
-    const kecs = sp.getAll('kecamatan').map((v) => v.trim()).filter(Boolean);
+    const kecs = sp.getAll('kecamatan').map((v) => v.trim()).filter(Boolean).slice(0, 200);
     const kecSet = kecs.length > 0 ? new Set(kecs) : null;
+    const search = (sp.get('search') || '').trim().toLowerCase().slice(0, 120);
 
     let filtered = isNone ? [] : DATA.desa.filter((d) => !kecSet || kecSet.has(d.kecamatan));
-
-    if (pathname === '/api/desa/summary') {
-      const kecMap = new Map();
-      const statusMap = new Map();
-      let totalAktif = 0;
-      let totalBelumAktif = 0;
-      let totalMati = 0;
-
-      for (const d of filtered) {
-        if (d.status === 'Aktif') totalAktif++;
-        else if (d.status === 'Belum Aktif') totalBelumAktif++;
-        else totalMati++;
-
-        const k = kecMap.get(d.kecamatan) || { kecamatan: d.kecamatan, totalDesa: 0, totalAktif: 0 };
-        k.totalDesa++;
-        if (d.status === 'Aktif') k.totalAktif++;
-        kecMap.set(d.kecamatan, k);
-
-        statusMap.set(d.status, (statusMap.get(d.status) || 0) + 1);
-      }
-
-      const totalDesa = filtered.length;
-      const presentaseKecamatan = Array.from(kecMap.values())
-        .map((r) => ({
-          ...r,
-          persen: r.totalDesa > 0 ? Number(((r.totalAktif / r.totalDesa) * 100).toFixed(1)) : 0,
-        }))
-        .sort((a, b) => b.persen - a.persen || b.totalAktif - a.totalAktif || a.kecamatan.localeCompare(b.kecamatan));
-
-      const presentaseDesa = Array.from(statusMap.entries())
-        .map(([name, value]) => ({
-          name,
-          value,
-          persen: totalDesa > 0 ? Number(((value / totalDesa) * 100).toFixed(1)) : 0,
-        }))
-        .sort((a, b) => b.value - a.value);
-
-      return sendJson(res, 200, {
-        kpi: {
-          totalKecamatan: kecMap.size,
-          totalDesa,
-          totalAktif,
-          totalBelumAktif,
-          totalMati,
-        },
-        presentaseKecamatan,
-        presentaseDesa,
-      });
-    }
-
-    const status = (sp.get('status') || 'all').trim();
-    const search = (sp.get('search') || '').trim().toLowerCase();
-    if (['Aktif', 'Belum Aktif', 'Mati'].includes(status)) {
-      filtered = filtered.filter((d) => d.status === status);
-    }
     if (search) {
       filtered = filtered.filter(
         (d) =>
           d.kecamatan.toLowerCase().includes(search) ||
           d.namaDesa.toLowerCase().includes(search) ||
           d.domainDesa.toLowerCase().includes(search) ||
-          d.status.toLowerCase().includes(search)
+          (d.picNama || '').toLowerCase().includes(search)
       );
+    }
+
+    if (pathname === '/api/desa/summary') {
+      const kecMap = new Map();
+      for (const d of filtered) {
+        const k = kecMap.get(d.kecamatan) || { kecamatan: d.kecamatan, totalDesa: 0 };
+        k.totalDesa++;
+        kecMap.set(d.kecamatan, k);
+      }
+
+      const totalDesa = filtered.length;
+      const sebaranKecamatan = Array.from(kecMap.values())
+        .map((r) => ({
+          ...r,
+          persen: totalDesa > 0 ? Number(((r.totalDesa / totalDesa) * 100).toFixed(1)) : 0,
+        }))
+        .sort((a, b) => b.totalDesa - a.totalDesa || a.kecamatan.localeCompare(b.kecamatan));
+
+      return sendJson(res, 200, {
+        kpi: {
+          totalKecamatan: kecMap.size,
+          totalDesa,
+        },
+        sebaranKecamatan,
+      });
     }
 
     filtered.sort((a, b) => a.kecamatan.localeCompare(b.kecamatan) || a.namaDesa.localeCompare(b.namaDesa));

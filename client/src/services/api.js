@@ -108,13 +108,11 @@ export function getKatalogFilters(signal) {
 }
 
 export function getKatalogSummary(
-  { selectedNames, allCount, status = 'all', layanan = 'all', serverIp = '', search = '' },
+  { selectedNames, allCount, layanan = 'all', search = '' },
   signal
 ) {
   const qs = buildMultiStringParams('nama', selectedNames, allCount, {
-    status: status !== 'all' ? status : undefined,
     layanan: layanan !== 'all' ? layanan : undefined,
-    serverIp: serverIp || undefined,
     search: search || undefined,
   });
   return fetchJson(`${API_BASE}/katalog/summary${qs ? `?${qs}` : ''}`, signal);
@@ -122,9 +120,7 @@ export function getKatalogSummary(
 
 export function getKatalogList(
   {
-    status = 'all',
     layanan = 'all',
-    serverIp = '',
     selectedNames,
     allCount,
     page = 1,
@@ -134,9 +130,7 @@ export function getKatalogList(
   signal
 ) {
   const qs = buildMultiStringParams('nama', selectedNames, allCount, {
-    status,
     layanan: layanan !== 'all' ? layanan : undefined,
-    serverIp: serverIp || undefined,
     page,
     limit,
     search,
@@ -151,16 +145,15 @@ export function getDesaFilters(signal) {
   return fetchJson(`${API_BASE}/desa/filters`, signal);
 }
 
-export function getDesaSummary({ selectedKec, allCount, status = 'all', search = '' }, signal) {
+export function getDesaSummary({ selectedKec, allCount, search = '' }, signal) {
   const qs = buildMultiStringParams('kecamatan', selectedKec, allCount, {
-    status: status !== 'all' ? status : undefined,
     search: search || undefined,
   });
   return fetchJson(`${API_BASE}/desa/summary${qs ? `?${qs}` : ''}`, signal);
 }
 
-export function getDesaList({ status = 'all', selectedKec, allCount, page = 1, limit = 100, search = '' }, signal) {
-  const qs = buildMultiStringParams('kecamatan', selectedKec, allCount, { status, page, limit, search });
+export function getDesaList({ selectedKec, allCount, page = 1, limit = 100, search = '' }, signal) {
+  const qs = buildMultiStringParams('kecamatan', selectedKec, allCount, { page, limit, search });
   return fetchJson(`${API_BASE}/desa/list?${qs}`, signal);
 }
 
@@ -168,6 +161,7 @@ export function getDesaList({ status = 'all', selectedKec, allCount, page = 1, l
 // Portal Admin Tersembunyi (/api/kelola-pwk)
 // =========================================================
 export const adminApi = {
+  session: (signal) => adminFetchJson('/auth/session', { signal }),
   me: (signal) => adminFetchJson('/auth/me', { signal }),
   login: (username, password) =>
     adminFetchJson('/auth/login', { method: 'POST', body: { username, password } }),

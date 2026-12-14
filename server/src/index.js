@@ -6,6 +6,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { testConnection } from './config/db.js';
 import { ensureSchemaAndAdmin } from './config/ensureSchema.js';
+import { isOriginAllowed, publicApiRateLimiter } from './middleware/adminSecurity.js';
 import subdomainRoutes from './routes/subdomainRoutes.js';
 import katalogRoutes from './routes/katalogRoutes.js';
 import desaRoutes from './routes/desaRoutes.js';
@@ -18,10 +19,12 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+// Hanya aktifkan trust proxy jika benar-benar berada di belakang reverse proxy (Nginx/Cloudflare)
+app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 const PORT = Number(process.env.PORT || 5000);
+const IS_PROD = process.env.NODE_ENV === 'production';
 
-// HTTP Security Headers
+// HTTP Security Headers (termasuk CSP & HSTS di produksi)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -29,18 +32,20 @@ app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  );
+  if (IS_PROD) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
-
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
       const err = new Error('Origin tidak diizinkan oleh CORS');
@@ -64,10 +69,10 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Routes utama untuk 3 halaman dashboard publik
-app.use('/api/subdomains', subdomainRoutes);
-app.use('/api/katalog', katalogRoutes);
-app.use('/api/desa', desaRoutes);
+// Routes utama untuk 3 halaman dashboard publik (dengan rate-limit anti-abuse)
+app.use('/api/subdomains', publicApiRateLimiter, subdomainRoutes);
+app.use('/api/katalog', publicApiRateLimiter, katalogRoutes);
+app.use('/api/desa', publicApiRateLimiter, desaRoutes);
 
 // Routes tersembunyi khusus portal kelola administrator
 app.use('/api/kelola-pwk', adminRoutes);

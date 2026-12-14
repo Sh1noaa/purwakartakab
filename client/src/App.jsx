@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import TopNavBar, { PAGES } from './components/TopNavBar.jsx';
 import GuideBanner from './components/GuideBanner.jsx';
 import SubdomainPage from './pages/SubdomainPage.jsx';
-import KatalogAplikasiPage from './pages/KatalogAplikasiPage.jsx';
-import DesaPage from './pages/DesaPage.jsx';
-import AdminPortalPage from './pages/AdminPortalPage.jsx';
+
+const KatalogAplikasiPage = lazy(() => import('./pages/KatalogAplikasiPage.jsx'));
+const DesaPage = lazy(() => import('./pages/DesaPage.jsx'));
+const AdminPortalPage = lazy(() => import('./pages/AdminPortalPage.jsx'));
 
 // Path tersembunyi khusus administrator (tidak pernah ditampilkan di navigasi publik)
 const HIDDEN_ADMIN_PATH = '/gerbang-kelola-pwk';
@@ -62,9 +63,13 @@ export default function App() {
     setResetSignal((n) => n + 1);
   }, []);
 
-  // Halaman admin terisolasi penuh (tanpa navbar/footer publik)
+  // Halaman admin terisolasi penuh (tanpa navbar/footer publik, di-lazy-load agar tidak terbawa di bundle publik)
   if (activePage === 'admin') {
-    return <AdminPortalPage />;
+    return (
+      <Suspense fallback={<div className="panel-empty" style={{ paddingTop: '4rem' }}>Memuat portal pengelolaan...</div>}>
+        <AdminPortalPage />
+      </Suspense>
+    );
   }
 
   return (
@@ -84,30 +89,32 @@ export default function App() {
             <GuideBanner activePage={activePage} onDismiss={() => setShowGuide(false)} />
           )}
 
-          {activePage === 'subdomain' && (
-            <SubdomainPage
-              searchQuery={debouncedSearch}
-              onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-              resetSignal={resetSignal}
-              onRequestReset={handleReset}
-            />
-          )}
-          {activePage === 'katalog' && (
-            <KatalogAplikasiPage
-              searchQuery={debouncedSearch}
-              onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-              resetSignal={resetSignal}
-              onRequestReset={handleReset}
-            />
-          )}
-          {activePage === 'desa' && (
-            <DesaPage
-              searchQuery={debouncedSearch}
-              onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-              resetSignal={resetSignal}
-              onRequestReset={handleReset}
-            />
-          )}
+          <Suspense fallback={<div className="bento-card panel-empty">Memuat halaman...</div>}>
+            {activePage === 'subdomain' && (
+              <SubdomainPage
+                searchQuery={debouncedSearch}
+                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                resetSignal={resetSignal}
+                onRequestReset={handleReset}
+              />
+            )}
+            {activePage === 'katalog' && (
+              <KatalogAplikasiPage
+                searchQuery={debouncedSearch}
+                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                resetSignal={resetSignal}
+                onRequestReset={handleReset}
+              />
+            )}
+            {activePage === 'desa' && (
+              <DesaPage
+                searchQuery={debouncedSearch}
+                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                resetSignal={resetSignal}
+                onRequestReset={handleReset}
+              />
+            )}
+          </Suspense>
         </main>
 
         {/* Footer resmi menampilkan kedua logo HD secara utuh & jelas */}

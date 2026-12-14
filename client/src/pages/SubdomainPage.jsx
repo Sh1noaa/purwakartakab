@@ -215,6 +215,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         columns: [
           { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
           { key: 'namaOpd', label: 'Dinas / Instansi (OPD)', value: (r) => toReadableName(r.namaOpd) },
+          { key: 'namaLayanan', label: 'Nama Aplikasi / Layanan', value: (r) => r.namaLayanan || r.domainName },
           { key: 'domainName', label: 'Alamat Website / Subdomain' },
           {
             key: 'keterangan',
@@ -222,7 +223,6 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             align: 'center',
             value: (r) => (r.keterangan === 'WEBSITE' ? 'Website Utama' : 'Aplikasi'),
           },
-          { key: 'status', label: 'Status', align: 'center', isStatus: true },
           { key: 'picNama', label: 'PIC (Penanggung Jawab)' },
           { key: 'picKontak', label: 'Kontak PIC' },
           { key: 'picEmail', label: 'Email PIC' },
@@ -239,12 +239,18 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   const effectiveMetric =
     typeFilter === 'domain' ? 'domain' : typeFilter === 'subdomain' ? 'subdomain' : chartMetric;
 
+  const fallbackAllForWebsiteOnly =
+    typeFilter === 'all' &&
+    effectiveMetric === 'subdomain' &&
+    chartRows.length > 0 &&
+    chartRows.every((r) => Number(r.totalSubdomain || 0) === 0);
+
   const barData = useMemo(() => {
     return chartRows.slice(0, 8).map((r) => {
       const value =
         effectiveMetric === 'domain'
           ? r.totalDomain
-          : effectiveMetric === 'all'
+          : effectiveMetric === 'all' || fallbackAllForWebsiteOnly
           ? r.totalAll
           : r.totalSubdomain;
       const rawShort = r.singkatan
@@ -265,7 +271,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             : `${r.totalDomain} website utama, ${r.totalSubdomain} aplikasi`,
       };
     });
-  }, [chartRows, effectiveMetric, typeFilter]);
+  }, [chartRows, effectiveMetric, fallbackAllForWebsiteOnly, typeFilter]);
 
   const topOpd = chartRows[0] || null;
   const maxRanked = chartRows.reduce((m, r) => Math.max(m, r.totalAll || 0), 1);
@@ -286,7 +292,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
       {
         key: 'domainName',
         label: 'Alamat Website',
-        width: '44%',
+        width: '42%',
         render: (row) => (
           <div className="tbl-host-cell">
             <button
@@ -327,7 +333,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
       {
         key: 'keterangan',
         label: 'Jenis',
-        width: '10%',
+        width: '12%',
         align: 'right',
         render: (row) => (
           <span className={`badge-cat ${row.keterangan === 'WEBSITE' ? 'is-web' : 'is-app'}`}>
@@ -342,28 +348,22 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   const renderExpandedRow = useCallback(
     (row) => (
       <InlineWebsiteDetail
-        title={row.domainName}
-        subtitle={`${toReadableName(row.namaOpd)}${row.singkatan ? ` (${row.singkatan})` : ''}`}
+        title={row.namaLayanan || row.domainName}
+        subtitle={`${row.domainName} · ${toReadableName(row.namaOpd)}${row.singkatan ? ` (${row.singkatan})` : ''}`}
         domain={row.domainName}
         badges={[
           {
             label: row.keterangan === 'WEBSITE' ? 'Website Utama' : 'Subdomain Aplikasi',
             className: `badge-cat ${row.keterangan === 'WEBSITE' ? 'is-web' : 'is-app'}`,
           },
-          {
-            label: row.status === 'Aktif' ? 'Aktif' : 'Tidak Aktif',
-            className: `badge-status ${row.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`,
-            dot: true,
-          },
-          ...(row.jenisLayanan ? [{ label: row.jenisLayanan, className: 'badge-soft' }] : []),
+          ...(row.jenisLayanan ? [{ label: row.jenisLayanan, className: 'badge-blue' }] : []),
         ]}
         description={row.deskripsi}
-        catatan={row.catatan}
         metaItems={[
-          { label: 'Dinas / Instansi (OPD)', value: toReadableName(row.namaOpd) },
+          { label: 'Dinas / Instansi', value: toReadableName(row.namaOpd) },
           { label: 'Kategori Instansi', value: toReadableName((row.kategori || 'OPD').replace(/_/g, ' ')) },
           { label: 'Alamat Website', value: row.domainName, mono: true },
-          { label: 'Lokasi & IP Server', value: row.lokasiServer ? `${row.lokasiServer}${row.serverIp ? ` (${row.serverIp})` : ''}` : 'Infrastruktur Pemkab Purwakarta' },
+          { label: 'Sektor Layanan', value: row.jenisLayanan || 'Layanan Publik' },
           { label: 'Alamat Kantor', value: row.alamatKantor },
         ]}
         pic={{
@@ -414,7 +414,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             <span className="ctrl-label">Filter Instansi</span>
             <MultiFilterPopover
               entityLabel="Dinas / OPD"
-              allLabel={`Semua Dinas (${filterItems.length || 37})`}
+              allLabel={`Semua Dinas (${filterItems.length || 25})`}
               items={filterItems}
               selectedKeys={selectedIds}
               onChangeSelected={handleSelectedChange}
@@ -486,7 +486,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
               <span className="kpi-label">Dinas / Instansi</span>
               <InfoTip text="Jumlah dinas, badan, sekretariat, RSUD, dan kecamatan di Kabupaten Purwakarta yang tersedia pada pilihan saat ini." />
             </span>
-            <span className="badge-amber-soft">{formatPercent(kpi.totalOpd, filterItems.length || 37, 0)}</span>
+            <span className="badge-amber-soft">{formatPercent(kpi.totalOpd, filterItems.length || 25, 0)}</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalOpd)}</span>
@@ -633,10 +633,10 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
 
             <p className="insight-body">
               {topOpd ? (
-                typeFilter === 'domain' ? (
+                typeFilter === 'domain' || topOpd.totalSubdomain === 0 ? (
                   <>
                     Tersedia <strong>{kpi.totalDomain} website utama</strong> dari{' '}
-                    <strong>{kpi.totalOpd} dinas/instansi</strong> di Purwakarta. Klik salah satu dinas atau alamat website untuk melihat informasi lengkap beserta kontak penanggung jawab (PIC).
+                    <strong>{kpi.totalOpd} dinas/instansi</strong> di Purwakarta pada tampilan ini. Klik salah satu dinas atau alamat website untuk melihat informasi lengkap beserta kontak penanggung jawab (PIC).
                   </>
                 ) : (
                   <>
@@ -760,7 +760,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         <article className="bento-card rank-card">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Daftar per Dinas</h2>
+              <h2 className="card-title">Daftar per Dinas ({chartRows.length})</h2>
               <p className="card-hint">Klik nama dinas untuk melihat profil, kontak PIC, & daftar websitenya</p>
             </div>
             {singleSelectedId && (
@@ -777,8 +777,8 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
           {chartRows.length === 0 ? (
             <div className="panel-empty">Tidak ada dinas yang sesuai filter saat ini.</div>
           ) : (
-            <ul className="owner-list" role="list">
-              {chartRows.slice(0, 7).map((item, idx) => {
+            <ul className="owner-list owner-list-scroll" role="list">
+              {chartRows.map((item, idx) => {
                 const pct = Math.round((item.totalAll / maxRanked) * 100);
                 const tone = getAvatarTone(idx);
                 const isActive = singleSelectedId === item.opdId;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 export const PAGES = [
   {
@@ -52,9 +52,52 @@ export default function TopNavBar({
   onToggleGuide,
 }) {
   const current = PAGES.find((p) => p.id === activePage) || PAGES[0];
+  const [isScrolled, setIsScrolled] = useState(false);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    let rafId = null;
+    const updateScroll = () => {
+      rafId = null;
+      // Di HP / tablet (<= 880px), navbar tetap normal menempel di atas tanpa efek kapsul mengambang
+      if (window.innerWidth <= 880) {
+        setIsScrolled(false);
+        return;
+      }
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      setIsScrolled((prev) => (prev ? y > 12 : y > 24));
+    };
+
+    const onScrollOrResize = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScroll);
+      }
+    };
+
+    updateScroll();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
-    <header className="nav-header" role="banner">
+    <header className={`nav-header ${isScrolled ? 'is-scrolled' : ''}`} role="banner">
       <div className="nav-inner">
         {/* Kiri: Logo Diskominfo Purwakarta HD */}
         <button
@@ -112,6 +155,7 @@ export default function TopNavBar({
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
             <input
+              ref={searchInputRef}
               type="search"
               className="nav-search-input"
               value={searchQuery}

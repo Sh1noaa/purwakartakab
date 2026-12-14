@@ -3,19 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
-import {
-  OPD_LIST,
-  SUBDOMAIN_APPS_BY_OPD,
-  SERVER_IPS,
-  KATALOG_FEATURED_ROWS,
-  KECAMATAN_DESA_SAMPLE,
-} from './seedData.js';
+import { SERVER_IPS, KECAMATAN_DESA_SAMPLE } from './seedData.js';
+import { REAL_OPD_LIST, REAL_SUBDOMAIN_RECORDS } from './realSubdomainData.js';
 import { hashPassword } from '../utils/authCrypto.js';
-import {
-  generateDummyOpdPic,
-  generateDummySubdomainPic,
-  generateDummyDesaPic,
-} from '../utils/picDummy.js';
+import { generateDummyDesaPic } from '../utils/picDummy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,7 +39,7 @@ async function seed() {
     await conn.query(schemaSql);
     await conn.changeUser({ database: DB_NAME });
 
-    console.log('2. Membersihkan data lama (reset sample seed)...');
+    console.log('2. Membersihkan data lama...');
     await conn.query('SET FOREIGN_KEY_CHECKS = 0');
     await conn.query('DROP TABLE IF EXISTS subdomains');
     await conn.query('DROP TABLE IF EXISTS katalog_aplikasi');
@@ -59,17 +50,15 @@ async function seed() {
     await conn.query('DROP TABLE IF EXISTS admin_users');
     await conn.query('SET FOREIGN_KEY_CHECKS = 1');
 
-    // Recreate all tables cleanly with updated schema
     await conn.query(schemaSql);
     await conn.changeUser({ database: DB_NAME });
 
-    // Insert 37 OPD + Dummy PIC
-    console.log(`3. Memasukkan ${OPD_LIST.length} OPD beserta data PIC dummy...`);
-    const opdIdByName = new Map();
-    const opdPicByName = new Map();
-    for (let i = 0; i < OPD_LIST.length; i++) {
-      const item = OPD_LIST[i];
-      const pic = generateDummyOpdPic(item.nama, item.singkatan, i);
+    // 3. Insert 25 OPD Resmi dari Data Pendataan 2026
+    console.log(`3. Memasukkan ${REAL_OPD_LIST.length} OPD resmi beserta data PIC...`);
+    const opdIdByCode = new Map();
+    const opdInfoByCode = new Map();
+    for (const item of REAL_OPD_LIST) {
+      const emailSlug = slugify(item.singkatan || item.nama);
       const [res] = await conn.execute(
         `INSERT INTO opd (nama_opd, singkatan, kategori, alamat_kantor, pic_nama, pic_jabatan, pic_kontak, pic_email)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -77,222 +66,73 @@ async function seed() {
           item.nama,
           item.singkatan,
           item.kategori,
-          pic.alamat_kantor,
-          pic.pic_nama,
-          pic.pic_jabatan,
-          pic.pic_kontak,
-          pic.pic_email,
+          item.alamat,
+          item.picNama,
+          `PIC Pengelola Layanan ${item.singkatan}`,
+          item.picKontak,
+          `pic.${emailSlug}@purwakartakab.go.id`,
         ]
       );
-      opdIdByName.set(item.nama, res.insertId);
-      opdPicByName.set(item.nama, pic);
+      opdIdByCode.set(item.code, res.insertId);
+      opdInfoByCode.set(item.code, item);
     }
 
-    // Insert Subdomains (37 WEBSITE + 109 APLIKASI; 2 domain portal overlap -> 144 distinct domain_name)
-    console.log('4. Memasukkan data sample subdomains & PIC (Halaman 1)...');
-    const subdomainRows = [];
+    // 4. Insert 101 Data Resmi Subdomain (Halaman 1) — tanpa status aktif/tidak aktif
+    console.log(`4. Memasukkan ${REAL_SUBDOMAIN_RECORDS.length} data resmi subdomain (Halaman 1)...`);
+    const subdomainRows = REAL_SUBDOMAIN_RECORDS.map((r) => {
+      const opdId = opdIdByCode.get(r.opdCode);
+      const opd = opdInfoByCode.get(r.opdCode);
+      if (!opdId || !opd) throw new Error(`OPD tidak ditemukan: ${r.opdCode}`);
+      const hostSlug = slugify(r.domain.split('.')[0]);
+      return [
+        opdId,
+        r.domain,
+        r.keterangan,
+        r.keterangan === 'WEBSITE' ? 1 : 0,
+        'Aktif', // default internal DB, tidak ditampilkan di UI
+        r.deskripsi,
+        r.namaLayanan,
+        r.picNama,
+        r.picNama ? `PIC ${r.namaLayanan.slice(0, 60)}` : null,
+        r.picKontak,
+        r.picNama ? `admin.${hostSlug}@purwakartakab.go.id` : null,
+      ];
+    });
 
-    // 37 main WEBSITE domains
-    for (const item of OPD_LIST) {
-      const pic = opdPicByName.get(item.nama);
-      subdomainRows.push([
-        opdIdByName.get(item.nama),
-        item.mainDomain,
-        'WEBSITE',
-        1,
-        'Aktif',
-        `Portal website profil resmi ${item.nama} Kabupaten Purwakarta yang menyajikan informasi publik, berita, dan layanan instansi.`,
-        'Domain utama resmi OPD',
-        pic.pic_nama,
-        pic.pic_jabatan,
-        pic.pic_kontak,
-        pic.pic_email,
-      ]);
-    }
-
-    // 109 APLIKASI rows
-    const appEntries = [];
-    for (const [opdNama, domains] of Object.entries(SUBDOMAIN_APPS_BY_OPD)) {
-      const opdId = opdIdByName.get(opdNama);
-      if (!opdId) throw new Error(`OPD tidak ditemukan: ${opdNama}`);
-      domains.forEach((dom, idx) => {
-        // Sebagian aplikasi punya PIC teknis sendiri, sebagian mewarisi PIC OPD (null -> fallback ke OPD/dummy)
-        const subPic = idx % 2 === 0 ? generateDummySubdomainPic(dom, opdNama) : null;
-        appEntries.push([
-          opdId,
-          dom,
-          'APLIKASI',
-          0,
-          'Aktif',
-          `Layanan digital dan sistem informasi ${dom.split('.')[0].toUpperCase()} yang dikelola oleh ${opdNama} Kabupaten Purwakarta.`,
-          'Subdomain aplikasi resmi',
-          subPic?.pic_nama || null,
-          subPic?.pic_jabatan || null,
-          subPic?.pic_kontak || null,
-          subPic?.pic_email || null,
-        ]);
-      });
-    }
-
-    const allMainSet = new Set(OPD_LIST.map((o) => o.mainDomain));
-    const uniqueApps = appEntries.filter((r) => !allMainSet.has(r[1]));
-    const trimmedApps = uniqueApps.slice(0, 107);
-
-    const bpbdPic = generateDummySubdomainPic('bpbd.purwakartakab.go.id', 'BPBD');
-    trimmedApps.push([
-      opdIdByName.get('BADAN PENANGGULANGAN BENCANA DAERAH'),
-      'bpbd.purwakartakab.go.id',
-      'APLIKASI',
-      0,
-      'Aktif',
-      'Portal sistem pelaporan cepat dan koordinasi tanggap darurat kebencanaan Kabupaten Purwakarta.',
-      'Portal tanggap darurat terintegrasi',
-      bpbdPic.pic_nama,
-      bpbdPic.pic_jabatan,
-      bpbdPic.pic_kontak,
-      bpbdPic.pic_email,
-    ]);
-
-    const damkarPic = generateDummySubdomainPic('damkar.purwakartakab.go.id', 'DAMKAR');
-    trimmedApps.push([
-      opdIdByName.get('DINAS PEMADAM KEBAKARAN DAN PENYELAMATAN'),
-      'damkar.purwakartakab.go.id',
-      'APLIKASI',
-      0,
-      'Aktif',
-      'Portal pelaporan cepat darurat kebakaran dan penyelamatan masyarakat Kabupaten Purwakarta.',
-      'Portal pelaporan darurat terintegrasi',
-      damkarPic.pic_nama,
-      damkarPic.pic_jabatan,
-      damkarPic.pic_kontak,
-      damkarPic.pic_email,
-    ]);
-
-    const finalSubdomains = [...subdomainRows, ...trimmedApps];
     await conn.query(
       `INSERT INTO subdomains
         (opd_id, domain_name, keterangan, is_main_domain, status, deskripsi, catatan, pic_nama, pic_jabatan, pic_kontak, pic_email)
        VALUES ?`,
-      [finalSubdomains]
+      [subdomainRows]
     );
 
-    // Insert Katalog Aplikasi (Halaman 2): tepat 37 OPD, 144 URL (105 Aktif, 39 Mati), 18 IP server berbeda
-    console.log('5. Memasukkan data sample katalog_aplikasi & PIC (Halaman 2)...');
-    const katalogRows = [];
-    const usedUrls = new Set();
-
-    for (const row of KATALOG_FEATURED_ROWS) {
-      const opdId = opdIdByName.get(row.nama) || null;
-      const pic = generateDummySubdomainPic(row.url, row.nama);
-      katalogRows.push([
-        opdId,
-        row.nama,
-        row.url,
-        row.layanan,
-        row.status,
-        row.server_ip,
-        row.lokasi,
-        `Sistem ${row.layanan.toLowerCase()} pada ${row.url} yang dikelola ${row.nama} (${row.lokasi}).`,
-        'Data katalog terverifikasi',
-        pic.pic_nama,
-        pic.pic_jabatan,
-        pic.pic_kontak,
-        pic.pic_email,
-      ]);
-      usedUrls.add(row.url);
-    }
-
-    let serverIdx = 0;
-    const ensureCount = () => ({
-      total: katalogRows.length,
-      aktif: katalogRows.filter((r) => r[4] === 'Aktif').length,
-      mati: katalogRows.filter((r) => r[4] === 'Mati').length,
-    });
-
-    const candidates = [];
-    for (const opd of OPD_LIST) {
-      candidates.push({ nama: opd.nama, url: opd.mainDomain, layanan: 'Layanan Publik' });
-    }
-    for (const [opdNama, domains] of Object.entries(SUBDOMAIN_APPS_BY_OPD)) {
-      domains.forEach((d, idx) => {
-        candidates.push({
-          nama: opdNama,
-          url: d,
-          layanan: idx % 3 === 1 ? 'Layanan Administrasi' : 'Layanan Publik',
-        });
-      });
-    }
-
-    for (const cand of candidates) {
-      if (katalogRows.length >= 144) break;
-      if (usedUrls.has(cand.url)) continue;
-      const counts = ensureCount();
-      const needMati = 39 - counts.mati;
-      const remaining = 144 - counts.total;
-      let status = 'Aktif';
-      if (needMati >= remaining) {
-        status = 'Mati';
-      } else if (needMati > 0 && katalogRows.length % 4 === 3 && !allMainSet.has(cand.url)) {
-        status = 'Mati';
-      }
-
-      const ip =
-        status === 'Mati' && counts.mati % 6 === 0
-          ? '-'
-          : SERVER_IPS[serverIdx++ % SERVER_IPS.length];
+    // 5. Insert 101 Data Resmi ke Katalog Aplikasi (Halaman 2) — konsisten 100% dengan data pendataan 2026
+    console.log(`5. Memasukkan ${REAL_SUBDOMAIN_RECORDS.length} data resmi katalog aplikasi (Halaman 2)...`);
+    const katalogRows = REAL_SUBDOMAIN_RECORDS.map((r, idx) => {
+      const opdId = opdIdByCode.get(r.opdCode);
+      const opd = opdInfoByCode.get(r.opdCode);
+      const ip = SERVER_IPS[idx % SERVER_IPS.length];
       const lokasi =
         ip === '163.53.193.214' || ip.startsWith('163.53.') || ip.startsWith('202.')
           ? 'Luar Diskominfo'
           : 'Diskominfo';
-
-      const pic = katalogRows.length % 2 === 0 ? generateDummySubdomainPic(cand.url, cand.nama) : null;
-      katalogRows.push([
-        opdIdByName.get(cand.nama) || null,
-        cand.nama,
-        cand.url,
-        cand.layanan,
-        status,
+      const hostSlug = slugify(r.domain.split('.')[0]);
+      return [
+        opdId,
+        opd.nama,
+        r.domain,
+        r.layanan,
+        'Aktif', // default internal DB, tidak ditampilkan di UI
         ip,
         lokasi,
-        `Aplikasi ${cand.layanan.toLowerCase()} milik ${cand.nama} yang berjalan pada infrastruktur ${lokasi}.`,
-        status === 'Mati' ? 'Perlu pengecekan akses server / DNS' : 'Berjalan normal',
-        pic?.pic_nama || null,
-        pic?.pic_jabatan || null,
-        pic?.pic_kontak || null,
-        pic?.pic_email || null,
-      ]);
-      usedUrls.add(cand.url);
-    }
-
-    let extraSeq = 1;
-    while (katalogRows.length < 144) {
-      const opd = OPD_LIST[extraSeq % OPD_LIST.length];
-      const url = `layanan${extraSeq}.purwakartakab.go.id`;
-      if (!usedUrls.has(url)) {
-        const counts = ensureCount();
-        const status = counts.mati < 39 ? 'Mati' : 'Aktif';
-        const ip = SERVER_IPS[serverIdx++ % SERVER_IPS.length];
-        const lokasi = ip.startsWith('103.133.') ? 'Diskominfo' : 'Luar Diskominfo';
-        const pic = generateDummySubdomainPic(url, opd.nama);
-        katalogRows.push([
-          opdIdByName.get(opd.nama),
-          opd.nama,
-          url,
-          extraSeq % 2 === 0 ? 'Layanan Administrasi' : 'Layanan Publik',
-          status,
-          ip,
-          lokasi,
-          `Aplikasi pendukung milik ${opd.nama}.`,
-          'Data katalog',
-          pic.pic_nama,
-          pic.pic_jabatan,
-          pic.pic_kontak,
-          pic.pic_email,
-        ]);
-        usedUrls.add(url);
-      }
-      extraSeq++;
-    }
+        r.deskripsi,
+        r.namaLayanan,
+        r.picNama,
+        r.picNama ? `PIC ${r.namaLayanan.slice(0, 60)}` : null,
+        r.picKontak,
+        r.picNama ? `admin.${hostSlug}@purwakartakab.go.id` : null,
+      ];
+    });
 
     await conn.query(
       `INSERT INTO katalog_aplikasi
@@ -301,40 +141,32 @@ async function seed() {
       [katalogRows]
     );
 
-    // Insert Desa.id (Halaman 3): 17 Kecamatan + sample desa domains + PIC
-    console.log('6. Memasukkan data sample desa_domains & PIC (Halaman 3)...');
+    // 6. Insert Domain Desa.id (Halaman 3): 17 Kecamatan, 133 Desa — tanpa status aktif/mati di UI
+    console.log('6. Memasukkan data domain desa_domains (Halaman 3)...');
     const desaRows = [];
     const seenDesaDomains = new Set();
-    let dIdx = 0;
     for (const group of KECAMATAN_DESA_SAMPLE) {
       for (const namaDesa of group.desa) {
-        let slug = slugify(namaDesa);
+        const slug = slugify(namaDesa);
         let domain = `${slug}.desa.id`;
         if (seenDesaDomains.has(domain)) {
           domain = `${slug}-${slugify(group.kecamatan)}.desa.id`;
         }
         seenDesaDomains.add(domain);
 
-        const mod = dIdx % 10;
-        const status = mod < 7 ? 'Aktif' : mod < 9 ? 'Belum Aktif' : 'Mati';
         const pic = generateDummyDesaPic(namaDesa, group.kecamatan);
         desaRows.push([
           group.kecamatan,
           namaDesa.toUpperCase(),
           domain,
-          status,
-          status === 'Aktif' ? 'WEBSITE DESA' : status === 'Belum Aktif' ? 'PROSES AKTIVASI' : 'TIDAK AKTIF',
-          status === 'Aktif'
-            ? 'Website desa aktif dan terhubung dengan SID'
-            : status === 'Belum Aktif'
-            ? 'Menunggu verifikasi berkas domain desa.id'
-            : 'Domain tidak aktif / perlu perpanjangan hosting',
+          'Aktif',
+          'WEBSITE DESA',
+          `Website resmi Pemerintah Desa ${namaDesa} Kecamatan ${group.kecamatan}`,
           pic.pic_nama,
           pic.pic_jabatan,
           pic.pic_kontak,
           pic.pic_email,
         ]);
-        dIdx++;
       }
     }
 
@@ -367,26 +199,24 @@ async function seed() {
     `);
     const [[katStat]] = await conn.query(`
       SELECT
-        COUNT(DISTINCT nama_aplikasi) AS total_aplikasi,
+        COUNT(DISTINCT nama_aplikasi) AS total_instansi,
         COUNT(*) AS total_url,
-        SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END) AS total_aktif,
-        SUM(CASE WHEN status = 'Mati' THEN 1 ELSE 0 END) AS total_mati,
+        SUM(CASE WHEN layanan = 'Layanan Publik' THEN 1 ELSE 0 END) AS total_publik,
+        SUM(CASE WHEN layanan = 'Layanan Administrasi' THEN 1 ELSE 0 END) AS total_administrasi,
         COUNT(DISTINCT CASE WHEN server_ip <> '-' AND server_ip <> '' THEN server_ip END) AS total_server
       FROM katalog_aplikasi
     `);
     const [[desaStat]] = await conn.query(`
       SELECT
         COUNT(DISTINCT kecamatan) AS total_kecamatan,
-        COUNT(*) AS total_desa,
-        SUM(CASE WHEN status = 'Aktif' THEN 1 ELSE 0 END) AS total_aktif
+        COUNT(*) AS total_desa
       FROM desa_domains
     `);
 
-    console.log('\n=== SEED BERHASIL ===');
+    console.log('\n=== SEED DATA ASLI 2026 BERHASIL ===');
     console.log('Subdomain (Page 1):', subStat);
     console.log('Katalog   (Page 2):', katStat);
     console.log('Desa.id   (Page 3):', desaStat);
-    console.log(`Admin default siap: username="${adminUsername}"`);
   } finally {
     await conn.end();
   }

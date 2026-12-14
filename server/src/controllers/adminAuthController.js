@@ -9,6 +9,7 @@ import {
 import {
   ADMIN_COOKIE_NAME,
   SESSION_TTL_MS,
+  MAX_SESSIONS_PER_ADMIN,
   parseCookies,
   setSessionCookie,
   clearSessionCookie,
@@ -99,8 +100,21 @@ export async function loginAdmin(req, res, next) {
       [user.id]
     );
 
-    // Hapus sesi lama yang sudah kadaluwarsa
+    // Hapus sesi lama yang sudah kadaluwarsa & batasi maks sesi aktif per akun
     await pool.execute('DELETE FROM admin_sessions WHERE expires_at < NOW()');
+    const [activeSessions] = await pool.query(
+      'SELECT id FROM admin_sessions WHERE admin_id = ? ORDER BY id DESC',
+      [user.id]
+    );
+    if (activeSessions.length >= MAX_SESSIONS_PER_ADMIN) {
+      const keepIds = activeSessions.slice(0, MAX_SESSIONS_PER_ADMIN - 1).map((s) => s.id);
+      if (keepIds.length > 0) {
+        await pool.query(
+          `DELETE FROM admin_sessions WHERE admin_id = ? AND id NOT IN (${keepIds.map(() => '?').join(',')})`,
+          [user.id, ...keepIds]
+        );
+      }
+    }
 
     const { rawToken, tokenHash } = generateSessionToken();
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
@@ -180,6 +194,44 @@ export async function getAdminMe(req, res) {
       role: req.admin.role,
     },
   });
+}
+
+export async function getAdminSession(req, res, next) {
+  try {
+    const cookies = parseCookies(req.headers.cookie);
+    const rawToken = cookies[ADMIN_COOKIE_NAME];
+    if (!rawToken || rawToken.length < 32 || rawToken.length > 128) {
+      return res.json({ ok: true, authenticated: false, admin: null });
+    }
+
+    const tokenHash = hashSessionToken(rawToken);
+    const [rows] = await pool.query(
+      `SELECT u.id, u.username, u.nama_lengkap AS namaLengkap, u.role
+       FROM admin_sessions s
+       INNER JOIN admin_users u ON u.id = s.admin_id
+       WHERE s.token_hash = ? AND s.expires_at > NOW()
+       LIMIT 1`,
+      [tokenHash]
+    );
+
+    if (rows.length === 0) {
+      clearSessionCookie(res);
+      return res.json({ ok: true, authenticated: false, admin: null });
+    }
+
+    return res.json({
+      ok: true,
+      authenticated: true,
+      admin: {
+        id: rows[0].id,
+        username: rows[0].username,
+        namaLengkap: rows[0].namaLengkap,
+        role: rows[0].role,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
 }
 
 export async function changeAdminPassword(req, res, next) {

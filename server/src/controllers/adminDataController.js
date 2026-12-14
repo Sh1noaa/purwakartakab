@@ -1,5 +1,5 @@
 import pool from '../config/db.js';
-import { getClientIp, writeAuditLog } from '../middleware/adminSecurity.js';
+import { getClientIp, writeAuditLog, escapeLike } from '../middleware/adminSecurity.js';
 
 const OPD_CATEGORIES = new Set([
   'SEKRETARIAT',
@@ -19,9 +19,54 @@ const LAYANAN_TYPES = new Set(['Layanan Publik', 'Layanan Administrasi']);
 
 function cleanStr(val, maxLen = 255) {
   if (val === undefined || val === null) return null;
-  const s = String(val).replace(/[<>]/g, '').trim();
+  const s = String(val)
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/[<>]/g, '')
+    .trim();
   if (!s) return null;
   return s.slice(0, maxLen);
+}
+
+function cleanEmail(val) {
+  const s = cleanStr(val, 150);
+  if (!s) return { ok: true, value: null };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) {
+    return { ok: false, message: 'Format email PIC tidak valid.' };
+  }
+  return { ok: true, value: s.toLowerCase() };
+}
+
+function cleanPhone(val) {
+  const s = cleanStr(val, 60);
+  if (!s) return { ok: true, value: null };
+  if (!/^[0-9+\-\s()]{5,30}$/.test(s)) {
+    return { ok: false, message: 'Format nomor kontak PIC tidak valid.' };
+  }
+  return { ok: true, value: s };
+}
+
+function cleanServerIp(val) {
+  const s = cleanStr(val, 64);
+  if (!s || s === '-') return { ok: true, value: '-' };
+  const ipv4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+  if (!ipv4.test(s)) {
+    return { ok: false, message: 'Format alamat IP server harus IPv4 yang valid (atau "-" jika belum ada).' };
+  }
+  return { ok: true, value: s };
+}
+
+function validatePicFields(body) {
+  const email = cleanEmail(body?.picEmail);
+  if (!email.ok) return { ok: false, message: email.message };
+  const phone = cleanPhone(body?.picKontak);
+  if (!phone.ok) return { ok: false, message: phone.message };
+  return {
+    ok: true,
+    picNama: cleanStr(body?.picNama, 120),
+    picJabatan: cleanStr(body?.picJabatan, 120),
+    picKontak: phone.value,
+    picEmail: email.value,
+  };
 }
 
 function cleanDomain(val) {
@@ -50,7 +95,7 @@ export async function adminListOpd(req, res, next) {
     let whereSql = '';
     if (search) {
       whereSql = 'WHERE o.nama_opd LIKE ? OR o.singkatan LIKE ? OR o.pic_nama LIKE ?';
-      const like = `%${search}%`;
+      const like = `%${escapeLike(search)}%`;
       params.push(like, like, like);
     }
 
@@ -87,10 +132,9 @@ export async function adminCreateOpd(req, res, next) {
     const singkatan = cleanStr(req.body?.singkatan, 60);
     const kategori = OPD_CATEGORIES.has(req.body?.kategori) ? req.body.kategori : 'DINAS';
     const alamatKantor = cleanStr(req.body?.alamatKantor, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!namaOpd) {
       return res.status(400).json({ ok: false, message: 'Nama Dinas/OPD wajib diisi.' });
@@ -130,10 +174,9 @@ export async function adminUpdateOpd(req, res, next) {
     const singkatan = cleanStr(req.body?.singkatan, 60);
     const kategori = OPD_CATEGORIES.has(req.body?.kategori) ? req.body.kategori : 'DINAS';
     const alamatKantor = cleanStr(req.body?.alamatKantor, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!namaOpd) {
       return res.status(400).json({ ok: false, message: 'Nama Dinas/OPD wajib diisi.' });
@@ -217,7 +260,7 @@ export async function adminListSubdomains(req, res, next) {
     }
     if (search) {
       conditions.push('(s.domain_name LIKE ? OR o.nama_opd LIKE ? OR s.pic_nama LIKE ? OR o.pic_nama LIKE ?)');
-      const like = `%${search}%`;
+      const like = `%${escapeLike(search)}%`;
       params.push(like, like, like, like);
     }
 
@@ -262,13 +305,14 @@ export async function adminCreateSubdomain(req, res, next) {
     const status = STATUS_2.has(req.body?.status) ? req.body.status : 'Aktif';
     const deskripsi = cleanStr(req.body?.deskripsi, 1000);
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!opdId) return res.status(400).json({ ok: false, message: 'Dinas/OPD wajib dipilih.' });
     if (!domainName) return res.status(400).json({ ok: false, message: 'Format alamat domain/subdomain tidak valid.' });
+    const [[opdExists]] = await pool.query('SELECT id FROM opd WHERE id = ? LIMIT 1', [opdId]);
+    if (!opdExists) return res.status(400).json({ ok: false, message: 'Dinas/OPD yang dipilih tidak ditemukan.' });
 
     const [result] = await pool.execute(
       `INSERT INTO subdomains
@@ -305,13 +349,14 @@ export async function adminUpdateSubdomain(req, res, next) {
     const status = STATUS_2.has(req.body?.status) ? req.body.status : 'Aktif';
     const deskripsi = cleanStr(req.body?.deskripsi, 1000);
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!opdId) return res.status(400).json({ ok: false, message: 'Dinas/OPD wajib dipilih.' });
     if (!domainName) return res.status(400).json({ ok: false, message: 'Format alamat domain/subdomain tidak valid.' });
+    const [[opdExists]] = await pool.query('SELECT id FROM opd WHERE id = ? LIMIT 1', [opdId]);
+    if (!opdExists) return res.status(400).json({ ok: false, message: 'Dinas/OPD yang dipilih tidak ditemukan.' });
 
     const [result] = await pool.execute(
       `UPDATE subdomains
@@ -377,7 +422,7 @@ export async function adminListKatalog(req, res, next) {
     let whereSql = '';
     if (search) {
       whereSql = 'WHERE k.nama_aplikasi LIKE ? OR k.url LIKE ? OR k.server_ip LIKE ? OR k.pic_nama LIKE ?';
-      const like = `%${search}%`;
+      const like = `%${escapeLike(search)}%`;
       params.push(like, like, like, like);
     }
 
@@ -422,14 +467,15 @@ export async function adminCreateKatalog(req, res, next) {
     const url = cleanDomain(req.body?.url);
     const layanan = LAYANAN_TYPES.has(req.body?.layanan) ? req.body.layanan : 'Layanan Publik';
     const status = STATUS_2.has(req.body?.status) ? req.body.status : 'Aktif';
-    const serverIp = cleanStr(req.body?.serverIp, 64) || '-';
+    const ipCheck = cleanServerIp(req.body?.serverIp);
+    if (!ipCheck.ok) return res.status(400).json({ ok: false, message: ipCheck.message });
+    const serverIp = ipCheck.value;
     const lokasiServer = cleanStr(req.body?.lokasiServer, 100) || 'Diskominfo';
     const deskripsi = cleanStr(req.body?.deskripsi, 1000);
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!namaAplikasi) return res.status(400).json({ ok: false, message: 'Nama instansi pengelola wajib diisi.' });
     if (!url) return res.status(400).json({ ok: false, message: 'Format alamat URL aplikasi tidak valid.' });
@@ -472,14 +518,15 @@ export async function adminUpdateKatalog(req, res, next) {
     const url = cleanDomain(req.body?.url);
     const layanan = LAYANAN_TYPES.has(req.body?.layanan) ? req.body.layanan : 'Layanan Publik';
     const status = STATUS_2.has(req.body?.status) ? req.body.status : 'Aktif';
-    const serverIp = cleanStr(req.body?.serverIp, 64) || '-';
+    const ipCheck = cleanServerIp(req.body?.serverIp);
+    if (!ipCheck.ok) return res.status(400).json({ ok: false, message: ipCheck.message });
+    const serverIp = ipCheck.value;
     const lokasiServer = cleanStr(req.body?.lokasiServer, 100) || 'Diskominfo';
     const deskripsi = cleanStr(req.body?.deskripsi, 1000);
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!namaAplikasi) return res.status(400).json({ ok: false, message: 'Nama instansi pengelola wajib diisi.' });
     if (!url) return res.status(400).json({ ok: false, message: 'Format alamat URL aplikasi tidak valid.' });
@@ -549,7 +596,7 @@ export async function adminListDesa(req, res, next) {
     let whereSql = '';
     if (search) {
       whereSql = 'WHERE kecamatan LIKE ? OR nama_desa LIKE ? OR domain_desa LIKE ? OR pic_nama LIKE ?';
-      const like = `%${search}%`;
+      const like = `%${escapeLike(search)}%`;
       params.push(like, like, like, like);
     }
 
@@ -587,10 +634,9 @@ export async function adminCreateDesa(req, res, next) {
     const status = STATUS_DESA.has(req.body?.status) ? req.body.status : 'Aktif';
     const keterangan = cleanStr(req.body?.keterangan, 100) || 'WEBSITE DESA';
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!kecamatan || !namaDesa) {
       return res.status(400).json({ ok: false, message: 'Kecamatan dan nama desa wajib diisi.' });
@@ -636,10 +682,9 @@ export async function adminUpdateDesa(req, res, next) {
     const status = STATUS_DESA.has(req.body?.status) ? req.body.status : 'Aktif';
     const keterangan = cleanStr(req.body?.keterangan, 100) || 'WEBSITE DESA';
     const catatan = cleanStr(req.body?.catatan, 255);
-    const picNama = cleanStr(req.body?.picNama, 120);
-    const picJabatan = cleanStr(req.body?.picJabatan, 120);
-    const picKontak = cleanStr(req.body?.picKontak, 60);
-    const picEmail = cleanStr(req.body?.picEmail, 150);
+    const pic = validatePicFields(req.body);
+    if (!pic.ok) return res.status(400).json({ ok: false, message: pic.message });
+    const { picNama, picJabatan, picKontak, picEmail } = pic;
 
     if (!kecamatan || !namaDesa) {
       return res.status(400).json({ ok: false, message: 'Kecamatan dan nama desa wajib diisi.' });

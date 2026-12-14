@@ -1,6 +1,4 @@
-/* =========================================================
-   PORTAL KELOLA ADMINISTRATOR (Tersembunyi · /gerbang-kelola-pwk)
-   ========================================================= */
+/* PORTAL KELOLA ADMINISTRATOR (Tersembunyi · /gerbang-kelola-pwk)*/
 
 .adm-shell {
   min-height: 100vh;
@@ -463,5 +461,280 @@
 
   .adm-grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ---------- Custom Searchable Dropdown Select (Admin UI) ---------- */
+.csel-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.csel-hidden-req {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.csel-trigger {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.83rem;
+  font-weight: 500;
+  font-family: inherit;
+  border-radius: 11px;
+  padding: 0.48rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.csel-trigger:hover {
+  border-color: var(--brand-blue-mid);
+  background: #fbfdff;
+}
+
+.csel-wrap.is-open .csel-trigger {
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(11, 92, 173, 0.12);
+}
+
+.csel-trigger.is-placeholder .csel-trigger-text {
+  color: var(--text-muted);
+}
+
+.csel-trigger-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.csel-trigger-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csel-chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.16s ease, color 0.14s ease;
+}
+
+.csel-chevron.is-open {
+  transform: rotate(180deg);
+  color: var(--brand-blue);
+}
+
+.csel-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 92, 173, 0.18);
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(11, 44, 82, 0.14), 0 2px 8px rgba(11, 44, 82, 0.06);
+  z-index: 95;
+  overflow: hidden;
+  animation: inlineFadeIn 0.14s ease-out;
+}
+
+.csel-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 0.78rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: #f8fbff;
+  color: var(--brand-blue-mid);
+}
+
+.csel-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.81rem;
+  color: var(--text-primary);
+}
+
+.csel-search-clear {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.csel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem;
+  max-height: 310px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.csel-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.csel-list::-webkit-scrollbar-thumb {
+  background: rgba(11, 92, 173, 0.2);
+  border-radius: 999px;
+}
+
+.csel-option {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 11px;
+  padding: 0.62rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.csel-option:hover {
+  background: #f2f7fe;
+}
+
+.csel-option.is-selected {
+  background: var(--brand-blue-soft);
+  border-color: rgba(11, 92, 173, 0.24);
+}
+
+.csel-opt-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.csel-opt-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.csel-opt-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.csel-opt-label {
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csel-option.is-selected .csel-opt-label {
+  color: var(--brand-blue-dark);
+}
+
+.csel-opt-sub {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csel-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  background: #e9f2fc;
+  color: var(--brand-blue-dark);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.csel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.csel-check {
+  color: var(--brand-blue);
+  flex-shrink: 0;
+}
+
+.csel-empty {
+  padding: 1.15rem 0.75rem;
+  text-align: center;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+}
+
+.adm-opd-filter-select {
+  width: 280px;
+  max-width: 100%;
+}
+
+.adm-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .adm-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .adm-search-box,
+  .adm-opd-filter-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .adm-toolbar-actions {
+    width: 100%;
+  }
+
+  .adm-toolbar-actions > button {
+    flex: 1;
+    justify-content: center;
   }
 }

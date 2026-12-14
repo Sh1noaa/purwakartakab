@@ -1,4 +1,4 @@
-import React from 'react';
+  import React from 'react';
 
 const GUIDE_TEXT = {
   subdomain: [
@@ -7,13 +7,13 @@ const GUIDE_TEXT = {
     ['3. Info & Kontak PIC', 'Klik baris website di tabel untuk melihat info lengkap & kontak penanggung jawab'],
   ],
   katalog: [
-    ['1. Cek Ketersediaan', 'Hijau = Aktif (bisa diakses), Merah = Sedang Tidak Aktif'],
-    ['2. Saring Cepat', 'Klik jenis layanan atau klik aplikasi di tabel untuk melihat detail & kontak PIC'],
+    ['1. Pilih Sektor Layanan', 'Saring berdasarkan Layanan Publik atau Administrasi Pemerintahan'],
+    ['2. Lihat Detail & PIC', 'Klik baris aplikasi di tabel untuk melihat deskripsi layanan & kontak PIC'],
     ['3. Simpan Daftar', 'Klik tombol Unduh Excel untuk menyimpan daftar layanan ke perangkat Anda'],
   ],
   desa: [
-    ['1. Cek Website Desa', 'Lihat desa mana saja di Purwakarta yang sudah memiliki website resmi'],
-    ['2. Pilih Kecamatan', 'Klik nama kecamatan di daftar kanan untuk melihat daftar desanya'],
+    ['1. Cek Website Desa', 'Lihat daftar website resmi desa (*.desa.id) di seluruh kecamatan Purwakarta'],
+    ['2. Pilih Kecamatan', 'Klik nama kecamatan di grafik atau daftar kanan untuk menyaring desanya'],
     ['3. Info & Kontak Desa', 'Klik alamat website desa di tabel untuk melihat detail & kontak pengelola'],
   ],
 };

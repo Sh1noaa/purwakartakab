@@ -9,6 +9,23 @@ const PIC_SOURCE_LABEL = {
   dummy: 'Kontak Layanan (Dummy)',
 };
 
+function toWhatsAppUrl(phoneRaw) {
+  const digits = String(phoneRaw || '').replace(/\D+/g, '');
+  if (digits.length < 9 || digits.length > 16) return null;
+  let normalized = digits;
+  if (normalized.startsWith('0')) {
+    normalized = `62${normalized.slice(1)}`;
+  } else if (!normalized.startsWith('62')) {
+    return null;
+  }
+  return `https://wa.me/${normalized}`;
+}
+
+function hasValidValue(val) {
+  const s = String(val || '').trim();
+  return Boolean(s && s !== '-');
+}
+
 /**
  * Panel detail inline (BUKAN popup dan BUKAN redirect) untuk menampilkan informasi lengkap
  * sebuah subdomain / aplikasi / desa / instansi beserta data PIC pengelolanya.
@@ -114,18 +131,37 @@ export function InlineWebsiteDetail({
             <div className="inline-pic-contact-row">
               <span className="inline-pic-contact-label">Kontak / WA</span>
               <span className="inline-pic-contact-val">
-                <span>{pic?.picKontak || '-'}</span>
-                {pic?.picKontak && pic.picKontak !== '-' && (
-                  <CopyButton text={pic.picKontak} label={`Salin nomor ${pic.picKontak}`} />
+                {hasValidValue(pic?.picKontak) ? (
+                  <>
+                    <span>{pic.picKontak}</span>
+                    {toWhatsAppUrl(pic.picKontak) && (
+                      <a
+                        href={toWhatsAppUrl(pic.picKontak)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-pic-wa-link"
+                        title={`Hubungi ${picName} via WhatsApp`}
+                      >
+                        WhatsApp ↗
+                      </a>
+                    )}
+                    <CopyButton text={pic.picKontak} label={`Salin nomor ${pic.picKontak}`} />
+                  </>
+                ) : (
+                  <span className="inline-pic-empty">Belum tersedia</span>
                 )}
               </span>
             </div>
             <div className="inline-pic-contact-row">
               <span className="inline-pic-contact-label">Email</span>
               <span className="inline-pic-contact-val">
-                <span className="inline-pic-email">{pic?.picEmail || '-'}</span>
-                {pic?.picEmail && pic.picEmail !== '-' && (
-                  <CopyButton text={pic.picEmail} label={`Salin email ${pic.picEmail}`} />
+                {hasValidValue(pic?.picEmail) ? (
+                  <>
+                    <span className="inline-pic-email">{pic.picEmail}</span>
+                    <CopyButton text={pic.picEmail} label={`Salin email ${pic.picEmail}`} />
+                  </>
+                ) : (
+                  <span className="inline-pic-empty">Belum tersedia</span>
                 )}
               </span>
             </div>

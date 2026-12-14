@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { adminApi } from '../services/api.js';
 import { toReadableName } from '../utils/format.js';
+import CustomSelect from '../components/CustomSelect.jsx';
 import '../styles/admin.css';
 
 const OPD_CATEGORIES = [
@@ -90,9 +91,13 @@ export default function AdminPortalPage() {
   const [auditRows, setAuditRows] = useState([]);
   const [loadingTab, setLoadingTab] = useState(false);
 
-  // Search filters per tab
+  // Search filters & pagination per tab
   const [searchText, setSearchText] = useState('');
   const [subOpdFilter, setSubOpdFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const PAGE_SIZE = 25;
 
   // Editor form state (inline — tidak memakai popup)
   const [editorMode, setEditorMode] = useState(null); // null | 'create' | 'edit'
@@ -124,13 +129,16 @@ export default function AdminPortalPage() {
     };
   }, []);
 
-  // Cek sesi saat halaman dibuka
+  // Cek sesi saat halaman dibuka (tanpa memicu error 401 di console browser)
+  const initialLoadedAdminRef = useRef(null);
+
   useEffect(() => {
     const controller = new AbortController();
     adminApi
-      .me(controller.signal)
+      .session(controller.signal)
       .then((res) => {
-        if (res?.admin) setAdmin(res.admin);
+        if (res?.authenticated && res?.admin) setAdmin(res.admin);
+        else setAdmin(null);
       })
       .catch(() => {
         setAdmin(null);
@@ -152,10 +160,24 @@ export default function AdminPortalPage() {
   }, [toast]);
 
   const loadAllCountsAndTab = useCallback(
-    async (tab = activeTab, q = searchText, opdFilter = subOpdFilter) => {
+    async (tab = activeTab, q = searchText, opdFilter = subOpdFilter, loadAllTabs = false) => {
       if (!admin) return;
       setLoadingTab(true);
       try {
+        if (loadAllTabs) {
+          const [opdRes, subRes, katRes, desaRes] = await Promise.all([
+            adminApi.listOpd(''),
+            adminApi.listSubdomains('', ''),
+            adminApi.listKatalog(''),
+            adminApi.listDesa(''),
+          ]);
+          setOpdRows(opdRes.rows || []);
+          setSubRows(subRes.rows || []);
+          setKatRows(katRes.rows || []);
+          setDesaRows(desaRes.rows || []);
+          return;
+        }
+
         // Selalu muat daftar OPD agar dropdown OPD di form selalu terbaru
         const opdRes = await adminApi.listOpd(tab === 'opd' ? q : '');
         setOpdRows(opdRes.rows || []);
@@ -188,7 +210,19 @@ export default function AdminPortalPage() {
   );
 
   useEffect(() => {
-    if (!admin) return;
+    if (!admin) {
+      initialLoadedAdminRef.current = null;
+      return;
+    }
+    setPage(1);
+    setConfirmDeleteId(null);
+
+    if (initialLoadedAdminRef.current !== admin.id) {
+      initialLoadedAdminRef.current = admin.id;
+      loadAllCountsAndTab(activeTab, '', '', true);
+      return;
+    }
+
     const t = setTimeout(() => {
       loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
     }, 180);
@@ -227,6 +261,8 @@ export default function AdminPortalPage() {
     setSubOpdFilter('');
     setEditorMode(null);
     setEditingId(null);
+    setConfirmDeleteId(null);
+    setPage(1);
   };
 
   const openCreateForm = () => {
@@ -336,10 +372,7 @@ export default function AdminPortalPage() {
   };
 
   const handleDeleteRow = async (row) => {
-    const label = row.domainName || row.url || row.domainDesa || row.namaOpd;
-    const confirmed = window.confirm(`Yakin ingin menghapus data "${label}"? Tindakan ini tidak dapat dibatalkan.`);
-    if (!confirmed) return;
-
+    setDeletingId(row.id);
     try {
       let res;
       if (activeTab === 'opd') res = await adminApi.deleteOpd(row.id);
@@ -347,11 +380,66 @@ export default function AdminPortalPage() {
       else if (activeTab === 'katalog') res = await adminApi.deleteKatalog(row.id);
       else if (activeTab === 'desa') res = await adminApi.deleteDesa(row.id);
       showToast('success', res?.message || 'Data berhasil dihapus.');
+      setConfirmDeleteId(null);
       await loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
     } catch (err) {
       showToast('error', err.message || 'Gagal menghapus data.');
+    } finally {
+      setDeletingId(null);
     }
   };
+
+  const renderRowActions = (r) => (
+    <div className="adm-row-actions">
+      {confirmDeleteId === r.id ? (
+        <>
+          <button
+            type="button"
+            className="adm-btn-del"
+            disabled={deletingId === r.id}
+            onClick={() => handleDeleteRow(r)}
+          >
+            {deletingId === r.id ? 'Menghapus...' : 'Ya, Hapus'}
+          </button>
+          <button
+            type="button"
+            className="adm-btn-edit"
+            onClick={() => setConfirmDeleteId(null)}
+          >
+            Batal
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>
+            Edit
+          </button>
+          <button
+            type="button"
+            className="adm-btn-del"
+            onClick={() => setConfirmDeleteId(r.id)}
+          >
+            Hapus
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  const currentList =
+    activeTab === 'opd'
+      ? opdRows
+      : activeTab === 'subdomains'
+      ? subRows
+      : activeTab === 'katalog'
+      ? katRows
+      : activeTab === 'desa'
+      ? desaRows
+      : [];
+  const totalPages = Math.max(1, Math.ceil(currentList.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pagedRows = currentList.slice(startIdx, startIdx + PAGE_SIZE);
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -373,6 +461,66 @@ export default function AdminPortalPage() {
   };
 
   const setField = (key, val) => setFormState((prev) => ({ ...prev, [key]: val }));
+
+  const opdSelectOptions = useMemo(
+    () =>
+      opdRows.map((o) => ({
+        value: o.id,
+        label: toReadableName(o.namaOpd),
+        badge: o.singkatan || undefined,
+        sublabel: `${toReadableName((o.kategori || 'OPD').replace(/_/g, ' '))}${o.picNama ? ` · PIC: ${o.picNama}` : ''}`,
+      })),
+    [opdRows]
+  );
+
+  const opdFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'Semua Dinas / OPD', sublabel: `Tampilkan seluruh ${opdRows.length} instansi` },
+      ...opdSelectOptions,
+    ],
+    [opdRows.length, opdSelectOptions]
+  );
+
+  const opdOptionalOptions = useMemo(
+    () => [
+      { value: '', label: 'Isi manual (tanpa tautan OPD)', sublabel: 'Tulis nama instansi sendiri di kolom sebelah' },
+      ...opdSelectOptions,
+    ],
+    [opdSelectOptions]
+  );
+
+  const opdCategoryOptions = useMemo(
+    () =>
+      OPD_CATEGORIES.map((c) => ({
+        value: c,
+        label: toReadableName(c.replace(/_/g, ' ')),
+      })),
+    []
+  );
+
+  const subdomainTypeOptions = useMemo(
+    () => [
+      { value: 'WEBSITE', label: 'Website Utama', sublabel: 'Portal profil resmi instansi', dotColor: '#24A46B' },
+      { value: 'APLIKASI', label: 'Subdomain Aplikasi', sublabel: 'Layanan digital / sistem informasi', dotColor: '#0E78C9' },
+    ],
+    []
+  );
+
+  const layananOptions = useMemo(
+    () => [
+      { value: 'Layanan Publik', label: 'Layanan Publik', sublabel: 'Digunakan oleh masyarakat umum', dotColor: '#24A46B' },
+      { value: 'Layanan Administrasi', label: 'Layanan Administrasi', sublabel: 'Operasional internal pemerintahan', dotColor: '#E29D26' },
+    ],
+    []
+  );
+
+  const lokasiServerOptions = useMemo(
+    () => [
+      { value: 'Diskominfo', label: 'Server Diskominfo', sublabel: 'Pusat data internal Kab. Purwakarta', dotColor: '#0E78C9' },
+      { value: 'Luar Diskominfo', label: 'Server Luar Diskominfo', sublabel: 'Hosting eksternal / kementerian / cloud', dotColor: '#0B90B8' },
+    ],
+    []
+  );
 
   if (checkingAuth) {
     return (
@@ -402,14 +550,6 @@ export default function AdminPortalPage() {
                 <h1 className="adm-login-title">Portal Kelola Data</h1>
                 <p className="adm-login-sub">Akses Terbatas · Diskominfo Kab. Purwakarta</p>
               </div>
-            </div>
-
-            <div className="adm-sec-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-              <span>Autentikasi Terenkripsi · HttpOnly Session · Proteksi Brute-Force</span>
             </div>
 
             {loginError && (
@@ -467,9 +607,8 @@ export default function AdminPortalPage() {
     );
   }
 
-  // =========================================================
+
   // WORKSPACE KELOLA DATA ADMIN (FULL CRUD + PIC + SECURITY)
-  // =========================================================
   return (
     <div className="adm-shell">
       <div className="adm-frame">
@@ -573,33 +712,39 @@ export default function AdminPortalPage() {
                 />
 
                 {activeTab === 'subdomains' && (
-                  <select
-                    className="adm-select"
-                    style={{ maxWidth: '260px' }}
+                  <CustomSelect
+                    className="adm-opd-filter-select"
                     value={subOpdFilter}
-                    onChange={(e) => setSubOpdFilter(e.target.value)}
-                  >
-                    <option value="">Semua Dinas / OPD</option>
-                    {opdRows.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.singkatan ? `${o.singkatan} — ` : ''}
-                        {toReadableName(o.namaOpd)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSubOpdFilter(val)}
+                    options={opdFilterOptions}
+                    placeholder="Semua Dinas / OPD"
+                    searchable={true}
+                    searchPlaceholder="Cari dinas / singkatan (mis. BKPSDM)..."
+                  />
                 )}
               </div>
 
-              <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
-                + Tambah{' '}
-                {activeTab === 'opd'
-                  ? 'Dinas / OPD'
-                  : activeTab === 'subdomains'
-                  ? 'Subdomain Baru'
-                  : activeTab === 'katalog'
-                  ? 'Aplikasi Baru'
-                  : 'Domain Desa'}
-              </button>
+              <div className="adm-toolbar-actions">
+                <button
+                  type="button"
+                  className="btn-soft btn-sm"
+                  disabled={loadingTab}
+                  onClick={() => loadAllCountsAndTab(activeTab, searchText, subOpdFilter)}
+                  title="Muat ulang data terbaru dari database"
+                >
+                  {loadingTab ? 'Memuat...' : 'Muat Ulang'}
+                </button>
+                <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
+                  + Tambah{' '}
+                  {activeTab === 'opd'
+                    ? 'Dinas / OPD'
+                    : activeTab === 'subdomains'
+                    ? 'Subdomain Baru'
+                    : activeTab === 'katalog'
+                    ? 'Aplikasi Baru'
+                    : 'Domain Desa'}
+                </button>
+              </div>
             </div>
 
             {/* Inline Editor Form (Create / Edit) */}
@@ -650,15 +795,12 @@ export default function AdminPortalPage() {
                     </div>
                     <div className="adm-field">
                       <label>Kategori</label>
-                      <select
-                        className="adm-select"
+                      <CustomSelect
                         value={formState.kategori || 'DINAS'}
-                        onChange={(e) => setField('kategori', e.target.value)}
-                      >
-                        {OPD_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setField('kategori', val)}
+                        options={opdCategoryOptions}
+                        placeholder="Pilih kategori instansi"
+                      />
                     </div>
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
                       <label>Alamat Kantor</label>
@@ -674,44 +816,26 @@ export default function AdminPortalPage() {
 
                 {activeTab === 'subdomains' && (
                   <>
-                    <div className="adm-grid-4">
+                    <div className="adm-grid-3">
                       <div className="adm-field" style={{ gridColumn: 'span 2' }}>
                         <label>Dinas / Instansi (OPD) *</label>
-                        <select
-                          className="adm-select"
-                          required
+                        <CustomSelect
+                          required={true}
                           value={formState.opdId || ''}
-                          onChange={(e) => setField('opdId', Number(e.target.value))}
-                        >
-                          <option value="">-- Pilih Dinas / OPD --</option>
-                          {opdRows.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {toReadableName(o.namaOpd)} {o.singkatan ? `(${o.singkatan})` : ''}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setField('opdId', Number(val))}
+                          options={opdSelectOptions}
+                          placeholder="Pilih Dinas / Instansi..."
+                          searchable={true}
+                          searchPlaceholder="Ketik nama dinas atau singkatan (BKPSDM, DINKES, ...)..."
+                        />
                       </div>
                       <div className="adm-field">
                         <label>Jenis *</label>
-                        <select
-                          className="adm-select"
+                        <CustomSelect
                           value={formState.keterangan || 'APLIKASI'}
-                          onChange={(e) => setField('keterangan', e.target.value)}
-                        >
-                          <option value="WEBSITE">WEBSITE (Website Utama)</option>
-                          <option value="APLIKASI">APLIKASI (Subdomain)</option>
-                        </select>
-                      </div>
-                      <div className="adm-field">
-                        <label>Status *</label>
-                        <select
-                          className="adm-select"
-                          value={formState.status || 'Aktif'}
-                          onChange={(e) => setField('status', e.target.value)}
-                        >
-                          <option value="Aktif">Aktif</option>
-                          <option value="Mati">Mati</option>
-                        </select>
+                          onChange={(val) => setField('keterangan', val)}
+                          options={subdomainTypeOptions}
+                        />
                       </div>
                     </div>
 
@@ -727,12 +851,12 @@ export default function AdminPortalPage() {
                         />
                       </div>
                       <div className="adm-field">
-                        <label>Catatan Singkat</label>
+                        <label>Nama Aplikasi / Layanan</label>
                         <input
                           className="adm-input"
                           value={formState.catatan || ''}
                           onChange={(e) => setField('catatan', e.target.value)}
-                          placeholder="Catatan operasional atau pembaruan"
+                          placeholder="Nama aplikasi atau portal resmi"
                         />
                       </div>
                     </div>
@@ -754,11 +878,10 @@ export default function AdminPortalPage() {
                     <div className="adm-grid-3">
                       <div className="adm-field">
                         <label>Tautkan ke OPD (opsional)</label>
-                        <select
-                          className="adm-select"
+                        <CustomSelect
                           value={formState.opdId || ''}
-                          onChange={(e) => {
-                            const nextId = e.target.value ? Number(e.target.value) : '';
+                          onChange={(val) => {
+                            const nextId = val ? Number(val) : '';
                             const found = opdRows.find((o) => o.id === nextId);
                             setFormState((prev) => ({
                               ...prev,
@@ -766,12 +889,11 @@ export default function AdminPortalPage() {
                               namaAplikasi: found ? found.namaOpd : prev.namaAplikasi,
                             }));
                           }}
-                        >
-                          <option value="">-- Pilih OPD atau isi manual --</option>
-                          {opdRows.map((o) => (
-                            <option key={o.id} value={o.id}>{toReadableName(o.namaOpd)}</option>
-                          ))}
-                        </select>
+                          options={opdOptionalOptions}
+                          placeholder="Pilih OPD atau isi manual..."
+                          searchable={true}
+                          searchPlaceholder="Cari dinas / singkatan..."
+                        />
                       </div>
                       <div className="adm-field">
                         <label>Nama Instansi Pengelola *</label>
@@ -795,28 +917,14 @@ export default function AdminPortalPage() {
                       </div>
                     </div>
 
-                    <div className="adm-grid-4">
+                    <div className="adm-grid-3">
                       <div className="adm-field">
-                        <label>Jenis Layanan</label>
-                        <select
-                          className="adm-select"
+                        <label>Sektor Layanan</label>
+                        <CustomSelect
                           value={formState.layanan || 'Layanan Publik'}
-                          onChange={(e) => setField('layanan', e.target.value)}
-                        >
-                          <option value="Layanan Publik">Layanan Publik</option>
-                          <option value="Layanan Administrasi">Layanan Administrasi</option>
-                        </select>
-                      </div>
-                      <div className="adm-field">
-                        <label>Kondisi / Status</label>
-                        <select
-                          className="adm-select"
-                          value={formState.status || 'Aktif'}
-                          onChange={(e) => setField('status', e.target.value)}
-                        >
-                          <option value="Aktif">Aktif</option>
-                          <option value="Mati">Mati</option>
-                        </select>
+                          onChange={(val) => setField('layanan', val)}
+                          options={layananOptions}
+                        />
                       </div>
                       <div className="adm-field">
                         <label>Alamat Server (IP)</label>
@@ -829,14 +937,11 @@ export default function AdminPortalPage() {
                       </div>
                       <div className="adm-field">
                         <label>Lokasi Server</label>
-                        <select
-                          className="adm-select"
+                        <CustomSelect
                           value={formState.lokasiServer || 'Diskominfo'}
-                          onChange={(e) => setField('lokasiServer', e.target.value)}
-                        >
-                          <option value="Diskominfo">Diskominfo</option>
-                          <option value="Luar Diskominfo">Luar Diskominfo</option>
-                        </select>
+                          onChange={(val) => setField('lokasiServer', val)}
+                          options={lokasiServerOptions}
+                        />
                       </div>
                     </div>
 
@@ -898,19 +1003,7 @@ export default function AdminPortalPage() {
                       </div>
                     </div>
 
-                    <div className="adm-grid-3">
-                      <div className="adm-field">
-                        <label>Status</label>
-                        <select
-                          className="adm-select"
-                          value={formState.status || 'Aktif'}
-                          onChange={(e) => setField('status', e.target.value)}
-                        >
-                          <option value="Aktif">Aktif</option>
-                          <option value="Belum Aktif">Belum Aktif (Proses)</option>
-                          <option value="Mati">Mati</option>
-                        </select>
-                      </div>
+                    <div className="adm-grid-2">
                       <div className="adm-field">
                         <label>Keterangan</label>
                         <input
@@ -926,7 +1019,7 @@ export default function AdminPortalPage() {
                           className="adm-input"
                           value={formState.catatan || ''}
                           onChange={(e) => setField('catatan', e.target.value)}
-                          placeholder="Catatan aktivasi"
+                          placeholder="Catatan singkat website desa"
                         />
                       </div>
                     </div>
@@ -996,6 +1089,8 @@ export default function AdminPortalPage() {
             <div className="adm-table-wrap">
               {loadingTab ? (
                 <div className="panel-empty">Memuat data...</div>
+              ) : pagedRows.length === 0 ? (
+                <div className="panel-empty">Tidak ada data yang cocok dengan pencarian Anda.</div>
               ) : activeTab === 'opd' ? (
                 <table className="adm-table">
                   <thead>
@@ -1010,7 +1105,7 @@ export default function AdminPortalPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {opdRows.map((r) => (
+                    {pagedRows.map((r) => (
                       <tr key={r.id}>
                         <td><strong>{toReadableName(r.namaOpd)}</strong></td>
                         <td>{r.singkatan || '-'}</td>
@@ -1024,12 +1119,7 @@ export default function AdminPortalPage() {
                           <small style={{ color: 'var(--text-muted)' }}>{r.picEmail || ''}</small>
                         </td>
                         <td><strong>{r.totalSubdomain}</strong></td>
-                        <td>
-                          <div className="adm-row-actions">
-                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
-                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
-                          </div>
-                        </td>
+                        <td>{renderRowActions(r)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1039,17 +1129,18 @@ export default function AdminPortalPage() {
                   <thead>
                     <tr>
                       <th>Alamat Website / Subdomain</th>
+                      <th>Nama Layanan</th>
                       <th>Dinas / OPD</th>
                       <th>Jenis</th>
-                      <th>Status</th>
                       <th>PIC</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {subRows.map((r) => (
+                    {pagedRows.map((r) => (
                       <tr key={r.id}>
                         <td><strong className="tbl-mono">{r.domainName}</strong></td>
+                        <td>{r.catatan || '-'}</td>
                         <td>{toReadableName(r.namaOpd)}</td>
                         <td>
                           <span className={`badge-cat ${r.keterangan === 'WEBSITE' ? 'is-web' : 'is-app'}`}>
@@ -1057,22 +1148,12 @@ export default function AdminPortalPage() {
                           </span>
                         </td>
                         <td>
-                          <span className={`badge-status ${r.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`}>
-                            <span className="badge-dot" /> {r.status}
-                          </span>
-                        </td>
-                        <td>
                           <div>{r.picNama || r.opdPicNama || '-'}</div>
                           <small style={{ color: 'var(--text-muted)' }}>
-                            {r.picNama ? 'PIC Khusus' : 'Mengikuti PIC OPD'}
+                            {r.picKontak || (r.picNama ? 'PIC Khusus' : 'Mengikuti PIC OPD')}
                           </small>
                         </td>
-                        <td>
-                          <div className="adm-row-actions">
-                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
-                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
-                          </div>
-                        </td>
+                        <td>{renderRowActions(r)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1082,36 +1163,27 @@ export default function AdminPortalPage() {
                   <thead>
                     <tr>
                       <th>URL Aplikasi</th>
+                      <th>Nama Layanan</th>
                       <th>Instansi</th>
-                      <th>Layanan</th>
-                      <th>Status</th>
+                      <th>Sektor Layanan</th>
                       <th>Server IP / Lokasi</th>
                       <th>PIC</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {katRows.map((r) => (
+                    {pagedRows.map((r) => (
                       <tr key={r.id}>
                         <td><strong className="tbl-mono">{r.url}</strong></td>
+                        <td>{r.catatan || '-'}</td>
                         <td>{toReadableName(r.namaAplikasi)}</td>
                         <td>{r.layanan}</td>
-                        <td>
-                          <span className={`badge-status ${r.status === 'Aktif' ? 'is-aktif' : 'is-mati'}`}>
-                            <span className="badge-dot" /> {r.status}
-                          </span>
-                        </td>
                         <td>
                           <div className="tbl-mono">{r.serverIp}</div>
                           <small style={{ color: 'var(--text-muted)' }}>{r.lokasiServer}</small>
                         </td>
                         <td>{r.picNama || '-'}</td>
-                        <td>
-                          <div className="adm-row-actions">
-                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
-                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
-                          </div>
-                        </td>
+                        <td>{renderRowActions(r)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1123,46 +1195,61 @@ export default function AdminPortalPage() {
                       <th>Domain Desa.id</th>
                       <th>Nama Desa</th>
                       <th>Kecamatan</th>
-                      <th>Status</th>
+                      <th>Kategori</th>
                       <th>PIC Desa</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {desaRows.map((r) => (
+                    {pagedRows.map((r) => (
                       <tr key={r.id}>
                         <td><strong className="tbl-mono">{r.domainDesa}</strong></td>
                         <td>{toReadableName(r.namaDesa)}</td>
                         <td>{toReadableName(r.kecamatan)}</td>
-                        <td>
-                          <span
-                            className={`badge-status ${
-                              r.status === 'Aktif'
-                                ? 'is-aktif'
-                                : r.status === 'Belum Aktif'
-                                ? 'is-proses'
-                                : 'is-mati'
-                            }`}
-                          >
-                            <span className="badge-dot" /> {r.status}
-                          </span>
-                        </td>
+                        <td><span className="badge-cat is-web">{toReadableName(r.keterangan || 'Website Desa')}</span></td>
                         <td>
                           <div>{r.picNama || '-'}</div>
                           <small style={{ color: 'var(--text-muted)' }}>{r.picKontak || ''}</small>
                         </td>
-                        <td>
-                          <div className="adm-row-actions">
-                            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>Edit</button>
-                            <button type="button" className="adm-btn-del" onClick={() => handleDeleteRow(r)}>Hapus</button>
-                          </div>
-                        </td>
+                        <td>{renderRowActions(r)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               )}
             </div>
+
+            {currentList.length > 0 && (
+              <div className="tbl-footer" style={{ marginTop: '0.5rem' }}>
+                <span className="tbl-range">
+                  Menampilkan <strong>{startIdx + 1}–{Math.min(startIdx + pagedRows.length, currentList.length)}</strong> dari{' '}
+                  <strong>{currentList.length}</strong> data
+                </span>
+                <div className="tbl-pager" role="navigation" aria-label="Paginasi tabel admin">
+                  <span className="tbl-page-info">
+                    Hal {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="tbl-page-btn"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    aria-label="Halaman sebelumnya"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    className="tbl-page-btn"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    aria-label="Halaman berikutnya"
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         ) : (
           /* Tab Keamanan & Audit Log */

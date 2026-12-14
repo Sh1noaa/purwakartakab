@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   adminNoStoreHeaders,
+  adminApiRateLimiter,
   csrfProtection,
   loginRateLimiter,
   requireAdminAuth,
@@ -9,6 +10,7 @@ import {
   loginAdmin,
   logoutAdmin,
   getAdminMe,
+  getAdminSession,
   changeAdminPassword,
   getAuditLogs,
 } from '../controllers/adminAuthController.js';
@@ -34,11 +36,13 @@ import {
 const router = Router();
 
 router.use(adminNoStoreHeaders);
+router.use(adminApiRateLimiter);
 router.use(csrfProtection);
 
 // Auth endpoints
 router.post('/auth/login', loginRateLimiter, loginAdmin);
 router.post('/auth/logout', logoutAdmin);
+router.get('/auth/session', getAdminSession);
 router.get('/auth/me', requireAdminAuth, getAdminMe);
 router.post('/auth/change-password', requireAdminAuth, changeAdminPassword);
 router.get('/audit-logs', requireAdminAuth, getAuditLogs);

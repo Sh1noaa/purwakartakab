@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { generateDummyOpdPic, generateDummySubdomainPic } from '../utils/picDummy.js';
+import { escapeLike } from '../middleware/adminSecurity.js';
 
 function parseArrayParam(val) {
   if (val === undefined || val === null) return null;
@@ -20,7 +21,8 @@ function parseOpdIds(query) {
   const ids = raw
     .flatMap((item) => item.split(','))
     .map((n) => Number(n))
-    .filter((n) => Number.isInteger(n) && n > 0);
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 200);
   if (ids.length === 0) {
     return { mode: 'all', ids: [] };
   }
@@ -46,10 +48,10 @@ function buildSubdomainConditions({ filter, type = 'all', search = '' }) {
   const cleanSearch = String(search || '').trim().slice(0, 120);
   if (cleanSearch) {
     conditions.push(
-      `(o.nama_opd LIKE ? OR o.singkatan LIKE ? OR s.domain_name LIKE ? OR s.keterangan LIKE ? OR COALESCE(s.pic_nama, o.pic_nama, '') LIKE ?)`
+      `(o.nama_opd LIKE ? OR o.singkatan LIKE ? OR s.domain_name LIKE ? OR COALESCE(s.catatan, '') LIKE ? OR s.keterangan LIKE ? OR COALESCE(s.pic_nama, o.pic_nama, '') LIKE ?)`
     );
-    const like = `%${cleanSearch}%`;
-    params.push(like, like, like, like, like);
+    const like = `%${escapeLike(cleanSearch)}%`;
+    params.push(like, like, like, like, like, like);
   }
 
   return {
@@ -226,7 +228,6 @@ export async function getSubdomainSummary(req, res, next) {
       ${full.whereSql}
       GROUP BY o.id, o.nama_opd, o.singkatan, o.kategori
       ORDER BY ${orderByChart}
-      LIMIT 10
       `,
       full.params
     );
@@ -337,15 +338,13 @@ export async function getSubdomainList(req, res, next) {
         kategori: r.kategori,
         alamatKantor: r.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat',
         domainName: r.domainName,
+        namaLayanan: r.catatan || r.domainName,
         keterangan: r.keterangan,
         isMainDomain: r.isMainDomain,
-        status: r.status,
         deskripsi:
           r.deskripsi ||
           `${r.keterangan === 'WEBSITE' ? 'Website profil resmi' : 'Subdomain layanan aplikasi'} yang dikelola oleh ${r.namaOpd} Kabupaten Purwakarta.`,
         catatan: r.catatan || null,
-        serverIp: r.serverIp || null,
-        lokasiServer: r.lokasiServer || null,
         jenisLayanan: r.jenisLayanan || null,
         updatedAt: r.updatedAt,
         ...pic,
