@@ -447,10 +447,6 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         headlineLine2="Kabupaten Purwakarta"
         subtitle="Temukan alamat website resmi, layanan online, dan kontak penanggung jawab (PIC) seluruh dinas serta instansi di purwakartakab.go.id."
         ctaLabel="Jelajahi Direktori"
-        bubbles={{
-          left: 'Cari web resmi dinas Purwakarta?',
-          right: 'Semua resmi & ada kontak PIC.',
-        }}
         onCtaClick={() => directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
 

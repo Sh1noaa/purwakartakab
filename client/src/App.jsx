@@ -46,6 +46,63 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Animasi scroll-reveal halus dari bawah ke atas (one-shot IntersectionObserver, ringan di semua perangkat)
+  useEffect(() => {
+    if (activePage === 'admin') return undefined;
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let io = null;
+    let retryTimer = 0;
+
+    const attachReveal = () => {
+      const stack = document.querySelector('.page-transition-stage .page-stack');
+      if (!stack) {
+        retryTimer = window.setTimeout(attachReveal, 80);
+        return;
+      }
+
+      const targets = Array.from(stack.children).filter(
+        (el) =>
+          !el.classList.contains('floating-reset-wrap') &&
+          !el.classList.contains('active-filter-bar') &&
+          !el.classList.contains('alert-banner')
+      );
+
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io?.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
+      );
+
+      const vh = window.innerHeight || 800;
+      targets.forEach((el, idx) => {
+        const rect = el.getBoundingClientRect();
+        // Elemen pertama (Hero) atau yang sudah berada di viewport langsung tampil (sudah dianimasikan oleh page-transition-stage)
+        if (idx === 0 || rect.top < vh * 0.92) {
+          el.classList.remove('scroll-reveal-item');
+          el.classList.add('is-visible');
+        } else {
+          el.classList.add('scroll-reveal-item');
+          io.observe(el);
+        }
+      });
+    };
+
+    const rafId = requestAnimationFrame(attachReveal);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (retryTimer) window.clearTimeout(retryTimer);
+      if (io) io.disconnect();
+    };
+  }, [activePage]);
+
   const handleNavigate = useCallback((pageId) => {
     const target = PAGES.find((p) => p.id === pageId) || PAGES[0];
     setActivePage(target.id);
@@ -89,35 +146,37 @@ export default function App() {
             <GuideBanner activePage={activePage} onDismiss={() => setShowGuide(false)} />
           )}
 
-          <Suspense fallback={<div className="bento-card panel-empty">Memuat halaman...</div>}>
-            {activePage === 'subdomain' && (
-              <SubdomainPage
-                searchQuery={debouncedSearch}
-                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-                resetSignal={resetSignal}
-                onRequestReset={handleReset}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {activePage === 'katalog' && (
-              <KatalogAplikasiPage
-                searchQuery={debouncedSearch}
-                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-                resetSignal={resetSignal}
-                onRequestReset={handleReset}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {activePage === 'desa' && (
-              <DesaPage
-                searchQuery={debouncedSearch}
-                onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
-                resetSignal={resetSignal}
-                onRequestReset={handleReset}
-                onNavigate={handleNavigate}
-              />
-            )}
-          </Suspense>
+          <div key={activePage} className="page-transition-stage">
+            <Suspense fallback={<div className="bento-card panel-empty">Memuat halaman...</div>}>
+              {activePage === 'subdomain' && (
+                <SubdomainPage
+                  searchQuery={debouncedSearch}
+                  onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                  resetSignal={resetSignal}
+                  onRequestReset={handleReset}
+                  onNavigate={handleNavigate}
+                />
+              )}
+              {activePage === 'katalog' && (
+                <KatalogAplikasiPage
+                  searchQuery={debouncedSearch}
+                  onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                  resetSignal={resetSignal}
+                  onRequestReset={handleReset}
+                  onNavigate={handleNavigate}
+                />
+              )}
+              {activePage === 'desa' && (
+                <DesaPage
+                  searchQuery={debouncedSearch}
+                  onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                  resetSignal={resetSignal}
+                  onRequestReset={handleReset}
+                  onNavigate={handleNavigate}
+                />
+              )}
+            </Suspense>
+          </div>
         </main>
 
         {/* Footer resmi menampilkan kedua logo HD secara utuh & jelas */}

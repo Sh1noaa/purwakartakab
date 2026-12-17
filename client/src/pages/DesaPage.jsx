@@ -258,10 +258,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         headlineLine2="Kabupaten Purwakarta"
         subtitle="Cari alamat website resmi pemerintah desa (*.desa.id) di seluruh wilayah kecamatan Kabupaten Purwakarta beserta kontak pengelolanya."
         ctaLabel="Lihat Daftar Desa"
-        bubbles={{
-          left: 'Mau cek website resmi desa?',
-          right: 'Tersedia 133 desa di 17 kecamatan.',
-        }}
         onCtaClick={() => filterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
 

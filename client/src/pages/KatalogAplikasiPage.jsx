@@ -336,10 +336,6 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         headlineLine2="Kabupaten Purwakarta"
         subtitle="Jelajahi seluruh aplikasi layanan publik dan sistem administrasi pemerintahan beserta informasi instansi pengelola serta kontak PIC."
         ctaLabel="Lihat Katalog"
-        bubbles={{
-          left: 'Butuh layanan online pemerintah?',
-          right: 'Pilih sektor & lihat katalog aplikasinya.',
-        }}
         onCtaClick={() => filterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
 
