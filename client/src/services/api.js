@@ -158,31 +158,6 @@ export function getDesaList({ selectedKec, allCount, page = 1, limit = 100, sear
 }
 
 // =========================================================
-// Testimoni / Penilaian Pengunjung Publik
-// =========================================================
-export function getTestimonialSummary(signal) {
-  return fetchJson(`${API_BASE}/testimonials`, signal);
-}
-
-export async function submitTestimonial({ rating, namaPengunjung, komentar, halaman = 'subdomain' }) {
-  const res = await fetch(`${API_BASE}/testimonials`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ rating, namaPengunjung, komentar, halaman }),
-  });
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
-  }
-  if (!res.ok) {
-    throw new Error(data?.message || `HTTP ${res.status}`);
-  }
-  return data;
-}
-
-// =========================================================
 // Portal Admin Tersembunyi (/api/kelola-pwk)
 // =========================================================
 export const adminApi = {
@@ -223,8 +198,4 @@ export const adminApi = {
   createDesa: (payload) => adminFetchJson('/desa', { method: 'POST', body: payload }),
   updateDesa: (id, payload) => adminFetchJson(`/desa/${id}`, { method: 'PUT', body: payload }),
   deleteDesa: (id) => adminFetchJson(`/desa/${id}`, { method: 'DELETE' }),
-
-  listTestimonials: (search = '') =>
-    adminFetchJson(`/testimonials${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-  deleteTestimonial: (id) => adminFetchJson(`/testimonials/${id}`, { method: 'DELETE' }),
 };

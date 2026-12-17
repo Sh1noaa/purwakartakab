@@ -99,22 +99,6 @@ export async function ensureSchemaAndAdmin() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS \`public_testimonials\` (
-      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-      \`rating\` TINYINT UNSIGNED NOT NULL,
-      \`mood_label\` VARCHAR(40) NOT NULL,
-      \`nama_pengunjung\` VARCHAR(80) NOT NULL DEFAULT 'Pengunjung Publik',
-      \`komentar\` VARCHAR(400) DEFAULT NULL,
-      \`halaman\` VARCHAR(32) NOT NULL DEFAULT 'subdomain',
-      \`ip_address\` VARCHAR(64) DEFAULT NULL,
-      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (\`id\`),
-      KEY \`idx_testi_rating\` (\`rating\`),
-      KEY \`idx_testi_created\` (\`created_at\`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  `);
-
   // Bersihkan sesi kedaluwarsa
   await pool.query('DELETE FROM admin_sessions WHERE expires_at < NOW()');
 

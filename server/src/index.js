@@ -10,7 +10,6 @@ import { isOriginAllowed, publicApiRateLimiter } from './middleware/adminSecurit
 import subdomainRoutes from './routes/subdomainRoutes.js';
 import katalogRoutes from './routes/katalogRoutes.js';
 import desaRoutes from './routes/desaRoutes.js';
-import testimonialRoutes from './routes/testimonialRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 dotenv.config();
@@ -74,7 +73,6 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/subdomains', publicApiRateLimiter, subdomainRoutes);
 app.use('/api/katalog', publicApiRateLimiter, katalogRoutes);
 app.use('/api/desa', publicApiRateLimiter, desaRoutes);
-app.use('/api/testimonials', publicApiRateLimiter, testimonialRoutes);
 
 // Routes tersembunyi khusus portal kelola administrator
 app.use('/api/kelola-pwk', adminRoutes);

@@ -31,8 +31,6 @@ import {
   adminCreateDesa,
   adminUpdateDesa,
   adminDeleteDesa,
-  adminListTestimonials,
-  adminDeleteTestimonial,
 } from '../controllers/adminDataController.js';
 
 const router = Router();
@@ -72,9 +70,5 @@ router.get('/desa', requireAdminAuth, adminListDesa);
 router.post('/desa', requireAdminAuth, adminCreateDesa);
 router.put('/desa/:id', requireAdminAuth, adminUpdateDesa);
 router.delete('/desa/:id', requireAdminAuth, adminDeleteDesa);
-
-// Testimoni Pengunjung Publik
-router.get('/testimonials', requireAdminAuth, adminListTestimonials);
-router.delete('/testimonials/:id', requireAdminAuth, adminDeleteTestimonial);
 
 export default router;

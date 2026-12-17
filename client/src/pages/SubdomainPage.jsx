@@ -6,7 +6,6 @@ import CopyButton from '../components/CopyButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
 import PurwakartaHero from '../components/PurwakartaHero.jsx';
 import InfoSingkatShowcase from '../components/InfoSingkatShowcase.jsx';
-import TestimonialSliderCard from '../components/TestimonialSliderCard.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail, InlineOpdProfileCard } from '../components/InlineDetailPanel.jsx';
@@ -833,10 +832,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         </article>
       </section>
 
-      {/* Row 6: Testimoni Pengunjung Publik (Slider 5 Emoji Persis Gambar 4, Tersimpan ke DB & Admin) */}
-      <TestimonialSliderCard activePage="subdomain" />
-
-      {/* Row 7: Penutup Paling Bawah (Gaya Mobbin Gambar 3 + 3 Baris Marquee Logo Dinas) */}
+      {/* Row 6: Penutup Paling Bawah (Gaya Mobbin Gambar 3 + 3 Baris Marquee Logo Dinas) */}
       <ClosingLogoMarquee
         activePage="subdomain"
         onNavigate={onNavigate}

@@ -5,7 +5,6 @@ import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
 import PurwakartaHero from '../components/PurwakartaHero.jsx';
-import TestimonialSliderCard from '../components/TestimonialSliderCard.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
@@ -528,7 +527,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         </article>
       </section>
 
-      <TestimonialSliderCard activePage="desa" />
       <ClosingLogoMarquee activePage="desa" onNavigate={onNavigate} />
 
       <FloatingResetButton
