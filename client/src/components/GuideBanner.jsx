@@ -9,7 +9,7 @@ const GUIDE_TEXT = {
   katalog: [
     ['1. Pilih Sektor Layanan', 'Saring berdasarkan Layanan Publik atau Administrasi Pemerintahan'],
     ['2. Lihat Detail & PIC', 'Klik baris aplikasi di tabel untuk melihat deskripsi layanan & kontak PIC'],
-    ['3. Simpan Daftar', 'Klik tombol Unduh Excel untuk menyimpan daftar layanan ke perangkat Anda'],
+    ['3. Salin & Kunjungi', 'Salin alamat URL atau buka website aplikasi langsung dari panel detail'],
   ],
   desa: [
     ['1. Cek Website Desa', 'Lihat daftar website resmi desa (*.desa.id) di seluruh kecamatan Purwakarta'],

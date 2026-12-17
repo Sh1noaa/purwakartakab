@@ -10,6 +10,7 @@ import { isOriginAllowed, publicApiRateLimiter } from './middleware/adminSecurit
 import subdomainRoutes from './routes/subdomainRoutes.js';
 import katalogRoutes from './routes/katalogRoutes.js';
 import desaRoutes from './routes/desaRoutes.js';
+import testimonialRoutes from './routes/testimonialRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 dotenv.config();
@@ -73,6 +74,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/subdomains', publicApiRateLimiter, subdomainRoutes);
 app.use('/api/katalog', publicApiRateLimiter, katalogRoutes);
 app.use('/api/desa', publicApiRateLimiter, desaRoutes);
+app.use('/api/testimonials', publicApiRateLimiter, testimonialRoutes);
 
 // Routes tersembunyi khusus portal kelola administrator
 app.use('/api/kelola-pwk', adminRoutes);
@@ -82,20 +84,34 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ ok: false, message: 'Endpoint API tidak ditemukan' });
 });
 
+// Blokir probing file sensitif / dotfile (.env, .git, .sql, .bak, .log, dll.)
+const BLOCKED_PATH_RE = /(?:^|\/)\.(?!well-known(?:\/|$))|\.(?:env|sql|bak|log|zip|tar|gz|ini|pem|key|sh)$/i;
+app.use((req, res, next) => {
+  if (BLOCKED_PATH_RE.test(req.path)) {
+    return res.status(404).json({ ok: false, message: 'Tidak ditemukan' });
+  }
+  return next();
+});
+
 // Sajikan hasil build React (client/dist) saat mode produksi / single-server
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(express.static(clientDist, { dotfiles: 'deny', index: false }));
   app.get('*', (_req, res) => {
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }
 
-// Global error handler
+// Global error handler (tanpa membocorkan stack trace ke klien)
 app.use((err, _req, res, _next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ ok: false, message: 'Format JSON tidak valid' });
+  }
   const status = err.status || 500;
-  if (status >= 500) console.error('[API Error]', err);
-  res.status(status).json({
+  if (status >= 500) {
+    console.error('[API Error]', IS_PROD ? err.message : err);
+  }
+  return res.status(status).json({
     ok: false,
     message: status === 403 ? 'Akses ditolak' : 'Terjadi kesalahan pada server',
   });

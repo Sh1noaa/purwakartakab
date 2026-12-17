@@ -3,33 +3,33 @@
    ========================================================= */
 
 :root {
-  /* Surfaces (sentuhan biru es lembut khas Diskominfo) */
-  --bg-canvas: #eef3f9;
+  /* Surfaces (editorial clean light canvas selaras referensi modern) */
+  --bg-canvas: #f6f7f9;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5fa;
-  --bg-hover: #f5f9fe;
-  --bg-active-soft: #e3eefb;
+  --bg-subtle: #f1f3f6;
+  --bg-hover: #f5f7fb;
+  --bg-active-soft: #e8f0fe;
 
-  /* Ink / Text (kontras ramah baca WCAG AA/AAA) */
-  --text-primary: #122033;
-  --text-secondary: #42546a;
-  --text-muted: #64768c;
+  /* Ink / Text (kontras tajam editorial WCAG AA/AAA) */
+  --text-primary: #09090b;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
   --text-inverse: #ffffff;
 
   /* Borders & Dividers */
-  --border-subtle: rgba(14, 78, 146, 0.085);
-  --border-default: rgba(14, 78, 146, 0.15);
-  --border-strong: rgba(11, 92, 173, 0.36);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-default: rgba(15, 23, 42, 0.14);
+  --border-strong: rgba(29, 99, 237, 0.38);
 
-  /* Brand Diskominfo Purwakarta Blue */
-  --brand-blue: #0b5cad;
-  --brand-blue-mid: #0e78c9;
-  --brand-cyan: #0897db;
-  --brand-blue-dark: #084582;
-  --brand-blue-soft: #e5f1fc;
-  --brand-blue-text: #0a4c8c;
-  --brand-gradient: linear-gradient(135deg, #0b5cad 0%, #0d85d0 100%);
-  --brand-gradient-hover: linear-gradient(135deg, #094f96 0%, #0a74b8 100%);
+  /* Brand Accent Blue (selaras tombol CTA & identitas Diskominfo) */
+  --brand-blue: #1d63ed;
+  --brand-blue-mid: #2563eb;
+  --brand-cyan: #0284c7;
+  --brand-blue-dark: #103b8c;
+  --brand-blue-soft: #eaf1fe;
+  --brand-blue-text: #164ec2;
+  --brand-gradient: linear-gradient(135deg, #1d63ed 0%, #2563eb 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #1752c8 0%, #1d4ed8 100%);
 
   /* Dark Neutral Accent (untuk pill badge callout agar tetap tajam) */
   --ink-dark: #102a47;
@@ -121,13 +121,7 @@ body {
   max-width: 100%;
   overflow-x: clip;
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(
-    ellipse 85% 280px at 50% -60px,
-    rgba(12, 132, 212, 0.12) 0%,
-    rgba(12, 132, 212, 0.03) 50%,
-    transparent 75%
-  );
-  background-repeat: no-repeat;
+  background-image: none;
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;

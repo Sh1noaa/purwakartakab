@@ -150,6 +150,16 @@ export default function handler(req, res) {
     return sendJson(res, 200, { ok: true, status: 'healthy' });
   }
 
+  if (pathname === '/api/testimonials') {
+    return sendJson(res, 200, {
+      ok: true,
+      total: 0,
+      averageRating: 0,
+      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      recent: [],
+    });
+  }
+
   // 1. /api/subdomains/*
   if (pathname === '/api/subdomains/filters') {
     const items = [...DATA.opds]

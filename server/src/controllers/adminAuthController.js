@@ -244,6 +244,10 @@ export async function changeAdminPassword(req, res, next) {
       return res.status(400).json({ ok: false, message: 'Password saat ini dan password baru wajib diisi.' });
     }
 
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ ok: false, message: 'Password baru tidak boleh sama dengan password saat ini.' });
+    }
+
     const strengthError = validatePasswordStrength(newPassword);
     if (strengthError) {
       return res.status(400).json({ ok: false, message: strengthError });
@@ -265,11 +269,17 @@ export async function changeAdminPassword(req, res, next) {
     const nextHash = await hashPassword(newPassword);
     await pool.execute('UPDATE admin_users SET password_hash = ? WHERE id = ?', [nextHash, req.admin.id]);
 
-    // Cabut semua sesi lain milik admin ini demi keamanan
+    // Cabut seluruh sesi lama & rotasi token sesi saat ini demi keamanan
+    await pool.execute('DELETE FROM admin_sessions WHERE admin_id = ?', [req.admin.id]);
+    const { rawToken, tokenHash } = generateSessionToken();
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+    const ua = String(req.headers['user-agent'] || '').slice(0, 255);
     await pool.execute(
-      'DELETE FROM admin_sessions WHERE admin_id = ? AND token_hash <> ?',
-      [req.admin.id, req.admin.tokenHash]
+      `INSERT INTO admin_sessions (token_hash, admin_id, ip_address, user_agent, expires_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [tokenHash, req.admin.id, ip, ua, expiresAt]
     );
+    setSessionCookie(res, rawToken);
 
     await writeAuditLog({
       adminId: req.admin.id,
@@ -277,11 +287,11 @@ export async function changeAdminPassword(req, res, next) {
       action: 'CHANGE_PASSWORD',
       entity: 'admin_users',
       entityId: req.admin.id,
-      detail: 'Password diperbarui dan sesi lain dicabut',
+      detail: 'Password diperbarui, seluruh sesi lama dicabut & sesi dirotasi',
       ip,
     });
 
-    return res.json({ ok: true, message: 'Password berhasil diperbarui.' });
+    return res.json({ ok: true, message: 'Password berhasil diperbarui dan sesi diperbaharui.' });
   } catch (err) {
     return next(err);
   }

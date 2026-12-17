@@ -88,6 +88,8 @@ export default function AdminPortalPage() {
   const [subRows, setSubRows] = useState([]);
   const [katRows, setKatRows] = useState([]);
   const [desaRows, setDesaRows] = useState([]);
+  const [testiRows, setTestiRows] = useState([]);
+  const [testiSummary, setTestiSummary] = useState({ total: 0, averageRating: 0, distribution: {} });
   const [auditRows, setAuditRows] = useState([]);
   const [loadingTab, setLoadingTab] = useState(false);
 
@@ -165,16 +167,19 @@ export default function AdminPortalPage() {
       setLoadingTab(true);
       try {
         if (loadAllTabs) {
-          const [opdRes, subRes, katRes, desaRes] = await Promise.all([
+          const [opdRes, subRes, katRes, desaRes, testiRes] = await Promise.all([
             adminApi.listOpd(''),
             adminApi.listSubdomains('', ''),
             adminApi.listKatalog(''),
             adminApi.listDesa(''),
+            adminApi.listTestimonials(''),
           ]);
           setOpdRows(opdRes.rows || []);
           setSubRows(subRes.rows || []);
           setKatRows(katRes.rows || []);
           setDesaRows(desaRes.rows || []);
+          setTestiRows(testiRes.rows || []);
+          if (testiRes.summary) setTestiSummary(testiRes.summary);
           return;
         }
 
@@ -191,6 +196,10 @@ export default function AdminPortalPage() {
         } else if (tab === 'desa') {
           const res = await adminApi.listDesa(q);
           setDesaRows(res.rows || []);
+        } else if (tab === 'testimonials') {
+          const res = await adminApi.listTestimonials(q);
+          setTestiRows(res.rows || []);
+          if (res.summary) setTestiSummary(res.summary);
         } else if (tab === 'security') {
           const res = await adminApi.getAuditLogs(50);
           setAuditRows(res.rows || []);
@@ -379,6 +388,7 @@ export default function AdminPortalPage() {
       else if (activeTab === 'subdomains') res = await adminApi.deleteSubdomain(row.id);
       else if (activeTab === 'katalog') res = await adminApi.deleteKatalog(row.id);
       else if (activeTab === 'desa') res = await adminApi.deleteDesa(row.id);
+      else if (activeTab === 'testimonials') res = await adminApi.deleteTestimonial(row.id);
       showToast('success', res?.message || 'Data berhasil dihapus.');
       setConfirmDeleteId(null);
       await loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
@@ -389,7 +399,7 @@ export default function AdminPortalPage() {
     }
   };
 
-  const renderRowActions = (r) => (
+  const renderRowActions = (r, allowEdit = true) => (
     <div className="adm-row-actions">
       {confirmDeleteId === r.id ? (
         <>
@@ -411,9 +421,11 @@ export default function AdminPortalPage() {
         </>
       ) : (
         <>
-          <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>
-            Edit
-          </button>
+          {allowEdit && (
+            <button type="button" className="adm-btn-edit" onClick={() => openEditForm(r)}>
+              Edit
+            </button>
+          )}
           <button
             type="button"
             className="adm-btn-del"
@@ -435,6 +447,8 @@ export default function AdminPortalPage() {
       ? katRows
       : activeTab === 'desa'
       ? desaRows
+      : activeTab === 'testimonials'
+      ? testiRows
       : [];
   const totalPages = Math.max(1, Math.ceil(currentList.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -676,6 +690,14 @@ export default function AdminPortalPage() {
           </button>
           <button
             type="button"
+            className={`adm-tab-btn ${activeTab === 'testimonials' ? 'is-active' : ''}`}
+            onClick={() => switchTab('testimonials')}
+          >
+            Testimoni Publik
+            {testiRows.length > 0 && <span className="adm-tab-count">{testiRows.length}</span>}
+          </button>
+          <button
+            type="button"
             className={`adm-tab-btn ${activeTab === 'security' ? 'is-active' : ''}`}
             onClick={() => switchTab('security')}
           >
@@ -707,6 +729,8 @@ export default function AdminPortalPage() {
                       ? 'Cari domain, dinas, atau PIC...'
                       : activeTab === 'katalog'
                       ? 'Cari URL, instansi, IP server, atau PIC...'
+                      : activeTab === 'testimonials'
+                      ? 'Cari nama pengunjung, komentar, atau penilaian...'
                       : 'Cari kecamatan, desa, domain desa, atau PIC...'
                   }
                 />
@@ -734,18 +758,40 @@ export default function AdminPortalPage() {
                 >
                   {loadingTab ? 'Memuat...' : 'Muat Ulang'}
                 </button>
-                <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
-                  + Tambah{' '}
-                  {activeTab === 'opd'
-                    ? 'Dinas / OPD'
-                    : activeTab === 'subdomains'
-                    ? 'Subdomain Baru'
-                    : activeTab === 'katalog'
-                    ? 'Aplikasi Baru'
-                    : 'Domain Desa'}
-                </button>
+                {activeTab !== 'testimonials' && (
+                  <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
+                    + Tambah{' '}
+                    {activeTab === 'opd'
+                      ? 'Dinas / OPD'
+                      : activeTab === 'subdomains'
+                      ? 'Subdomain Baru'
+                      : activeTab === 'katalog'
+                      ? 'Aplikasi Baru'
+                      : 'Domain Desa'}
+                  </button>
+                )}
               </div>
             </div>
+
+            {activeTab === 'testimonials' && (
+              <div className="adm-testi-summary">
+                <div className="adm-testi-stat">
+                  <span>Total Penilaian</span>
+                  <strong>{testiSummary.total || testiRows.length}</strong>
+                </div>
+                <div className="adm-testi-stat">
+                  <span>Rata-rata Skor</span>
+                  <strong>{Number(testiSummary.averageRating || 0).toFixed(2)} / 5</strong>
+                </div>
+                <div className="adm-testi-dist">
+                  {[5, 4, 3, 2, 1].map((score) => (
+                    <span key={score} className="adm-testi-chip">
+                      Skor {score}: <strong>{testiSummary.distribution?.[score] ?? 0}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Inline Editor Form (Create / Edit) */}
             {editorMode && (
@@ -1184,6 +1230,39 @@ export default function AdminPortalPage() {
                         </td>
                         <td>{r.picNama || '-'}</td>
                         <td>{renderRowActions(r)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : activeTab === 'testimonials' ? (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Penilaian</th>
+                      <th>Nama Pengunjung</th>
+                      <th>Komentar / Masukan</th>
+                      <th>Halaman</th>
+                      <th>IP</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedRows.map((r) => (
+                      <tr key={r.id}>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {r.createdAt ? new Date(r.createdAt).toLocaleString('id-ID') : '-'}
+                        </td>
+                        <td>
+                          <span className={`badge-cat ${r.rating >= 4 ? 'is-web' : 'is-app'}`}>
+                            {r.rating}/5 · {r.moodLabel}
+                          </span>
+                        </td>
+                        <td><strong>{r.namaPengunjung}</strong></td>
+                        <td>{r.komentar || <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
+                        <td style={{ textTransform: 'capitalize' }}>{r.halaman}</td>
+                        <td className="tbl-mono">{r.ipAddress || '-'}</td>
+                        <td>{renderRowActions(r, false)}</td>
                       </tr>
                     ))}
                   </tbody>

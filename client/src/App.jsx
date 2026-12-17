@@ -96,6 +96,7 @@ export default function App() {
                 onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                 resetSignal={resetSignal}
                 onRequestReset={handleReset}
+                onNavigate={handleNavigate}
               />
             )}
             {activePage === 'katalog' && (
@@ -104,6 +105,7 @@ export default function App() {
                 onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                 resetSignal={resetSignal}
                 onRequestReset={handleReset}
+                onNavigate={handleNavigate}
               />
             )}
             {activePage === 'desa' && (
@@ -112,6 +114,7 @@ export default function App() {
                 onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                 resetSignal={resetSignal}
                 onRequestReset={handleReset}
+                onNavigate={handleNavigate}
               />
             )}
           </Suspense>

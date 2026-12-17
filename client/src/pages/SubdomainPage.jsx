@@ -3,9 +3,14 @@ import MultiFilterPopover from '../components/MultiFilterPopover.jsx';
 import CappedBarChart from '../components/CappedBarChart.jsx';
 import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
-import ExportButton from '../components/ExportButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
+import PurwakartaHero from '../components/PurwakartaHero.jsx';
+import InfoSingkatShowcase from '../components/InfoSingkatShowcase.jsx';
+import TestimonialSliderCard from '../components/TestimonialSliderCard.jsx';
+import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
+import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail, InlineOpdProfileCard } from '../components/InlineDetailPanel.jsx';
+import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import {
   getSubdomainFilters,
   getSubdomainSummary,
@@ -18,7 +23,6 @@ import {
   getInitials,
   getAvatarTone,
 } from '../utils/format.js';
-import { exportToExcel } from '../utils/excelExport.js';
 
 const TYPE_OPTIONS = [
   { id: 'all', label: 'Semua' },
@@ -26,17 +30,28 @@ const TYPE_OPTIONS = [
   { id: 'subdomain', label: 'Aplikasi' },
 ];
 
-export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal, onRequestReset }) {
+const PUBLIC_NEED_TOPICS = [
+  { id: 'pajak', label: 'Pajak & Retribusi', singkatan: 'BAPENDA' },
+  { id: 'pendidikan', label: 'Pendidikan / Sekolah', singkatan: 'DISDIK' },
+  { id: 'kependudukan', label: 'Kependudukan / KTP', singkatan: 'DISDUKCAPIL' },
+  { id: 'kesehatan', label: 'Kesehatan', singkatan: 'DINKES' },
+  { id: 'kerja', label: 'Lowongan & Tenaga Kerja', singkatan: 'DISNAKERTRANS' },
+  { id: 'sosial', label: 'Layanan Sosial', singkatan: 'DINSOS P3A' },
+  { id: 'wisata', label: 'Pariwisata & Pemuda', singkatan: 'DISPORAPARBUD' },
+];
+
+export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
+  const focusSectionRef = useRef(null);
+  const directoryRef = useRef(null);
 
   const [filterItems, setFilterItems] = useState([]);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [typeFilter, setTypeFilter] = useState('all');
-  const [chartMetric, setChartMetric] = useState('subdomain');
+  const [chartMetric, setChartMetric] = useState('all');
   const [insightDismissed, setInsightDismissed] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState(null);
   const [hideOpdDetail, setHideOpdDetail] = useState(false);
 
@@ -92,7 +107,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
     if (resetSignal === 0 || !filtersLoaded) return;
     setSelectedIds(filterItems.map((i) => i.key));
     setTypeFilter('all');
-    setChartMetric('subdomain');
+    setChartMetric('all');
     setInsightDismissed(false);
     setExpandedRowId(null);
     setHideOpdDetail(false);
@@ -160,7 +175,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
 
   const handleTypeChange = useCallback((nextType) => {
     setTypeFilter(nextType);
-    if (nextType === 'domain') setChartMetric('all');
+    if (nextType === 'domain' || nextType === 'all') setChartMetric('all');
     else if (nextType === 'subdomain') setChartMetric('subdomain');
     setExpandedRowId(null);
     setPage(1);
@@ -172,18 +187,26 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
     [singleSelectedId, filterItems]
   );
 
+  const scrollToFocusSection = useCallback(() => {
+    setTimeout(() => {
+      focusSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, []);
+
   const handleToggleSingleOpd = useCallback(
     (opdId) => {
       if (singleSelectedId === opdId) {
         setSelectedIds(filterItems.map((i) => i.key));
       } else {
         setSelectedIds([opdId]);
+        setTypeFilter('all');
         setHideOpdDetail(false);
+        scrollToFocusSection();
       }
       setExpandedRowId(null);
       setPage(1);
     },
-    [singleSelectedId, filterItems]
+    [singleSelectedId, filterItems, scrollToFocusSection]
   );
 
   const handleSelectTop3 = useCallback(() => {
@@ -193,48 +216,45 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
     setPage(1);
   }, [chartRows]);
 
+  const handleSelectSingkatan = useCallback(
+    (singkatan) => {
+      const target = filterItems.find(
+        (i) => String(i.singkatan || '').toUpperCase() === String(singkatan || '').toUpperCase()
+      );
+      if (!target) return;
+      setSelectedIds([target.key]);
+      setTypeFilter('all');
+      setHideOpdDetail(false);
+      setExpandedRowId(null);
+      setPage(1);
+      scrollToFocusSection();
+    },
+    [filterItems, scrollToFocusSection]
+  );
+
   const handleRowClick = useCallback((row) => {
     setExpandedRowId((prev) => (prev === row.id ? null : row.id));
   }, []);
 
-  const handleExport = async () => {
-    try {
-      setExporting(true);
-      const res = await getSubdomainList({
-        type: typeFilter,
-        selectedIds,
-        allCount: filterItems.length,
-        search: searchQuery,
-        page: 1,
-        limit: 1000,
-      });
-      exportToExcel({
-        filename: `data-subdomain-purwakarta-${typeFilter}.xlsx`,
-        sheetName: 'Data Subdomain',
-        title: 'DATA SUBDOMAIN PURWAKARTAKAB.GO.ID',
-        columns: [
-          { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
-          { key: 'namaOpd', label: 'Dinas / Instansi (OPD)', value: (r) => toReadableName(r.namaOpd) },
-          { key: 'namaLayanan', label: 'Nama Aplikasi / Layanan', value: (r) => r.namaLayanan || r.domainName },
-          { key: 'domainName', label: 'Alamat Website / Subdomain' },
-          {
-            key: 'keterangan',
-            label: 'Kategori',
-            align: 'center',
-            value: (r) => (r.keterangan === 'WEBSITE' ? 'Website Utama' : 'Aplikasi'),
-          },
-          { key: 'picNama', label: 'PIC (Penanggung Jawab)' },
-          { key: 'picKontak', label: 'Kontak PIC' },
-          { key: 'picEmail', label: 'Email PIC' },
-        ],
-        rows: res.rows || [],
-      });
-    } catch {
-      setError('Gagal mengunduh file Excel. Silakan coba lagi.');
-    } finally {
-      setExporting(false);
-    }
-  };
+  const handleSelectNeedTopic = useCallback(
+    (topic) => {
+      const target = filterItems.find(
+        (i) => String(i.singkatan || '').toUpperCase() === topic.singkatan.toUpperCase()
+      );
+      if (!target) return;
+      if (singleSelectedId === target.key) {
+        setSelectedIds(filterItems.map((i) => i.key));
+      } else {
+        setSelectedIds([target.key]);
+        setTypeFilter('all');
+        setHideOpdDetail(false);
+        scrollToFocusSection();
+      }
+      setExpandedRowId(null);
+      setPage(1);
+    },
+    [filterItems, singleSelectedId, scrollToFocusSection]
+  );
 
   const effectiveMetric =
     typeFilter === 'domain' ? 'domain' : typeFilter === 'subdomain' ? 'subdomain' : chartMetric;
@@ -246,31 +266,34 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
     chartRows.every((r) => Number(r.totalSubdomain || 0) === 0);
 
   const barData = useMemo(() => {
-    return chartRows.slice(0, 8).map((r) => {
-      const value =
-        effectiveMetric === 'domain'
-          ? r.totalDomain
-          : effectiveMetric === 'all' || fallbackAllForWebsiteOnly
-          ? r.totalAll
-          : r.totalSubdomain;
-      const rawShort = r.singkatan
-        ? r.singkatan.replace(/^KEC\.\s*/i, '')
-        : toReadableName(r.namaOpd).split(' ')[0];
-      const short = rawShort.length > 10 ? `${rawShort.slice(0, 8)}…` : rawShort;
-      return {
-        key: r.opdId,
-        label: short,
-        fullLabel: toReadableName(r.namaOpd),
-        value,
-        valueLabel: `${value}`,
-        subtext:
-          typeFilter === 'domain'
-            ? `${r.totalDomain} website utama`
-            : typeFilter === 'subdomain'
-            ? `${r.totalSubdomain} aplikasi`
-            : `${r.totalDomain} website utama, ${r.totalSubdomain} aplikasi`,
-      };
-    });
+    return chartRows
+      .map((r) => {
+        const value =
+          effectiveMetric === 'domain'
+            ? r.totalDomain
+            : effectiveMetric === 'all' || fallbackAllForWebsiteOnly
+            ? r.totalAll
+            : r.totalSubdomain;
+        const rawShort = r.singkatan
+          ? r.singkatan.replace(/^KEC\.\s*/i, '')
+          : toReadableName(r.namaOpd).split(' ')[0];
+        const short = rawShort.length > 13 ? `${rawShort.slice(0, 12)}…` : rawShort;
+        return {
+          key: r.opdId,
+          label: short,
+          fullLabel: toReadableName(r.namaOpd),
+          value,
+          valueLabel: `${value}`,
+          subtext:
+            typeFilter === 'domain'
+              ? `${r.totalDomain} website utama`
+              : typeFilter === 'subdomain'
+              ? `${r.totalSubdomain} aplikasi`
+              : `${r.totalDomain} website utama, ${r.totalSubdomain} aplikasi`,
+        };
+      })
+      .filter((item) => Number(item.value || 0) > 0)
+      .sort((a, b) => b.value - a.value || a.fullLabel.localeCompare(b.fullLabel));
   }, [chartRows, effectiveMetric, fallbackAllForWebsiteOnly, typeFilter]);
 
   const topOpd = chartRows[0] || null;
@@ -282,64 +305,100 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
 
   const chartHeading =
     typeFilter === 'domain'
-      ? 'Website Utama per Dinas'
+      ? 'Sebaran Website Utama per Instansi'
       : typeFilter === 'subdomain'
-      ? 'Dinas dengan Subdomain Aplikasi Terbanyak'
-      : 'Dinas dengan Subdomain Terbanyak';
+      ? 'Sebaran Subdomain Aplikasi per Instansi'
+      : 'Sebaran Alamat Web per Instansi';
 
   const columns = useMemo(
     () => [
       {
         key: 'domainName',
-        label: 'Alamat Website',
-        width: '42%',
+        label: 'Website / Layanan',
+        width: 'minmax(0, 1.45fr)',
+        render: (row) => {
+          const logoSrc = getOpdLogo(row.singkatan, row.namaOpd);
+          return (
+            <div className="flist-brand-cell">
+              <span className="flist-brand-icon" aria-hidden="true">
+                <img
+                  src={logoSrc}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('purwakarta.png')) {
+                      e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                    }
+                  }}
+                />
+              </span>
+              <div className="flist-brand-copy">
+                <button
+                  type="button"
+                  className="flist-primary-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowClick(row);
+                  }}
+                  title="Klik untuk melihat info lengkap website & PIC"
+                >
+                  {row.domainName}
+                </button>
+                {row.namaLayanan && row.namaLayanan !== row.domainName && (
+                  <span className="flist-sub-line" title={row.namaLayanan}>
+                    {row.namaLayanan}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: 'namaOpd',
+        label: 'Instansi',
+        width: 'minmax(0, 1.05fr)',
         render: (row) => (
-          <div className="tbl-host-cell">
-            <button
-              type="button"
-              className="tbl-link-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowClick(row);
-              }}
-              title="Klik untuk melihat info lengkap website & PIC"
-            >
-              <span className="tbl-link-text">{row.domainName}</span>
-            </button>
-            <CopyButton text={row.domainName} label={`Salin ${row.domainName}`} showText={true} />
+          <div className="flist-opd-cell">
+            <strong className="flist-opd-main" title={toReadableName(row.namaOpd)}>
+              {row.singkatan || toReadableName(row.namaOpd)}
+            </strong>
+            <span className="flist-sub-line" title={toReadableName(row.namaOpd)}>
+              {toReadableName(row.namaOpd)}
+            </span>
           </div>
         ),
       },
       {
-        key: 'namaOpd',
-        label: 'Dinas / Instansi (OPD)',
-        width: '32%',
-        render: (row) => (
-          <span className="tbl-opd-text" title={toReadableName(row.namaOpd)}>
-            {toReadableName(row.namaOpd)}
-          </span>
-        ),
-      },
-      {
-        key: 'picNama',
-        label: 'PIC',
-        width: '14%',
-        render: (row) => (
-          <span className="tbl-pic-mini" title={`${row.picNama} · ${row.picJabatan}`}>
-            {row.picNama}
-          </span>
-        ),
-      },
-      {
         key: 'keterangan',
-        label: 'Jenis',
-        width: '12%',
-        align: 'right',
-        render: (row) => (
-          <span className={`badge-cat ${row.keterangan === 'WEBSITE' ? 'is-web' : 'is-app'}`}>
-            {row.keterangan === 'WEBSITE' ? 'Website' : 'Aplikasi'}
-          </span>
-        ),
+        label: 'Jenis & PIC',
+        width: 'minmax(0, 0.95fr)',
+        render: (row) => {
+          const isWeb = row.keterangan === 'WEBSITE';
+          return (
+            <div className="flist-type-cell">
+              <span className={`flist-type-icon ${isWeb ? 'is-web' : 'is-app'}`} aria-hidden="true">
+                {isWeb ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M7 17 17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </span>
+              <div className="flist-type-copy">
+                <strong className="flist-type-title">{isWeb ? 'Website Utama' : 'Aplikasi'}</strong>
+                <span className="flist-sub-line" title={row.picNama}>
+                  PIC: {row.picNama || 'Belum ditetapkan'}
+                </span>
+              </div>
+            </div>
+          );
+        },
       },
     ],
     [handleRowClick]
@@ -380,15 +439,27 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   );
 
   return (
-    <div className="page-stack">
-      {/* Header Judul & Kontrol Berlabel */}
-      <div className="page-head">
-        <div className="page-head-copy">
-          <span className="page-eyebrow">Portal Informasi Publik · Website Resmi Purwakarta</span>
-          <h1 className="page-title">Data Subdomain Purwakarta</h1>
-          <p className="page-subtitle">
-            Temukan alamat website resmi dan layanan online milik dinas serta instansi di Kabupaten Purwakarta (purwakartakab.go.id)
-          </p>
+    <div className="page-stack page-theme-blue">
+      {/* HERO UTAMA (Peta Dot-Matrix Purwakarta + Foto Sri Baduga di Titik Kanan + Balon Percakapan) */}
+      <PurwakartaHero
+        themeTone="blue"
+        headlinePrefix="Portal"
+        headlineHighlight="Data Subdomain"
+        headlineLine2="Kabupaten Purwakarta"
+        subtitle="Temukan alamat website resmi, layanan online, dan kontak penanggung jawab (PIC) seluruh dinas serta instansi di purwakartakab.go.id."
+        ctaLabel="Jelajahi Direktori"
+        bubbles={{
+          left: 'Cari web resmi dinas Purwakarta?',
+          right: 'Semua resmi & ada kontak PIC.',
+        }}
+        onCtaClick={() => directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
+
+      {/* Bar Filter & Kontrol Utama (Besar & Jelas) */}
+      <div ref={directoryRef} className="filter-hub-card">
+        <div className="filter-hub-copy">
+          <h2 className="filter-hub-title">Filter Data Subdomain</h2>
+          <p className="filter-hub-sub">Pilih jenis alamat web atau saring instansi tertentu — seluruh diagram &amp; tabel otomatis menyesuaikan</p>
         </div>
 
         <div className="page-head-controls">
@@ -420,11 +491,6 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
               onChangeSelected={handleSelectedChange}
               loading={!filtersLoaded}
             />
-          </div>
-
-          <div className="ctrl-group">
-            <span className="ctrl-label">Simpan Data</span>
-            <ExportButton onClick={handleExport} exporting={exporting} />
           </div>
         </div>
       </div>
@@ -559,27 +625,31 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         </article>
       </section>
 
-      {/* Panel Profil Instansi Inline (muncul tanpa popup & tanpa redirect saat 1 OPD diklik) */}
-      {singleOpdItem && !hideOpdDetail && (
-        <InlineOpdProfileCard
-          opd={singleOpdItem}
-          onClose={() => setHideOpdDetail(true)}
-        />
-      )}
+      {/* Jangkar Scroll Smooth: Profil Instansi (Website Utama + Aplikasi) & Diagram */}
+      <div ref={focusSectionRef} className="opd-focus-anchor">
+        {singleOpdItem && !hideOpdDetail && (
+          <InlineOpdProfileCard
+            opd={singleOpdItem}
+            items={tableData.rows}
+            loadingItems={tableData.loading}
+            onClose={() => setHideOpdDetail(true)}
+          />
+        )}
+      </div>
 
-      {/* Row 2: Grafik Batang Biru Diskominfo + Kartu Ringkasan Cepat */}
-      <section className={`bento-split-wide ${insightDismissed ? 'is-solo' : ''}`}>
+      {/* Row 2: Panel Khusus Grafik Batang (Full Width, Lega) */}
+      <section aria-label="Grafik sebaran website per dinas">
         <article className="bento-card chart-card">
           <div className="card-head">
             <div>
               <div className="card-title-row">
                 <h2 className="card-title">{chartHeading}</h2>
-                <InfoTip text="Batang berwarna oranye menunjukkan jumlah tertinggi atau dinas yang sedang Anda pilih. Klik batang mana saja untuk melihat profil instansi & menyaring tabel." />
+                <InfoTip text="Menampilkan sebaran alamat web tiap instansi sebagai informasi data terbuka. Klik batang mana saja untuk melihat Website Utama, daftar aplikasi, dan kontak PIC." />
               </div>
               <p className="card-hint">
                 {singleOpdItem
                   ? `Menampilkan ${singleOpdItem.singkatan || toReadableName(singleOpdItem.label)} — klik lagi untuk melihat semua dinas`
-                  : 'Menampilkan 8 dinas dengan layanan terbanyak · Klik batang untuk melihat profil dinas & kontak PIC'}
+                  : `Menampilkan seluruh ${barData.length} dinas · Scroll di area grafik atau geser slider untuk melihat semuanya`}
               </p>
             </div>
 
@@ -587,17 +657,17 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
               <div className="mini-seg" role="group" aria-label="Pilih hitungan grafik">
                 <button
                   type="button"
-                  className={`mini-seg-btn ${chartMetric === 'subdomain' ? 'is-active' : ''}`}
-                  onClick={() => setChartMetric('subdomain')}
-                >
-                  Aplikasi Saja
-                </button>
-                <button
-                  type="button"
                   className={`mini-seg-btn ${chartMetric === 'all' ? 'is-active' : ''}`}
                   onClick={() => setChartMetric('all')}
                 >
                   Semua Web
+                </button>
+                <button
+                  type="button"
+                  className={`mini-seg-btn ${chartMetric === 'subdomain' ? 'is-active' : ''}`}
+                  onClick={() => setChartMetric('subdomain')}
+                >
+                  Aplikasi Saja
                 </button>
               </div>
             )}
@@ -606,101 +676,44 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
           <CappedBarChart
             data={barData}
             tone="blue"
+            itemLabel="dinas"
             selectedKey={singleSelectedId}
             onBarClick={(item) => handleToggleSingleOpd(item.key)}
             emptyText="Tidak ada data yang cocok dengan filter saat ini."
-            height={224}
+            height={264}
           />
         </article>
-
-        {!insightDismissed && (
-          <article className="insight-card insight-sky" aria-label="Ringkasan mudah dibaca">
-            <div className="insight-head">
-              <span className="insight-pill">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6L12 2z" />
-                </svg>
-                Info Singkat
-              </span>
-              <span className="insight-meta">
-                {typeFilter === 'domain'
-                  ? 'Website Utama'
-                  : typeFilter === 'subdomain'
-                  ? 'Layanan Aplikasi'
-                  : 'Semua Layanan'}
-              </span>
-            </div>
-
-            <p className="insight-body">
-              {topOpd ? (
-                typeFilter === 'domain' || topOpd.totalSubdomain === 0 ? (
-                  <>
-                    Tersedia <strong>{kpi.totalDomain} website utama</strong> dari{' '}
-                    <strong>{kpi.totalOpd} dinas/instansi</strong> di Purwakarta pada tampilan ini. Klik salah satu dinas atau alamat website untuk melihat informasi lengkap beserta kontak penanggung jawab (PIC).
-                  </>
-                ) : (
-                  <>
-                    Saat ini <strong>{toReadableName(topOpd.singkatan || topOpd.namaOpd)}</strong> menyediakan
-                    layanan aplikasi terbanyak, yaitu <strong>{topOpd.totalSubdomain} aplikasi</strong> (
-                    {formatPercent(topOpd.totalSubdomain, kpi.totalSubdomain)} dari total yang tampil). Klik baris di tabel untuk info lengkap & kontak PIC.
-                  </>
-                )
-              ) : (
-                'Belum ada data yang sesuai dengan pencarian Anda. Klik tombol Reset untuk menampilkan kembali seluruh layanan.'
-              )}
-            </p>
-
-            <div>
-              <span className="insight-chips-label">Pintasan Cepat:</span>
-              <div className="insight-chips">
-                <button type="button" className="insight-chip" onClick={handleSelectTop3}>
-                  Lihat 3 Dinas Teratas
-                </button>
-                <button type="button" className="insight-chip" onClick={() => handleTypeChange('domain')}>
-                  Website Utama ({tabCounts.domain})
-                </button>
-                <button type="button" className="insight-chip" onClick={() => handleTypeChange('subdomain')}>
-                  Aplikasi ({tabCounts.subdomain})
-                </button>
-              </div>
-            </div>
-
-            <div className="insight-actions">
-              <button
-                type="button"
-                className="btn-pill-dark btn-sm"
-                onClick={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                ↓ Lihat Daftar Lengkap
-              </button>
-              {isFiltered ? (
-                <button type="button" className="btn-pill-glass btn-sm" onClick={onRequestReset}>
-                  Reset Filter
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-pill-glass btn-sm"
-                  onClick={() => setInsightDismissed(true)}
-                >
-                  Tutup
-                </button>
-              )}
-            </div>
-          </article>
-        )}
       </section>
 
-      {/* Row 3: Daftar Website & Aplikasi + Urutan Jumlah per Dinas */}
-      <section className="bento-split-wide" ref={tableRef}>
+      {/* Row 3: Panel Khusus Info Singkat Showcase (Clean Light + Ticker Logo Dinas Auto-Scroll & Scrollable) */}
+      {!insightDismissed && (
+        <InfoSingkatShowcase
+          opdItems={filterItems}
+          chartRows={chartRows}
+          kpi={kpi}
+          tabCounts={tabCounts}
+          typeFilter={typeFilter}
+          singleOpdItem={singleOpdItem}
+          topOpd={topOpd}
+          isFiltered={isFiltered}
+          topics={PUBLIC_NEED_TOPICS}
+          onSelectTopic={handleSelectNeedTopic}
+          onToggleOpd={handleToggleSingleOpd}
+          onChangeType={handleTypeChange}
+          onScrollToTable={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onReset={onRequestReset}
+          onDismiss={() => setInsightDismissed(true)}
+        />
+      )}
+
+      {/* Row 4: Panel Khusus Daftar Website & Layanan Online (Full Width, Lega) */}
+      <section ref={tableRef} aria-label="Daftar lengkap website dan layanan online">
         <article className="bento-card table-card">
-          <div className="card-head card-head-wrap">
-            <div>
-              <h2 className="card-title">Daftar Website & Layanan Online</h2>
-              <p className="card-hint">
-                Klik alamat website atau baris mana saja untuk melihat <strong>informasi lengkap & kontak penanggung jawab (PIC)</strong>
-              </p>
-            </div>
+          <div className="flist-section-head">
+            <h2 className="flist-section-title">Daftar Website &amp; Layanan Online</h2>
+            <p className="flist-section-hint">
+              Klik alamat website atau baris mana saja untuk melihat <strong>informasi lengkap &amp; kontak penanggung jawab (PIC)</strong>
+            </p>
 
             <div className="inline-tabs" role="tablist" aria-label="Pilih tab kategori">
               <button
@@ -749,19 +762,21 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             expandedRowId={expandedRowId}
             onRowClick={handleRowClick}
             renderExpandedRow={renderExpandedRow}
+            getCopyText={(row) => row.domainName}
             emptyTitle="Tidak ada alamat website yang cocok"
             emptyDescription="Coba hapus kata kunci pencarian atau klik tombol di bawah untuk melihat semua data."
             onResetFilter={isFiltered ? onRequestReset : undefined}
-            minWidth="620px"
-            maxBodyHeight={480}
           />
         </article>
+      </section>
 
+      {/* Row 5: Panel Khusus Direktori Instansi dengan Logo Resmi (Netral, Non-Kompetitif) */}
+      <section aria-label="Daftar dinas dan instansi">
         <article className="bento-card rank-card">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Daftar per Dinas ({chartRows.length})</h2>
-              <p className="card-hint">Klik nama dinas untuk melihat profil, kontak PIC, & daftar websitenya</p>
+              <h2 className="card-title">Direktori Instansi Purwakarta ({chartRows.length})</h2>
+              <p className="card-hint">Klik instansi mana saja untuk langsung menuju profil, Website Utama, daftar aplikasi, &amp; kontak PIC</p>
             </div>
             {singleSelectedId && (
               <button
@@ -777,11 +792,10 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
           {chartRows.length === 0 ? (
             <div className="panel-empty">Tidak ada dinas yang sesuai filter saat ini.</div>
           ) : (
-            <ul className="owner-list owner-list-scroll" role="list">
-              {chartRows.map((item, idx) => {
-                const pct = Math.round((item.totalAll / maxRanked) * 100);
-                const tone = getAvatarTone(idx);
+            <ul className="owner-grid" role="list">
+              {chartRows.map((item) => {
                 const isActive = singleSelectedId === item.opdId;
+                const logoSrc = getOpdLogo(item.singkatan, item.namaOpd);
                 return (
                   <li key={item.opdId}>
                     <button
@@ -790,12 +804,18 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
                       onClick={() => handleToggleSingleOpd(item.opdId)}
                       title={`Klik untuk melihat profil, PIC, dan website milik ${toReadableName(item.namaOpd)}`}
                     >
-                      <span
-                        className="owner-avatar"
-                        style={{ backgroundColor: tone.bg, color: tone.fg }}
-                        aria-hidden="true"
-                      >
-                        {getInitials(item.namaOpd)}
+                      <span className="owner-logo-badge" aria-hidden="true">
+                        <img
+                          src={logoSrc}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            if (!e.currentTarget.src.endsWith('purwakarta.png')) {
+                              e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                            }
+                          }}
+                        />
                       </span>
                       <span className="owner-info">
                         <span className="owner-name">{item.singkatan || toReadableName(item.namaOpd)}</span>
@@ -803,13 +823,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
                           {item.totalDomain} website · {item.totalSubdomain} aplikasi
                         </span>
                       </span>
-                      <span className="owner-bar-wrap" aria-hidden="true">
-                        <span
-                          className={`owner-bar-fill ${idx === 0 ? 'is-blue' : item.totalSubdomain <= 5 ? 'is-coral' : 'is-green'}`}
-                          style={{ width: `${Math.max(12, pct)}%` }}
-                        />
-                      </span>
-                      <span className="owner-metric">{item.totalAll}</span>
+                      <span className="owner-pill-count">{item.totalAll}</span>
                     </button>
                   </li>
                 );
@@ -818,6 +832,27 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
           )}
         </article>
       </section>
+
+      {/* Row 6: Testimoni Pengunjung Publik (Slider 5 Emoji Persis Gambar 4, Tersimpan ke DB & Admin) */}
+      <TestimonialSliderCard activePage="subdomain" />
+
+      {/* Row 7: Penutup Paling Bawah (Gaya Mobbin Gambar 3 + 3 Baris Marquee Logo Dinas) */}
+      <ClosingLogoMarquee
+        activePage="subdomain"
+        onNavigate={onNavigate}
+        onSelectSingkatan={handleSelectSingkatan}
+      />
+
+      {/* Tombol Reset Filter Melayang di Kanan Bawah agar Pemula Langsung Notice */}
+      <FloatingResetButton
+        visible={isFiltered}
+        label={
+          singleOpdItem
+            ? singleOpdItem.singkatan || toReadableName(singleOpdItem.label)
+            : 'Tampilkan semua data'
+        }
+        onReset={onRequestReset}
+      />
     </div>
   );
 }

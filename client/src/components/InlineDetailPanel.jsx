@@ -173,26 +173,33 @@ export function InlineWebsiteDetail({
 }
 
 /**
- * Panel inline profil instansi/OPD saat user mengklik 1 OPD pada grafik atau urutan dinas.
+ * Panel inline profil instansi/OPD saat user mengklik 1 OPD pada grafik, logo dinas, atau daftar dinas.
+ * Menampilkan info instansi, PIC, Website Utama, serta daftar aplikasi-aplikasi lainnya di bawahnya.
  */
-export function InlineOpdProfileCard({ opd, onClose }) {
+export function InlineOpdProfileCard({ opd, items = [], loadingItems = false, onClose }) {
   if (!opd) return null;
   const readableName = toReadableName(opd.label || opd.namaOpd);
+
+  const mainWebsites = items.filter((r) => r.keterangan === 'WEBSITE');
+  const appServices = items.filter((r) => r.keterangan !== 'WEBSITE');
+  const mainDomain = mainWebsites[0]?.domainName || opd.mainDomain;
+  const mainHref = mainDomain ? toSafeExternalUrl(mainDomain) : null;
+
   return (
     <section className="bento-card opd-inline-card" aria-label={`Profil instansi ${readableName}`}>
       <InlineWebsiteDetail
         title={readableName}
         subtitle={`${opd.singkatan ? `${opd.singkatan} · ` : ''}Kategori ${toReadableName((opd.kategori || 'OPD').replace(/_/g, ' '))}`}
-        domain={opd.mainDomain}
+        domain={mainDomain}
         badges={[
           { label: 'Informasi Dinas / Instansi', className: 'badge-blue' },
-          { label: `${opd.totalWebsite ?? 0} Website Utama`, className: 'badge-cat is-web' },
-          { label: `${opd.totalAplikasi ?? 0} Aplikasi`, className: 'badge-cat is-app' },
+          { label: `${opd.totalWebsite ?? mainWebsites.length} Website Utama`, className: 'badge-cat is-web' },
+          { label: `${opd.totalAplikasi ?? appServices.length} Aplikasi`, className: 'badge-cat is-app' },
         ]}
         metaItems={[
-          { label: 'Website Utama', value: opd.mainDomain || 'Belum terdaftar', mono: true },
+          { label: 'Website Utama', value: mainDomain || 'Belum terdaftar', mono: true },
           { label: 'Singkatan', value: opd.singkatan || '-' },
-          { label: 'Total Alamat Web', value: `${opd.count ?? opd.totalItem ?? 0} alamat terdaftar` },
+          { label: 'Total Alamat Web', value: `${opd.count ?? opd.totalItem ?? items.length} alamat terdaftar` },
           { label: 'Alamat Kantor', value: opd.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat' },
         ]}
         pic={{
@@ -204,6 +211,89 @@ export function InlineOpdProfileCard({ opd, onClose }) {
         }}
         onClose={onClose}
       />
+
+      {/* Bagian Website Utama & Daftar Aplikasi Milik Instansi */}
+      <div className="opd-services-wrap">
+        <div className="opd-service-block">
+          <div className="opd-service-head">
+            <span className="opd-service-title">Website Utama</span>
+            <span className="badge-cat is-web">{mainDomain ? '1 Website' : 'Belum ada'}</span>
+          </div>
+          {mainDomain ? (
+            <div className="opd-main-web-row">
+              <div className="opd-main-web-info">
+                <strong className="tbl-mono opd-main-web-domain">{mainDomain}</strong>
+                <span className="opd-main-web-desc">
+                  {mainWebsites[0]?.namaLayanan || `Portal resmi ${readableName}`}
+                </span>
+              </div>
+              <div className="opd-main-web-actions">
+                {mainHref && (
+                  <a
+                    href={mainHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-pill-dark btn-sm"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    Buka Website ↗
+                  </a>
+                )}
+                <CopyButton text={mainDomain} label={`Salin ${mainDomain}`} showText={true} />
+              </div>
+            </div>
+          ) : (
+            <p className="opd-service-empty">Website utama belum terdaftar untuk instansi ini.</p>
+          )}
+        </div>
+
+        <div className="opd-service-block">
+          <div className="opd-service-head">
+            <span className="opd-service-title">Aplikasi &amp; Layanan Lainnya</span>
+            <span className="badge-cat is-app">
+              {loadingItems ? 'Memuat...' : `${appServices.length} Aplikasi`}
+            </span>
+          </div>
+
+          {loadingItems ? (
+            <p className="opd-service-empty">Memuat daftar aplikasi...</p>
+          ) : appServices.length === 0 ? (
+            <p className="opd-service-empty">Belum ada subdomain aplikasi tambahan untuk instansi ini.</p>
+          ) : (
+            <ul className="opd-apps-grid" role="list">
+              {appServices.map((app) => {
+                const appHref = toSafeExternalUrl(app.domainName);
+                return (
+                  <li key={app.id} className="opd-app-item">
+                    <div className="opd-app-meta">
+                      <strong className="opd-app-name" title={app.namaLayanan || app.domainName}>
+                        {app.namaLayanan || app.domainName}
+                      </strong>
+                      <span className="tbl-mono opd-app-domain" title={app.domainName}>
+                        {app.domainName}
+                      </span>
+                    </div>
+                    <div className="opd-app-actions">
+                      {appHref && (
+                        <a
+                          href={appHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="opd-app-open"
+                          title={`Kunjungi ${app.domainName}`}
+                        >
+                          Buka ↗
+                        </a>
+                      )}
+                      <CopyButton text={app.domainName} label={`Salin ${app.domainName}`} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

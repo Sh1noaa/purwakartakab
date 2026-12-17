@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 
-export default function CopyButton({ text, label = 'Salin alamat', showText = false }) {
+export default function CopyButton({ text, label = 'Salin alamat', showText = false, className = '' }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
 
@@ -52,7 +52,7 @@ export default function CopyButton({ text, label = 'Salin alamat', showText = fa
   return (
     <button
       type="button"
-      className={`copy-btn ${copied ? 'is-copied' : ''}`}
+      className={`copy-btn ${copied ? 'is-copied' : ''} ${className}`.trim()}
       onClick={handleCopy}
       title={copied ? 'Berhasil disalin!' : label}
       aria-label={copied ? 'Berhasil disalin' : label}

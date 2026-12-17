@@ -749,3 +749,90 @@ export async function adminDeleteDesa(req, res, next) {
     next(err);
   }
 }
+
+// =========================================================
+// 5. TESTIMONI / PENILAIAN PENGUNJUNG PUBLIK
+// =========================================================
+export async function adminListTestimonials(req, res, next) {
+  try {
+    const search = cleanStr(req.query.search, 120);
+    const params = [];
+    let whereSql = '';
+    if (search) {
+      whereSql = 'WHERE nama_pengunjung LIKE ? OR komentar LIKE ? OR mood_label LIKE ? OR halaman LIKE ?';
+      const like = `%${escapeLike(search)}%`;
+      params.push(like, like, like, like);
+    }
+
+    const [rows] = await pool.query(
+      `SELECT
+        id,
+        rating,
+        mood_label AS moodLabel,
+        nama_pengunjung AS namaPengunjung,
+        komentar,
+        halaman,
+        ip_address AS ipAddress,
+        created_at AS createdAt
+       FROM public_testimonials
+       ${whereSql}
+       ORDER BY id DESC
+       LIMIT 300`,
+      params
+    );
+
+    const [[agg]] = await pool.query(
+      `SELECT COUNT(*) AS total, ROUND(AVG(rating), 2) AS avgRating FROM public_testimonials`
+    );
+
+    const [distRows] = await pool.query(
+      `SELECT rating, COUNT(*) AS cnt FROM public_testimonials GROUP BY rating`
+    );
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const r of distRows) {
+      const k = Number(r.rating);
+      if (k >= 1 && k <= 5) distribution[k] = Number(r.cnt || 0);
+    }
+
+    res.json({
+      ok: true,
+      rows,
+      summary: {
+        total: Number(agg?.total || 0),
+        averageRating: agg?.avgRating ? Number(agg.avgRating) : 0,
+        distribution,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminDeleteTestimonial(req, res, next) {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ ok: false, message: 'ID testimoni tidak valid.' });
+
+    const [[existing]] = await pool.query(
+      'SELECT nama_pengunjung AS nama, rating FROM public_testimonials WHERE id = ?',
+      [id]
+    );
+    if (!existing) return res.status(404).json({ ok: false, message: 'Data testimoni tidak ditemukan.' });
+
+    await pool.execute('DELETE FROM public_testimonials WHERE id = ?', [id]);
+
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'DELETE_TESTIMONIAL',
+      entity: 'public_testimonials',
+      entityId: id,
+      detail: `Menghapus testimoni (${existing.rating}/5) dari ${existing.nama}`,
+      ip: getClientIp(req),
+    });
+
+    res.json({ ok: true, message: 'Data testimoni berhasil dihapus.' });
+  } catch (err) {
+    next(err);
+  }
+}

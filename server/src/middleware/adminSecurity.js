@@ -5,7 +5,7 @@ export const ADMIN_COOKIE_NAME = 'pwk_admin_sid';
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 jam
 export const MAX_SESSIONS_PER_ADMIN = 5;
 
-function createRateLimiter({ windowMs, maxAttempts, message }) {
+function createRateLimiter({ windowMs, maxAttempts, message, onLimit }) {
   const buckets = new Map();
 
   function middleware(req, res, next) {
@@ -16,6 +16,9 @@ function createRateLimiter({ windowMs, maxAttempts, message }) {
     if (prev.length >= maxAttempts) {
       const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - prev[0])) / 1000));
       res.setHeader('Retry-After', String(retryAfterSec));
+      if (typeof onLimit === 'function') {
+        onLimit(req, ip, retryAfterSec);
+      }
       return res.status(429).json({
         ok: false,
         message: typeof message === 'function' ? message(retryAfterSec) : message,
@@ -132,12 +135,21 @@ export function adminNoStoreHeaders(_req, res, next) {
 
 /**
  * Proteksi CSRF berlapis untuk request mutasi (POST/PUT/DELETE):
- * 1. Memastikan header kustom X-Requested-With: XMLHttpRequest.
- * 2. Memverifikasi Origin berasal dari daftar origin yang diizinkan.
+ * 1. Menolak request lintas-situs berdasarkan header Fetch Metadata (Sec-Fetch-Site).
+ * 2. Memastikan header kustom X-Requested-With: XMLHttpRequest.
+ * 3. Memverifikasi Origin (atau Referer jika Origin tidak ada) berasal dari daftar yang diizinkan.
  */
 export function csrfProtection(req, res, next) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next();
+  }
+
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site') {
+    return res.status(403).json({
+      ok: false,
+      message: 'Permintaan lintas situs ditolak oleh proteksi keamanan (CSRF).',
+    });
   }
 
   const xrw = String(req.headers['x-requested-with'] || '');
@@ -156,14 +168,39 @@ export function csrfProtection(req, res, next) {
     });
   }
 
+  if (!origin && req.headers.referer) {
+    try {
+      const refOrigin = new URL(req.headers.referer).origin;
+      if (!isOriginAllowed(refOrigin)) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Referer tidak diizinkan.',
+        });
+      }
+    } catch {
+      return res.status(403).json({
+        ok: false,
+        message: 'Header Referer tidak valid.',
+      });
+    }
+  }
+
   return next();
 }
 
-// Rate limiter khusus login (maks 8 percobaan / 15 menit per IP)
+// Rate limiter khusus login (maks 8 percobaan / 15 menit per IP + catat ke audit log)
 export const loginRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxAttempts: 8,
   message: (sec) => `Terlalu banyak percobaan login. Silakan coba lagi dalam ${Math.ceil(sec / 60)} menit.`,
+  onLimit: (req, ip, retryAfterSec) => {
+    writeAuditLog({
+      username: String(req.body?.username || '').trim().slice(0, 64) || null,
+      action: 'LOGIN_RATE_LIMITED',
+      detail: `IP dibatasi sementara (${Math.ceil(retryAfterSec / 60)} menit)`,
+      ip,
+    });
+  },
 });
 
 // Rate limiter umum untuk API publik (maks 180 request / menit per IP)
@@ -191,8 +228,10 @@ export function escapeLike(str) {
   return String(str || '').replace(/[\\%_]/g, '\\$&');
 }
 
+const ALLOWED_ADMIN_ROLES = new Set(['superadmin', 'admin']);
+
 /**
- * Middleware autentikasi admin berbasis HttpOnly session cookie -> SHA-256 hash di MySQL.
+ * Middleware autentikasi & otorisasi role admin berbasis HttpOnly session cookie -> SHA-256 hash di MySQL.
  */
 export async function requireAdminAuth(req, res, next) {
   try {
@@ -223,11 +262,17 @@ export async function requireAdminAuth(req, res, next) {
       return res.status(401).json({ ok: false, message: 'Sesi tidak valid atau telah berakhir.' });
     }
 
+    const role = String(rows[0].role || '').toLowerCase();
+    if (!ALLOWED_ADMIN_ROLES.has(role)) {
+      clearSessionCookie(res);
+      return res.status(403).json({ ok: false, message: 'Hak akses tidak mencukupi.' });
+    }
+
     req.admin = {
       id: rows[0].adminId,
       username: rows[0].username,
       namaLengkap: rows[0].namaLengkap,
-      role: rows[0].role,
+      role,
       sessionId: rows[0].sessionId,
       tokenHash,
     };

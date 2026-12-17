@@ -1,5 +1,13 @@
 import React from 'react';
+import CopyButton from './CopyButton.jsx';
 
+/**
+ * Daftar data bergaya kartu baris melayang (mengacu pada desain referensi Share.Fun):
+ * - Header kolom minimalis tanpa garis tabel padat
+ * - Setiap baris berupa kartu putih terpisah berjarak lega dengan sudut membulat lembut
+ * - Tombol Salin kotak + tombol Detail biru lembut di sisi kanan
+ * - Klik baris atau Detail membuka panel informasi lengkap inline di dalam kartu
+ */
 export default function DataTableCard({
   columns = [], // [{ key, label, width?, align?, render? }]
   rows = [],
@@ -13,17 +21,21 @@ export default function DataTableCard({
   emptyTitle = 'Tidak ada data',
   emptyDescription = 'Coba ubah filter atau kata kunci pencarian.',
   onResetFilter,
-  minWidth = '560px',
-  maxBodyHeight = 360,
   expandedRowId = null,
   onRowClick,
   renderExpandedRow,
+  getCopyText, // optional: (row) => string untuk tombol Salin kotak ala referensi
+  gridTemplate, // optional CSS grid-template-columns untuk desktop
 }) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const canPrev = page > 1 && !loading;
   const canNext = page < totalPages && !loading;
   const startIdx = (page - 1) * limit;
   const isExpandable = typeof onRowClick === 'function' && typeof renderExpandedRow === 'function';
+
+  const colTemplate =
+    gridTemplate ||
+    `${columns.map((c) => c.width || 'minmax(0, 1fr)').join(' ')}${isExpandable ? ' auto' : ''}`;
 
   const handleRowKeyDown = (e, row) => {
     if (!isExpandable) return;
@@ -41,110 +53,112 @@ export default function DataTableCard({
   };
 
   return (
-    <div className="tbl-root">
-      <div className="tbl-scroll" style={maxBodyHeight ? { maxHeight: maxBodyHeight } : undefined}>
-        <table className="tbl-table" style={{ minWidth }}>
-          <thead>
-            <tr>
-              <th className="tbl-th-num" scope="col">#</th>
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  scope="col"
-                  style={col.width ? { width: col.width } : undefined}
-                  className={col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''}
-                >
-                  {col.label}
-                </th>
-              ))}
-              {isExpandable && <th className="tbl-th-expand" scope="col" aria-label="Detail" />}
-            </tr>
-          </thead>
-          <tbody>
-            {loading && rows.length === 0 ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <tr key={`sk-${i}`} className="tbl-sk-row" aria-hidden="true">
-                  <td className="tbl-td-num"><span className="skeleton sk-xs" /></td>
-                  {columns.map((col) => (
-                    <td key={col.key}><span className="skeleton sk-line" /></td>
-                  ))}
-                  {isExpandable && <td className="tbl-td-expand" />}
-                </tr>
-              ))
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length + 1 + (isExpandable ? 1 : 0)} className="tbl-empty-cell">
-                  <div className="tbl-empty" role="status">
-                    <p className="tbl-empty-title">{emptyTitle}</p>
-                    <p className="tbl-empty-desc">{emptyDescription}</p>
-                    {onResetFilter && (
-                      <button type="button" className="btn-soft btn-sm" onClick={onResetFilter}>
-                        Reset Filter
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              rows.map((row, idx) => {
-                const rowKey = row.id ?? `${page}-${idx}`;
-                const isExpanded = isExpandable && expandedRowId === rowKey;
-                return (
-                  <React.Fragment key={rowKey}>
-                    <tr
-                      className={`tbl-row ${isExpandable ? 'is-clickable' : ''} ${isExpanded ? 'is-expanded' : ''}`}
-                      onClick={(e) => handleRowMouseClick(e, row)}
-                      onKeyDown={(e) => handleRowKeyDown(e, row)}
-                      tabIndex={isExpandable ? 0 : undefined}
-                      aria-expanded={isExpandable ? isExpanded : undefined}
-                    >
-                      <td className="tbl-td-num">{startIdx + idx + 1}</td>
-                      {columns.map((col) => (
-                        <td
-                          key={col.key}
-                          className={`${col.cellClass || ''} ${
-                            col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''
-                          }`}
-                        >
-                          {col.render ? col.render(row, startIdx + idx) : row[col.key]}
-                        </td>
-                      ))}
-                      {isExpandable && (
-                        <td className="tbl-td-expand">
-                          <button
-                            type="button"
-                            className={`tbl-expand-btn ${isExpanded ? 'is-open' : ''}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onRowClick(row);
-                            }}
-                            aria-label={isExpanded ? 'Tutup detail' : 'Lihat info lengkap'}
-                            title={isExpanded ? 'Tutup detail' : 'Klik untuk lihat info lengkap & PIC'}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-
-                    {isExpanded && (
-                      <tr className="tbl-detail-row">
-                        <td colSpan={columns.length + 2} className="tbl-detail-cell">
-                          {renderExpandedRow(row)}
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+    <div className="flist-root">
+      {/* Header Kolom Minimalis (Desktop) */}
+      <div
+        className="flist-head"
+        style={{ gridTemplateColumns: colTemplate }}
+        aria-hidden="true"
+      >
+        {columns.map((col) => (
+          <span
+            key={col.key}
+            className={`flist-th ${col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''}`}
+          >
+            {col.label}
+          </span>
+        ))}
+        {isExpandable && <span className="flist-th is-right">Aksi</span>}
       </div>
 
-      <div className="tbl-footer">
+      {/* Daftar Kartu Baris Melayang */}
+      <div className="flist-body" role="list">
+        {loading && rows.length === 0 ? (
+          Array.from({ length: 6 }).map((_, i) => (
+            <div key={`sk-${i}`} className="flist-card flist-sk-card" aria-hidden="true">
+              <span className="skeleton sk-line" style={{ width: '36%' }} />
+              <span className="skeleton sk-line" style={{ width: '24%' }} />
+              <span className="skeleton sk-line" style={{ width: '18%' }} />
+            </div>
+          ))
+        ) : rows.length === 0 ? (
+          <div className="flist-empty" role="status">
+            <p className="tbl-empty-title">{emptyTitle}</p>
+            <p className="tbl-empty-desc">{emptyDescription}</p>
+            {onResetFilter && (
+              <button type="button" className="btn-soft btn-sm" onClick={onResetFilter}>
+                Reset Filter
+              </button>
+            )}
+          </div>
+        ) : (
+          rows.map((row, idx) => {
+            const rowKey = row.id ?? `${page}-${idx}`;
+            const isExpanded = isExpandable && expandedRowId === rowKey;
+            const copyVal = typeof getCopyText === 'function' ? getCopyText(row) : null;
+
+            return (
+              <div
+                key={rowKey}
+                role="listitem"
+                className={`flist-card ${isExpandable ? 'is-clickable' : ''} ${isExpanded ? 'is-expanded' : ''}`}
+              >
+                <div
+                  className="flist-row"
+                  style={{ gridTemplateColumns: colTemplate }}
+                  onClick={(e) => handleRowMouseClick(e, row)}
+                  onKeyDown={(e) => handleRowKeyDown(e, row)}
+                  tabIndex={isExpandable ? 0 : undefined}
+                  aria-expanded={isExpandable ? isExpanded : undefined}
+                >
+                  {columns.map((col) => (
+                    <div
+                      key={col.key}
+                      className={`flist-cell ${col.cellClass || ''} ${
+                        col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''
+                      }`}
+                    >
+                      {col.render ? col.render(row, startIdx + idx) : row[col.key]}
+                    </div>
+                  ))}
+
+                  {isExpandable && (
+                    <div className="flist-actions">
+                      {copyVal && (
+                        <CopyButton
+                          text={copyVal}
+                          label={`Salin ${copyVal}`}
+                          className="flist-copy-square"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className={`flist-detail-btn ${isExpanded ? 'is-open' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRowClick(row);
+                        }}
+                        aria-label={isExpanded ? 'Tutup detail' : 'Lihat info lengkap'}
+                      >
+                        {isExpanded ? 'Tutup' : 'Detail'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {isExpanded && (
+                  <div className="flist-expand-body">
+                    {renderExpandedRow(row)}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Footer Paginasi Rapi */}
+      <div className="tbl-footer flist-footer">
         <span className="tbl-range">
           {total === 0 ? (
             'Menampilkan 0 data'
@@ -155,7 +169,7 @@ export default function DataTableCard({
           )}
         </span>
 
-        <div className="tbl-pager" role="navigation" aria-label="Paginasi tabel">
+        <div className="tbl-pager" role="navigation" aria-label="Paginasi daftar">
           <span className="tbl-page-info">
             Hal {total === 0 ? 0 : page} / {total === 0 ? 0 : totalPages}
           </span>

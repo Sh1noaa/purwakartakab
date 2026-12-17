@@ -153,3 +153,18 @@ CREATE TABLE IF NOT EXISTS `admin_audit_logs` (
   KEY `idx_audit_created` (`created_at`),
   KEY `idx_audit_admin` (`admin_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tabel Testimoni / Penilaian Pengunjung Publik (Emoji Slider 1-5)
+CREATE TABLE IF NOT EXISTS `public_testimonials` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `mood_label` VARCHAR(40) NOT NULL,
+  `nama_pengunjung` VARCHAR(80) NOT NULL DEFAULT 'Pengunjung Publik',
+  `komentar` VARCHAR(400) DEFAULT NULL,
+  `halaman` VARCHAR(32) NOT NULL DEFAULT 'subdomain',
+  `ip_address` VARCHAR(64) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_testi_rating` (`rating`),
+  KEY `idx_testi_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

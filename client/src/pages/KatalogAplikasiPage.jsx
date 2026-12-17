@@ -3,9 +3,13 @@ import { PieChart, Pie, Cell } from 'recharts';
 import MultiFilterPopover from '../components/MultiFilterPopover.jsx';
 import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
-import ExportButton from '../components/ExportButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
+import PurwakartaHero from '../components/PurwakartaHero.jsx';
+import TestimonialSliderCard from '../components/TestimonialSliderCard.jsx';
+import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
+import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
+import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import {
   getKatalogFilters,
   getKatalogSummary,
@@ -18,7 +22,6 @@ import {
   getInitials,
   getAvatarTone,
 } from '../utils/format.js';
-import { exportToExcel } from '../utils/excelExport.js';
 
 const LAYANAN_OPTIONS = [
   { id: 'all', label: 'Semua' },
@@ -43,15 +46,15 @@ function formatKategoriLabel(raw) {
   return KATEGORI_LABEL_MAP[key] || toReadableName(key.replace(/_/g, ' '));
 }
 
-export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetSignal, onRequestReset }) {
+export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
+  const filterRef = useRef(null);
 
   const [filterItems, setFilterItems] = useState([]);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [selectedNames, setSelectedNames] = useState([]);
 
   const [layananFilter, setLayananFilter] = useState('all');
-  const [exporting, setExporting] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState(null);
 
   const [summary, setSummary] = useState({
@@ -186,39 +189,6 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
     setExpandedRowId((prev) => (prev === row.id ? null : row.id));
   }, []);
 
-  const handleExport = async () => {
-    try {
-      setExporting(true);
-      const res = await getKatalogList({
-        layanan: layananFilter,
-        selectedNames,
-        allCount: filterItems.length,
-        search: searchQuery,
-        page: 1,
-        limit: 1000,
-      });
-      exportToExcel({
-        filename: `katalog-aplikasi-purwakarta.xlsx`,
-        sheetName: 'Katalog Aplikasi',
-        title: 'KATALOG APLIKASI KABUPATEN PURWAKARTA',
-        columns: [
-          { key: 'no', label: 'No', align: 'center', minWidth: 6, value: (_r, i) => i + 1 },
-          { key: 'namaAplikasi', label: 'Dinas / Instansi', value: (r) => toReadableName(r.namaAplikasi) },
-          { key: 'namaLayanan', label: 'Nama Aplikasi / Layanan' },
-          { key: 'url', label: 'Alamat Aplikasi (URL)' },
-          { key: 'layanan', label: 'Sektor Layanan' },
-          { key: 'picNama', label: 'PIC (Penanggung Jawab)' },
-          { key: 'picKontak', label: 'Kontak PIC' },
-        ],
-        rows: res.rows || [],
-      });
-    } catch {
-      setError('Gagal mengunduh file Excel. Silakan coba lagi.');
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const { kpi, tabCounts, byLayanan, byKategori, topInstansi } = summary;
   const publikPct = kpi.totalUrl > 0 ? Math.round((kpi.totalPublik / kpi.totalUrl) * 100) : 0;
   const maxInstansiTotal = topInstansi.reduce((m, s) => Math.max(m, s.total || 0), 1);
@@ -238,69 +208,84 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
     () => [
       {
         key: 'url',
-        label: 'Alamat Aplikasi (URL)',
-        width: '27%',
+        label: 'Aplikasi / URL',
+        width: 'minmax(0, 1.45fr)',
+        render: (row) => {
+          const logoSrc = getOpdLogo(row.singkatan, row.namaAplikasi);
+          return (
+            <div className="flist-brand-cell">
+              <span className="flist-brand-icon" aria-hidden="true">
+                <img
+                  src={logoSrc}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('purwakarta.png')) {
+                      e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                    }
+                  }}
+                />
+              </span>
+              <div className="flist-brand-copy">
+                <button
+                  type="button"
+                  className="flist-primary-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowClick(row);
+                  }}
+                  title="Klik untuk melihat detail aplikasi & kontak PIC"
+                >
+                  {row.namaLayanan || row.url}
+                </button>
+                <span className="flist-sub-line tbl-mono" title={row.url}>
+                  {row.url}
+                </span>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: 'namaAplikasi',
+        label: 'Instansi',
+        width: 'minmax(0, 1.05fr)',
         render: (row) => (
-          <div className="tbl-host-cell">
-            <button
-              type="button"
-              className="tbl-link-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowClick(row);
-              }}
-              title="Klik untuk melihat detail aplikasi & kontak PIC"
-            >
-              <span className="tbl-link-text">{row.url}</span>
-            </button>
-            <CopyButton text={row.url} label={`Salin link ${row.url}`} />
+          <div className="flist-opd-cell">
+            <strong className="flist-opd-main" title={toReadableName(row.namaAplikasi)}>
+              {row.singkatan || toReadableName(row.namaAplikasi)}
+            </strong>
+            <span className="flist-sub-line" title={toReadableName(row.namaAplikasi)}>
+              {toReadableName(row.namaAplikasi)}
+            </span>
           </div>
         ),
       },
       {
-        key: 'namaLayanan',
-        label: 'Nama Aplikasi / Layanan',
-        width: '24%',
-        render: (row) => (
-          <span
-            className="tbl-opd-text"
-            style={{ color: 'var(--text-primary)', fontWeight: 600 }}
-            title={row.namaLayanan}
-          >
-            {row.namaLayanan}
-          </span>
-        ),
-      },
-      {
-        key: 'namaAplikasi',
-        label: 'Dinas / Instansi',
-        width: '20%',
-        render: (row) => (
-          <span className="tbl-opd-text" title={toReadableName(row.namaAplikasi)}>
-            {toReadableName(row.namaAplikasi)}
-          </span>
-        ),
-      },
-      {
-        key: 'picNama',
-        label: 'PIC',
-        width: '14%',
-        render: (row) => (
-          <span className="tbl-pic-mini" title={`${row.picNama} · ${row.picKontak}`}>
-            {row.picNama}
-          </span>
-        ),
-      },
-      {
         key: 'layanan',
-        label: 'Sektor Layanan',
-        width: '15%',
-        align: 'right',
-        render: (row) => (
-          <span className={`badge-cat ${row.layanan === 'Layanan Publik' ? 'is-web' : 'is-app'}`}>
-            {row.layanan === 'Layanan Administrasi' ? 'Administrasi' : 'Layanan Publik'}
-          </span>
-        ),
+        label: 'Sektor & PIC',
+        width: 'minmax(0, 0.95fr)',
+        render: (row) => {
+          const isPublik = row.layanan === 'Layanan Publik';
+          return (
+            <div className="flist-type-cell">
+              <span className={`flist-type-icon ${isPublik ? 'is-web' : 'is-app'}`} aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M7 17 17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <div className="flist-type-copy">
+                <strong className="flist-type-title">
+                  {isPublik ? 'Layanan Publik' : 'Administrasi'}
+                </strong>
+                <span className="flist-sub-line" title={row.picNama}>
+                  PIC: {row.picNama || 'Belum ditetapkan'}
+                </span>
+              </div>
+            </div>
+          );
+        },
       },
     ],
     [handleRowClick]
@@ -343,15 +328,27 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
   );
 
   return (
-    <div className="page-stack">
-      {/* Header Judul & Kontrol Berlabel */}
-      <div className="page-head">
-        <div className="page-head-copy">
-          <span className="page-eyebrow is-cyan">Portal Informasi Publik · Katalog Layanan Digital</span>
-          <h1 className="page-title">Katalog Aplikasi Purwakarta</h1>
-          <p className="page-subtitle">
-            Jelajahi daftar aplikasi dan layanan digital Kabupaten Purwakarta berdasarkan sektor layanan, instansi pengelola, serta kontak PIC
-          </p>
+    <div className="page-stack page-theme-violet">
+      {/* HERO Katalog Aplikasi (Tema Ungu Pembeda) */}
+      <PurwakartaHero
+        themeTone="violet"
+        headlinePrefix="Direktori"
+        headlineHighlight="Katalog Aplikasi"
+        headlineLine2="Kabupaten Purwakarta"
+        subtitle="Jelajahi seluruh aplikasi layanan publik dan sistem administrasi pemerintahan beserta informasi instansi pengelola serta kontak PIC."
+        ctaLabel="Lihat Katalog"
+        bubbles={{
+          left: 'Butuh layanan online pemerintah?',
+          right: 'Pilih sektor & lihat katalog aplikasinya.',
+        }}
+        onCtaClick={() => filterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
+
+      {/* Bar Filter & Kontrol Utama */}
+      <div ref={filterRef} className="filter-hub-card">
+        <div className="filter-hub-copy">
+          <h2 className="filter-hub-title">Filter Katalog Aplikasi</h2>
+          <p className="filter-hub-sub">Saring aplikasi berdasarkan sektor layanan atau pilih instansi pengelola tertentu</p>
         </div>
 
         <div className="page-head-controls">
@@ -387,11 +384,6 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
               onChangeSelected={handleSelectedChange}
               loading={!filtersLoaded}
             />
-          </div>
-
-          <div className="ctrl-group">
-            <span className="ctrl-label">Simpan Data</span>
-            <ExportButton onClick={handleExport} exporting={exporting} />
           </div>
         </div>
       </div>
@@ -540,67 +532,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         </article>
       </section>
 
-      {/* Row 2: Grid 3 Kolom Informasi Ringkas */}
-      <section className="bento-grid-3">
-        {/* Kiri: Ringkasan Sektor & Instansi Terbanyak */}
-        <article className="insight-card insight-sky" aria-label="Ringkasan layanan digital">
-          <div className="insight-head">
-            <span className="insight-pill">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6L12 2z" />
-              </svg>
-              Ringkasan Layanan
-            </span>
-            <span className="insight-meta">{kpi.totalUrl} layanan terdaftar</span>
-          </div>
-
-          <p className="insight-body">
-            Tersedia <strong>{kpi.totalPublik} Layanan Publik</strong> dan{' '}
-            <strong>{kpi.totalAdministrasi} Layanan Administrasi</strong> di Kabupaten Purwakarta. Klik salah satu instansi di bawah untuk langsung menyaring daftarnya.
-          </p>
-
-          {topInstansi.length > 0 && (
-            <div>
-              <span className="insight-chips-label">Instansi dengan layanan terbanyak:</span>
-              <div className="insight-chips">
-                {topInstansi.slice(0, 3).map((item) => {
-                  const fullLabel = toReadableName(item.namaAplikasi);
-                  const short =
-                    item.singkatan ||
-                    (fullLabel.length > 18 ? `${fullLabel.slice(0, 17)}…` : fullLabel);
-                  return (
-                    <button
-                      key={item.namaAplikasi}
-                      type="button"
-                      className="insight-chip"
-                      onClick={() => handleFocusInstansi(item.namaAplikasi)}
-                      title={`Lihat layanan milik ${fullLabel}`}
-                    >
-                      {short} ({item.total})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="insight-actions">
-            <button
-              type="button"
-              className="btn-pill-dark btn-sm"
-              onClick={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              ↓ Lihat Katalog Lengkap
-            </button>
-            {isFiltered && (
-              <button type="button" className="btn-pill-glass btn-sm" onClick={onRequestReset}>
-                Tampilkan Semua
-              </button>
-            )}
-          </div>
-        </article>
-
-        {/* Tengah: Sektor Layanan & Kategori Instansi */}
+      {/* Row 2: Panel Khusus Sektor Layanan & Kategori Instansi (Netral, Lega) */}
+      <section aria-label="Sektor layanan dan kategori instansi">
         <article className="bento-card breakdown-card">
           <div className="card-head">
             <div>
@@ -633,152 +566,84 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
             </div>
           </div>
 
-          <div className="bk-section">
-            <span className="bk-group-label">Sektor Layanan (bisa diklik)</span>
-            {byLayanan.length === 0 ? (
-              <span className="tbl-muted-text">Tidak ada data</span>
-            ) : (
-              byLayanan.map((lay) => {
-                const pct = kpi.totalUrl > 0 ? Math.round((lay.total / kpi.totalUrl) * 100) : 0;
-                const isSelected = layananFilter === lay.layanan;
-                return (
-                  <button
-                    key={lay.layanan}
-                    type="button"
-                    className={`bk-row bk-row-btn ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setLayananFilter((prev) => (prev === lay.layanan ? 'all' : lay.layanan));
-                      setExpandedRowId(null);
-                      setPage(1);
-                    }}
-                    title={`Klik untuk menyaring ${lay.layanan}`}
-                  >
-                    <div className="bk-row-head">
-                      <span className="bk-name">{lay.layanan}</span>
-                      <span className="bk-val">
-                        <strong>{lay.total}</strong> ({pct}%)
-                      </span>
-                    </div>
-                    <div className="bk-track">
-                      <span
-                        className={`bk-fill ${lay.layanan === 'Layanan Publik' ? 'is-green' : 'is-amber'}`}
-                        style={{ width: `${Math.max(4, pct)}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          <div className="bk-section">
-            <span className="bk-group-label">Sebaran Kategori Instansi</span>
-            {byKategori.length === 0 ? (
-              <span className="tbl-muted-text">Tidak ada data</span>
-            ) : (
-              byKategori.map((kat, idx) => {
-                const pct = kpi.totalUrl > 0 ? Math.round((kat.total / kpi.totalUrl) * 100) : 0;
-                const toneClass = KATEGORI_TONES[idx % KATEGORI_TONES.length];
-                return (
-                  <div key={kat.kategori} className="bk-row">
-                    <div className="bk-row-head">
-                      <span className="bk-name">{formatKategoriLabel(kat.kategori)}</span>
-                      <span className="bk-val">
-                        <strong>{kat.total}</strong> ({pct}%)
-                      </span>
-                    </div>
-                    <div className="bk-track">
-                      <span
-                        className={`bk-fill ${toneClass}`}
-                        style={{ width: `${Math.max(4, pct)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </article>
-
-        {/* Kanan: Instansi dengan Layanan Terbanyak */}
-        <article className="bento-card server-card">
-          <div className="card-head">
-            <div>
-              <div className="card-title-row">
-                <h2 className="card-title">Layanan per Instansi</h2>
-                <InfoTip text="Menampilkan seluruh instansi sesuai filter. Klik nama instansi untuk melihat daftar aplikasinya saja." />
-              </div>
-              <p className="card-hint">
-                {topInstansi.length} instansi · Klik untuk menyaring daftar aplikasi
-              </p>
-            </div>
-            {singleSelectedName && (
-              <button
-                type="button"
-                className="link-subtle"
-                onClick={() => handleSelectedChange(filterItems.map((i) => i.key))}
-              >
-                Lihat Semua
-              </button>
-            )}
-          </div>
-
-          {topInstansi.length === 0 ? (
-            <div className="panel-empty">Tidak ada instansi pada filter ini.</div>
-          ) : (
-            <ul className="owner-list owner-list-scroll" style={{ maxHeight: 276 }} role="list">
-              {topInstansi.map((inst, idx) => {
-                const widthPct = Math.round((inst.total / maxInstansiTotal) * 100);
-                const isSelected = singleSelectedName === inst.namaAplikasi;
-                const tone = getAvatarTone(idx);
-                const fullName = toReadableName(inst.namaAplikasi);
-                return (
-                  <li key={inst.namaAplikasi}>
+          <div className="breakdown-wide-grid">
+            <div className="bk-section">
+              <span className="bk-group-label">Sektor Layanan (bisa diklik)</span>
+              {byLayanan.length === 0 ? (
+                <span className="tbl-muted-text">Tidak ada data</span>
+              ) : (
+                byLayanan.map((lay) => {
+                  const pct = kpi.totalUrl > 0 ? Math.round((lay.total / kpi.totalUrl) * 100) : 0;
+                  const isSelected = layananFilter === lay.layanan;
+                  return (
                     <button
+                      key={lay.layanan}
                       type="button"
-                      className={`owner-row ${isSelected ? 'is-active' : ''}`}
-                      onClick={() => handleToggleInstansi(inst.namaAplikasi)}
-                      title={`Klik untuk menyaring layanan milik ${fullName}`}
+                      className={`bk-row bk-row-btn ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        setLayananFilter((prev) => (prev === lay.layanan ? 'all' : lay.layanan));
+                        setExpandedRowId(null);
+                        setPage(1);
+                      }}
+                      title={`Klik untuk menyaring ${lay.layanan}`}
                     >
-                      <span
-                        className="owner-avatar"
-                        style={{ backgroundColor: tone.bg, color: tone.fg }}
-                        aria-hidden="true"
-                      >
-                        {getInitials(inst.namaAplikasi)}
-                      </span>
-                      <span className="owner-info">
-                        <span className="owner-name">{inst.singkatan || fullName}</span>
-                        <span className="owner-sub">
-                          {inst.publik} publik · {inst.administrasi} administrasi
+                      <div className="bk-row-head">
+                        <span className="bk-name">{lay.layanan}</span>
+                        <span className="bk-val">
+                          <strong>{lay.total}</strong> ({pct}%)
                         </span>
-                      </span>
-                      <span className="owner-bar-wrap" aria-hidden="true">
+                      </div>
+                      <div className="bk-track">
                         <span
-                          className={`owner-bar-fill ${idx === 0 ? 'is-blue' : 'is-green'}`}
-                          style={{ width: `${Math.max(12, widthPct)}%` }}
+                          className={`bk-fill ${lay.layanan === 'Layanan Publik' ? 'is-green' : 'is-amber'}`}
+                          style={{ width: `${Math.max(4, pct)}%` }}
                         />
-                      </span>
-                      <span className="owner-metric">{inst.total}</span>
+                      </div>
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                  );
+                })
+              )}
+            </div>
+
+            <div className="bk-section">
+              <span className="bk-group-label">Sebaran Kategori Instansi</span>
+              {byKategori.length === 0 ? (
+                <span className="tbl-muted-text">Tidak ada data</span>
+              ) : (
+                byKategori.map((kat, idx) => {
+                  const pct = kpi.totalUrl > 0 ? Math.round((kat.total / kpi.totalUrl) * 100) : 0;
+                  const toneClass = KATEGORI_TONES[idx % KATEGORI_TONES.length];
+                  return (
+                    <div key={kat.kategori} className="bk-row">
+                      <div className="bk-row-head">
+                        <span className="bk-name">{formatKategoriLabel(kat.kategori)}</span>
+                        <span className="bk-val">
+                          <strong>{kat.total}</strong> ({pct}%)
+                        </span>
+                      </div>
+                      <div className="bk-track">
+                        <span
+                          className={`bk-fill ${toneClass}`}
+                          style={{ width: `${Math.max(4, pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </article>
       </section>
 
-      {/* Row 3: Tabel Lengkap Katalog Aplikasi */}
-      <section ref={tableRef}>
+      {/* Row 4: Panel Khusus Tabel Lengkap Katalog Aplikasi (Full Width, Lega) */}
+      <section ref={tableRef} aria-label="Daftar lengkap katalog aplikasi">
         <article className="bento-card table-card">
-          <div className="card-head card-head-wrap">
-            <div>
-              <h2 className="card-title">Daftar Lengkap Katalog Aplikasi</h2>
-              <p className="card-hint">
-                Klik alamat aplikasi atau baris mana saja untuk melihat <strong>deskripsi layanan, instansi, & kontak PIC</strong>
-              </p>
-            </div>
+          <div className="flist-section-head">
+            <h2 className="flist-section-title">Daftar Lengkap Katalog Aplikasi</h2>
+            <p className="flist-section-hint">
+              Klik alamat aplikasi atau baris mana saja untuk melihat <strong>deskripsi layanan, instansi, &amp; kontak PIC</strong>
+            </p>
 
             <div className="inline-tabs" role="tablist" aria-label="Pilih tab sektor layanan">
               <button
@@ -839,14 +704,94 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
             expandedRowId={expandedRowId}
             onRowClick={handleRowClick}
             renderExpandedRow={renderExpandedRow}
+            getCopyText={(row) => row.url}
             emptyTitle="Tidak ada aplikasi ditemukan"
             emptyDescription="Coba pilih sektor 'Semua' atau klik tombol di bawah untuk mengembalikan daftar lengkap."
             onResetFilter={isFiltered ? onRequestReset : undefined}
-            minWidth="820px"
-            maxBodyHeight={480}
           />
         </article>
       </section>
+
+      {/* Row 5: Panel Khusus Layanan per Instansi (Logo Resmi, Netral) */}
+      <section aria-label="Layanan per instansi">
+        <article className="bento-card server-card">
+          <div className="card-head">
+            <div>
+              <div className="card-title-row">
+                <h2 className="card-title">Sebaran Layanan per Instansi ({topInstansi.length})</h2>
+                <InfoTip text="Menampilkan seluruh instansi sesuai filter. Klik nama instansi untuk menyaring daftar aplikasinya." />
+              </div>
+              <p className="card-hint">
+                Klik salah satu instansi di bawah untuk menyaring daftar aplikasinya di tabel
+              </p>
+            </div>
+            {singleSelectedName && (
+              <button
+                type="button"
+                className="link-subtle"
+                onClick={() => handleSelectedChange(filterItems.map((i) => i.key))}
+              >
+                Lihat Semua
+              </button>
+            )}
+          </div>
+
+          {topInstansi.length === 0 ? (
+            <div className="panel-empty">Tidak ada instansi pada filter ini.</div>
+          ) : (
+            <ul className="owner-grid" role="list">
+              {topInstansi.map((inst) => {
+                const isSelected = singleSelectedName === inst.namaAplikasi;
+                const fullName = toReadableName(inst.namaAplikasi);
+                const logoSrc = getOpdLogo(inst.singkatan, inst.namaAplikasi);
+                return (
+                  <li key={inst.namaAplikasi}>
+                    <button
+                      type="button"
+                      className={`owner-row ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => {
+                        handleToggleInstansi(inst.namaAplikasi);
+                        tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      title={`Klik untuk menyaring layanan milik ${fullName}`}
+                    >
+                      <span className="owner-logo-badge" aria-hidden="true">
+                        <img
+                          src={logoSrc}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            if (!e.currentTarget.src.endsWith('purwakarta.png')) {
+                              e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                            }
+                          }}
+                        />
+                      </span>
+                      <span className="owner-info">
+                        <span className="owner-name">{inst.singkatan || fullName}</span>
+                        <span className="owner-sub">
+                          {inst.publik} publik · {inst.administrasi} administrasi
+                        </span>
+                      </span>
+                      <span className="owner-pill-count">{inst.total}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </article>
+      </section>
+
+      <TestimonialSliderCard activePage="katalog" />
+      <ClosingLogoMarquee activePage="katalog" onNavigate={onNavigate} />
+
+      <FloatingResetButton
+        visible={isFiltered}
+        label={singleSelectedName ? toReadableName(singleSelectedName) : 'Tampilkan semua katalog'}
+        onReset={onRequestReset}
+      />
     </div>
   );
 }
