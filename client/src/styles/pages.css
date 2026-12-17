@@ -1535,12 +1535,32 @@
 }
 
 .pwk-map-svg-wrap {
+  position: relative;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: default;
+}
+
+.pwk-map-hover-orb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.22) 0%,
+    rgba(59, 130, 246, 0.08) 48%,
+    rgba(59, 130, 246, 0) 76%
+  );
+  transition: opacity 0.22s ease;
+  will-change: transform, opacity;
 }
 
 .pwk-dot-map-svg {

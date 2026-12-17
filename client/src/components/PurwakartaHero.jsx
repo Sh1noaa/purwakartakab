@@ -1,12 +1,9 @@
-import React, { useMemo, useRef, useState, useEffect, useId } from 'react';
+import React, { useMemo, useRef, useEffect, useId } from 'react';
 import { MAP_COLS, MAP_ROWS, LAND_DOTS, WATER_DOTS } from '../utils/purwakartaMapDots.js';
 
 const CELL = 7;
 const SVG_W = MAP_COLS * CELL;
 const SVG_H = MAP_ROWS * CELL;
-
-// Radius lingkaran hover kecil (~6–7 titik) agar halus dan tidak mencolok
-const HOVER_RADIUS = 46;
 
 function buildDotPath(coords) {
   let d = '';
@@ -20,11 +17,10 @@ function buildDotPath(coords) {
 
 /**
  * Hero editorial Kabupaten Purwakarta:
- * - Peta dot-matrix di belakang teks (agak ke atas), dengan foto Taman Air Mancur Sri Baduga
- *   yang di-crop bagian kirinya dan dipetakan lembut langsung ke titik-titik peta sisi kanan
- * - Efek hover bulat kecil & lembut (tidak terlalu ke-highlight, kursor normal)
+ * - Peta dot-matrix di belakang teks (tanpa arrow/pin), dengan foto Taman Air Mancur Sri Baduga
+ *   di sisi kanan yang memudar sangat halus ke kiri menyatu ke titik-titik peta
+ * - Efek hover bulat kecil super ringan (GPU transform translate3d tanpa SVG re-masking) sehingga lancar di laptop spesifikasi rendah
  * - Hiasan balon percakapan publik + grid abu-abu halus khusus di area balon dengan linear-gradient fade
- * - Teks judul berlatar warna pembeda per halaman (biru / ungu / hijau sesuai palet kartu)
  */
 export default function PurwakartaHero({
   headlinePrefix = 'Portal',
@@ -40,25 +36,20 @@ export default function PurwakartaHero({
   },
 }) {
   const uid = useId().replace(/:/g, '');
-  const hoverMaskId = `pwkHoverMask-${uid}`;
-  const hoverGradId = `pwkHoverGrad-${uid}`;
-  const auraGradId = `pwkAuraGrad-${uid}`;
   const photoSilMaskId = `pwkPhotoSil-${uid}`;
   const photoDotsMaskId = `pwkPhotoDots-${uid}`;
   const photoFadeMaskId = `pwkPhotoFade-${uid}`;
   const photoFadeGradId = `pwkPhotoFadeGrad-${uid}`;
 
-  const [isHovering, setIsHovering] = useState(false);
-
-  const svgRef = useRef(null);
-  const spotCircleRef = useRef(null);
-  const auraCircleRef = useRef(null);
-  const targetRef = useRef({ x: SVG_W * 0.5, y: SVG_H * 0.45, r: 0 });
-  const currentRef = useRef({ x: SVG_W * 0.5, y: SVG_H * 0.45, r: 0 });
+  const wrapRef = useRef(null);
+  const orbRef = useRef(null);
+  const rafPendingRef = useRef(0);
+  const latestPosRef = useRef({ x: 0, y: 0, active: false });
 
   const { landPath, waterPath, rightPhotoDotsPath } = useMemo(() => {
-    const rightLand = LAND_DOTS.filter(([col]) => col >= 44);
-    const rightWater = WATER_DOTS.filter(([col]) => col >= 44);
+    // Mulai dari kolom 28 agar masker titik tidak memotong tajam di tengah peta
+    const rightLand = LAND_DOTS.filter(([col]) => col >= 28);
+    const rightWater = WATER_DOTS.filter(([col]) => col >= 28);
     return {
       landPath: buildDotPath(LAND_DOTS),
       waterPath: buildDotPath(WATER_DOTS),
@@ -66,66 +57,46 @@ export default function PurwakartaHero({
     };
   }, []);
 
-  // Interpolasi 60fps untuk lingkaran hover lembut (tanpa React re-render per frame)
   useEffect(() => {
-    let rafId = 0;
-    const loop = () => {
-      const cur = currentRef.current;
-      const tgt = targetRef.current;
-      const dx = tgt.x - cur.x;
-      const dy = tgt.y - cur.y;
-      const dr = tgt.r - cur.r;
-
-      if (Math.abs(dx) > 0.12 || Math.abs(dy) > 0.12 || Math.abs(dr) > 0.12) {
-        cur.x += dx * 0.16;
-        cur.y += dy * 0.16;
-        cur.r += dr * 0.14;
-        const rVal = Math.max(0, cur.r);
-        if (spotCircleRef.current) {
-          spotCircleRef.current.setAttribute('cx', cur.x.toFixed(1));
-          spotCircleRef.current.setAttribute('cy', cur.y.toFixed(1));
-          spotCircleRef.current.setAttribute('r', rVal.toFixed(1));
-        }
-        if (auraCircleRef.current) {
-          auraCircleRef.current.setAttribute('cx', cur.x.toFixed(1));
-          auraCircleRef.current.setAttribute('cy', cur.y.toFixed(1));
-          auraCircleRef.current.setAttribute('r', (rVal * 1.15).toFixed(1));
-        }
-      }
-      rafId = requestAnimationFrame(loop);
+    return () => {
+      if (rafPendingRef.current) cancelAnimationFrame(rafPendingRef.current);
     };
-    rafId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId);
   }, []);
 
+  const scheduleOrbUpdate = () => {
+    if (rafPendingRef.current) return;
+    rafPendingRef.current = requestAnimationFrame(() => {
+      rafPendingRef.current = 0;
+      const orb = orbRef.current;
+      if (!orb) return;
+      const { x, y, active } = latestPosRef.current;
+      if (active) {
+        orb.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        orb.style.opacity = '1';
+      } else {
+        orb.style.opacity = '0';
+      }
+    });
+  };
+
   const handleHeroPointerMove = (e) => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    const sx = ((e.clientX - rect.left) / rect.width) * SVG_W;
-    const sy = ((e.clientY - rect.top) / rect.height) * SVG_H;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const insideMap = px >= -10 && px <= rect.width + 10 && py >= -10 && py <= rect.height + 10;
 
-    const insideMap = sx >= -12 && sx <= SVG_W + 12 && sy >= -12 && sy <= SVG_H + 12;
-    if (insideMap) {
-      targetRef.current = { x: sx, y: sy, r: HOVER_RADIUS };
-      if (!isHovering) setIsHovering(true);
-    } else if (isHovering) {
-      targetRef.current = { ...targetRef.current, r: 0 };
-      setIsHovering(false);
-    }
+    latestPosRef.current = { x: px, y: py, active: insideMap };
+    scheduleOrbUpdate();
   };
 
   const handleHeroPointerLeave = () => {
-    targetRef.current = { ...targetRef.current, r: 0 };
-    setIsHovering(false);
+    latestPosRef.current = { ...latestPosRef.current, active: false };
+    scheduleOrbUpdate();
   };
-
-  // Dua pin ikonik di peta Purwakarta (Kawasan Jatiluhur ↔ Pusat Pemerintahan Purwakarta)
-  const pinLeft = { x: 25 * CELL, y: 31 * CELL };
-  const pinRight = { x: 56 * CELL, y: 24 * CELL };
-  const arcPath = `M ${pinLeft.x} ${pinLeft.y} Q ${(pinLeft.x + pinRight.x) / 2} ${Math.min(pinLeft.y, pinRight.y) - 68} ${pinRight.x} ${pinRight.y}`;
 
   return (
     <section
@@ -193,50 +164,30 @@ export default function PurwakartaHero({
         </div>
       )}
 
-      {/* Lapisan Belakang: Peta Dot-Matrix Purwakarta (Posisi Sedikit ke Atas) */}
+      {/* Lapisan Belakang: Peta Dot-Matrix Purwakarta (Tanpa Arrow/Pin, Ringan di Semua Perangkat) */}
       <div className="pwk-hero-map-bg" aria-hidden="true">
-        <div className="pwk-map-svg-wrap">
+        <div ref={wrapRef} className="pwk-map-svg-wrap">
           <svg
-            ref={svgRef}
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
             className="pwk-dot-map-svg"
             role="img"
-            aria-label="Peta interaktif dot-matrix wilayah Kabupaten Purwakarta"
+            aria-label="Peta dot-matrix wilayah Kabupaten Purwakarta"
           >
             <defs>
-              {/* Gradasi lembut untuk hover bulat kecil */}
-              <radialGradient id={hoverGradId} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-                <stop offset="55%" stopColor="#ffffff" stopOpacity="0.48" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id={auraGradId} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.07" />
-                <stop offset="65%" stopColor="#60a5fa" stopOpacity="0.025" />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-              </radialGradient>
-              <mask id={hoverMaskId}>
-                <rect x="0" y="0" width={SVG_W} height={SVG_H} fill="#000000" />
-                <circle
-                  ref={spotCircleRef}
-                  cx={SVG_W * 0.5}
-                  cy={SVG_H * 0.45}
-                  r="0"
-                  fill={`url(#${hoverGradId})`}
-                />
-              </mask>
-
-              {/* Gradasi transisi sisi kiri foto Sri Baduga agar menyatu halus ke titik peta */}
-              <linearGradient id={photoFadeGradId} x1="48%" y1="0%" x2="64%" y2="0%">
+              {/* Gradasi panjang dan super halus dari kanan ke kiri agar transisi foto tidak tajam */}
+              <linearGradient id={photoFadeGradId} x1="32%" y1="0%" x2="84%" y2="0%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-                <stop offset="45%" stopColor="#ffffff" stopOpacity="0.65" />
+                <stop offset="22%" stopColor="#ffffff" stopOpacity="0.08" />
+                <stop offset="46%" stopColor="#ffffff" stopOpacity="0.28" />
+                <stop offset="68%" stopColor="#ffffff" stopOpacity="0.62" />
+                <stop offset="86%" stopColor="#ffffff" stopOpacity="0.9" />
                 <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
               </linearGradient>
               <mask id={photoFadeMaskId}>
                 <rect x="0" y="0" width={SVG_W} height={SVG_H} fill={`url(#${photoFadeGradId})`} />
               </mask>
 
-              {/* Masker siluet utuh sisi kanan peta (dari titik-titik peta yang saling menyatu) agar foto jelas & tidak burik */}
+              {/* Masker siluet lembut sisi kanan peta */}
               <mask id={photoSilMaskId}>
                 <rect x="0" y="0" width={SVG_W} height={SVG_H} fill="#000000" />
                 <g mask={`url(#${photoFadeMaskId})`}>
@@ -265,16 +216,6 @@ export default function PurwakartaHero({
               </mask>
             </defs>
 
-            {/* Aura bulat super tipis di bawah kursor */}
-            <circle
-              ref={auraCircleRef}
-              cx={SVG_W * 0.5}
-              cy={SVG_H * 0.45}
-              r="0"
-              fill={`url(#${auraGradId})`}
-              pointerEvents="none"
-            />
-
             {/* Layer dasar: Titik-titik daratan & Waduk Jatiluhur Purwakarta */}
             <path
               d={landPath}
@@ -291,13 +232,13 @@ export default function PurwakartaHero({
               strokeLinecap="round"
             />
 
-            {/* Foto Taman Air Mancur Sri Baduga: siluet halus + penguat titik peta sisi kanan (crop kiri, jelas & tajam) */}
+            {/* Foto Taman Air Mancur Sri Baduga dengan transisi kanan-ke-kiri yang sangat halus */}
             <g mask={`url(#${photoSilMaskId})`} pointerEvents="none" opacity="0.54">
               <image
                 href="/assets/sri-baduga.webp"
-                x="244"
+                x="230"
                 y="34"
-                width="378"
+                width="392"
                 height="346"
                 preserveAspectRatio="xMidYMid slice"
               />
@@ -305,58 +246,17 @@ export default function PurwakartaHero({
             <g mask={`url(#${photoDotsMaskId})`} pointerEvents="none" opacity="0.72">
               <image
                 href="/assets/sri-baduga.webp"
-                x="244"
+                x="230"
                 y="34"
-                width="378"
+                width="392"
                 height="346"
                 preserveAspectRatio="xMidYMid slice"
               />
             </g>
-
-            {/* Layer hover bulat lembut: tidak terlalu ke-highlight */}
-            <g mask={`url(#${hoverMaskId})`} pointerEvents="none">
-              <path
-                d={landPath}
-                fill="none"
-                stroke="#3b82f6"
-                strokeOpacity="0.62"
-                strokeWidth="4.35"
-                strokeLinecap="round"
-              />
-              <path
-                d={waterPath}
-                fill="none"
-                stroke="#0284c7"
-                strokeOpacity="0.58"
-                strokeWidth="4.15"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Garis lengkung koneksi layanan digital antar wilayah Purwakarta */}
-            <path
-              d={arcPath}
-              fill="none"
-              stroke="#1d63ed"
-              strokeWidth="2.0"
-              strokeDasharray="4 6"
-              strokeLinecap="round"
-              opacity={isHovering ? '0.82' : '0.68'}
-              style={{ transition: 'opacity 0.25s ease' }}
-            />
-
-            {/* Pin Kiri (Kawasan Jatiluhur) */}
-            <g transform={`translate(${pinLeft.x}, ${pinLeft.y})`}>
-              <circle r="11" fill="rgba(29, 99, 237, 0.13)" className="pwk-pin-pulse" />
-              <circle r="6" fill="#1d63ed" stroke="#ffffff" strokeWidth="2.2" />
-            </g>
-
-            {/* Pin Kanan (Pusat Pemerintahan Kab. Purwakarta) */}
-            <g transform={`translate(${pinRight.x}, ${pinRight.y})`}>
-              <circle r="13" fill="rgba(29, 99, 237, 0.14)" className="pwk-pin-pulse" />
-              <circle r="6.5" fill="#1d63ed" stroke="#ffffff" strokeWidth="2.2" />
-            </g>
           </svg>
+
+          {/* Orb hover bulat kecil GPU-accelerated (0 SVG re-masking, super ringan di laptop kentang) */}
+          <div ref={orbRef} className="pwk-map-hover-orb" />
         </div>
       </div>
 
