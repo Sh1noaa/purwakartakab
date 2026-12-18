@@ -329,6 +329,7 @@
 
 /* ---------- Info Singkat Clean Orbital Arc Showcase (Exact Reference Design) ---------- */
 .info-showcase-card {
+  position: relative;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   padding: 2.25rem 3.25rem;
@@ -339,6 +340,8 @@
 }
 
 .info-showcase-grid {
+  position: relative;
+  z-index: 2;
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 1.05fr);
@@ -524,9 +527,36 @@
 /* Kolom Kanan: Orbital Arc Curved Vertical Ticker (Tidak Sejajar, Melengkung Persis Referensi) */
 .info-showcase-right {
   position: relative;
+  z-index: 2;
   display: flex;
   justify-content: flex-start;
   min-width: 0;
+}
+
+/* Mekanisme Roda Gigi Saling Bertaut di Ujung Kanan (Khusus Desktop > 1024px) */
+.showcase-gears-rig {
+  position: absolute;
+  right: -28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 248px;
+  height: 410px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  opacity: 0.92;
+}
+
+.showcase-gears-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .showcase-gears-rig {
+    display: none;
+  }
 }
 
 .dinas-arc-viewport {

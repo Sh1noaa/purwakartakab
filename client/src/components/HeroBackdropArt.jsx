@@ -60,18 +60,6 @@ export default function HeroBackdropArt({ themeTone = 'blue' }) {
           <circle r="5.5" fill="#f5f3ff" stroke="#a78bfa" strokeWidth="1.3" opacity="0.85" />
           <circle r="2" fill="#7c3aed" />
         </g>
-        <text
-          x="176"
-          y="146"
-          fill="#5b21b6"
-          opacity="0.62"
-          fontSize="11"
-          fontWeight="600"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          letterSpacing="0.04em"
-        >
-          PUBLIK · ADMIN
-        </text>
 
         {/* Kanan-bawah: Tumpukan 2 wireframe jendela aplikasi tipis (miring halus, hanya garis stroke) */}
         <g transform="translate(918, 258) rotate(-5.5)">
@@ -166,37 +154,10 @@ export default function HeroBackdropArt({ themeTone = 'blue' }) {
           <path d="M 1074 -20 C 1086 10, 1110 34, 1144 52 C 1174 68, 1202 74, 1230 72" strokeWidth="1.25" />
         </g>
 
-        {/* Anotasi koordinat geografis tipis di kiri-atas */}
+        {/* Garis aksen kecil di kiri-atas tanpa teks */}
         <g transform="translate(54, 72)" opacity="0.68">
-          <line x1="0" y1="0" x2="26" y2="0" stroke="#059669" strokeWidth="1.4" />
+          <line x1="0" y1="0" x2="28" y2="0" stroke="#059669" strokeWidth="1.4" />
           <circle cx="0" cy="0" r="2.6" fill="#059669" />
-          <text
-            x="34"
-            y="4"
-            fill="#065f46"
-            fontSize="11"
-            fontWeight="600"
-            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-            letterSpacing="0.05em"
-          >
-            6°33&apos;S · 107°26&apos;E
-          </text>
-        </g>
-
-        {/* Label wilayah minimalis di kanan-bawah */}
-        <g transform="translate(972, 444)" opacity="0.66">
-          <circle cx="0" cy="-4" r="3" fill="#10b981" />
-          <text
-            x="12"
-            y="0"
-            fill="#065f46"
-            fontSize="11"
-            fontWeight="600"
-            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-            letterSpacing="0.04em"
-          >
-            17 KECAMATAN · 133 DESA
-          </text>
         </g>
       </svg>
     );
@@ -255,40 +216,16 @@ export default function HeroBackdropArt({ themeTone = 'blue' }) {
         strokeLinecap="round"
       />
 
-      {/* Simpul DNS Kiri-Atas (menempel pada jalur busur sekunder) */}
+      {/* Simpul Jaringan Kiri-Atas (tanpa teks) */}
       <g transform="translate(132, 182)">
         <circle r="8" fill="#dbeafe" stroke="#60a5fa" strokeWidth="1.35" opacity="0.9" />
         <circle r="3" fill="#0b5cad" />
-        <text
-          x="16"
-          y="4"
-          fill="#0a3d75"
-          opacity="0.68"
-          fontSize="11"
-          fontWeight="600"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          letterSpacing="0.03em"
-        >
-          *.purwakartakab.go.id
-        </text>
       </g>
 
-      {/* Simpul Jaringan Kanan-Bawah */}
+      {/* Simpul Jaringan Kanan-Bawah (tanpa teks) */}
       <g transform="translate(1018, 368)">
         <circle r="7" fill="#dbeafe" stroke="#60a5fa" strokeWidth="1.35" opacity="0.9" />
         <circle r="2.6" fill="#0b5cad" />
-        <text
-          x="14"
-          y="4"
-          fill="#0a3d75"
-          opacity="0.66"
-          fontSize="11"
-          fontWeight="600"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          letterSpacing="0.04em"
-        >
-          25 OPD · 101 WEB
-        </text>
       </g>
     </svg>
   );

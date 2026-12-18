@@ -30,6 +30,42 @@ const DISPLAY_LABEL_MAP = {
   'KEC. SUKASARI': 'Kec. Sukasari',
 };
 
+function buildGearPath(teeth, rOuter, rRoot, rHole) {
+  const step = (Math.PI * 2) / teeth;
+  let d = '';
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.16;
+    const a2 = a0 + step * 0.30;
+    const a3 = a0 + step * 0.56;
+    const a4 = a0 + step * 0.70;
+
+    const p0x = Math.cos(a0) * rRoot;
+    const p0y = Math.sin(a0) * rRoot;
+    const p1x = Math.cos(a1) * rRoot;
+    const p1y = Math.sin(a1) * rRoot;
+    const p2x = Math.cos(a2) * rOuter;
+    const p2y = Math.sin(a2) * rOuter;
+    const p3x = Math.cos(a3) * rOuter;
+    const p3y = Math.sin(a3) * rOuter;
+    const p4x = Math.cos(a4) * rRoot;
+    const p4y = Math.sin(a4) * rRoot;
+
+    d += i === 0 ? `M ${p0x.toFixed(2)} ${p0y.toFixed(2)} ` : `L ${p0x.toFixed(2)} ${p0y.toFixed(2)} `;
+    d += `L ${p1x.toFixed(2)} ${p1y.toFixed(2)} `;
+    d += `L ${p2x.toFixed(2)} ${p2y.toFixed(2)} `;
+    d += `L ${p3x.toFixed(2)} ${p3y.toFixed(2)} `;
+    d += `L ${p4x.toFixed(2)} ${p4y.toFixed(2)} `;
+  }
+  d += 'Z ';
+  // Lubang tengah (evenodd)
+  d += `M ${rHole} 0 A ${rHole} ${rHole} 0 1 0 ${-rHole} 0 A ${rHole} ${rHole} 0 1 0 ${rHole} 0 Z`;
+  return d;
+}
+
+const BIG_GEAR_PATH = buildGearPath(8, 96, 74, 34);
+const SMALL_GEAR_PATH = buildGearPath(6, 70, 52, 23);
+
 function formatDinasDisplay(singkatan, fallbackName) {
   const key = String(singkatan || '').trim().toUpperCase();
   if (DISPLAY_LABEL_MAP[key]) return DISPLAY_LABEL_MAP[key];
@@ -63,6 +99,26 @@ export default function InfoSingkatShowcase({
   const scrollerRef = useRef(null);
   const itemRefs = useRef([]);
   const resumeTimerRef = useRef(null);
+  const bigGearRef = useRef(null);
+  const smallGearRef = useRef(null);
+  const gearAngleRef = useRef(0);
+  const lastScrollTopRef = useRef(null);
+
+  const rotateGearsByDelta = useCallback((scrollDelta) => {
+    // Abaikan lompatan wrap-around infinite loop agar putaran roda gigi tetap mulus
+    if (Math.abs(scrollDelta) > 220 || scrollDelta === 0) return;
+    // Saat scrollTop turun (logo mengalir ke bawah di sisi kiri roda), roda besar berputar berlawanan jarum jam
+    gearAngleRef.current += scrollDelta * 0.24;
+    const bigDeg = gearAngleRef.current;
+    // Rasio gigi 8:6 agar gigi roda kecil bertaut tepat berlawanan arah
+    const smallDeg = -bigDeg * (8 / 6) + 22;
+    if (bigGearRef.current) {
+      bigGearRef.current.setAttribute('transform', `translate(198 188) rotate(${bigDeg.toFixed(2)})`);
+    }
+    if (smallGearRef.current) {
+      smallGearRef.current.setAttribute('transform', `translate(124 316) rotate(${smallDeg.toFixed(2)})`);
+    }
+  }, []);
 
   const tickerItems = useMemo(() => {
     const countMap = new Map(chartRows.map((r) => [r.opdId, r]));
@@ -167,6 +223,7 @@ export default function InfoSingkatShowcase({
       } else {
         el.scrollTop = 0;
       }
+      lastScrollTopRef.current = el.scrollTop;
       applyArcTransforms();
     };
 
@@ -209,6 +266,8 @@ export default function InfoSingkatShowcase({
             nextTop += singleHeight;
           }
           el.scrollTop = nextTop;
+          lastScrollTopRef.current = nextTop;
+          rotateGearsByDelta(-step);
           applyArcTransforms();
         }
       }
@@ -217,12 +276,17 @@ export default function InfoSingkatShowcase({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [shouldLoop, isPaused, applyArcTransforms]);
+  }, [shouldLoop, isPaused, applyArcTransforms, rotateGearsByDelta]);
 
-  // Saat user scroll manual, tetap bungkus infinite loop + perbarui kurva arc real-time
+  // Saat user scroll manual, tetap bungkus infinite loop + perbarui kurva arc & putaran roda gigi real-time
   const handleContainerScroll = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
+
+    const prevTop = lastScrollTopRef.current;
+    if (prevTop !== null) {
+      rotateGearsByDelta(el.scrollTop - prevTop);
+    }
 
     if (shouldLoop) {
       const singleHeight = el.scrollHeight / 3;
@@ -234,8 +298,9 @@ export default function InfoSingkatShowcase({
         }
       }
     }
+    lastScrollTopRef.current = el.scrollTop;
     applyArcTransforms();
-  }, [shouldLoop, applyArcTransforms]);
+  }, [shouldLoop, applyArcTransforms, rotateGearsByDelta]);
 
   useEffect(() => {
     return () => {
@@ -445,6 +510,47 @@ export default function InfoSingkatShowcase({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Mekanisme Roda Gigi Saling Bertaut di Sisi Kanan (Desktop saja) yang Memutar Daftar Instansi */}
+        <div className="showcase-gears-rig" aria-hidden="true">
+          <svg viewBox="0 0 280 460" className="showcase-gears-svg" fill="none">
+            {/* Busur lintasan mekanis tipis penunjuk arah putaran ke daftar instansi */}
+            <path
+              d="M 116 42 A 210 210 0 0 0 116 418"
+              stroke="#cbd5e1"
+              strokeWidth="1.5"
+              strokeDasharray="5 8"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
+            {/* Roda Gigi Besar (8 gigi) */}
+            <g ref={bigGearRef} transform="translate(198 188) rotate(0)">
+              <path
+                d={BIG_GEAR_PATH}
+                fill="#e2e8f0"
+                fillRule="evenodd"
+                stroke="#cbd5e1"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              <circle r="52" fill="none" stroke="#cbd5e1" strokeWidth="1.8" strokeDasharray="6 6" />
+              <circle r="34" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2.2" />
+            </g>
+            {/* Roda Gigi Kecil (6 gigi, bertaut presisi dengan roda besar) */}
+            <g ref={smallGearRef} transform="translate(124 316) rotate(22)">
+              <path
+                d={SMALL_GEAR_PATH}
+                fill="#edf2f7"
+                fillRule="evenodd"
+                stroke="#cbd5e1"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              <circle r="36" fill="none" stroke="#cbd5e1" strokeWidth="1.5" strokeDasharray="5 5" />
+              <circle r="23" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
+            </g>
+          </svg>
         </div>
       </article>
     </section>

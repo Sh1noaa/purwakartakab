@@ -10,11 +10,11 @@ const LAND_R = 2.05;
 const WATER_R = 1.95;
 const PHOTO_R = 2.25;
 
-// Parameter fisika repulsion titik yang halus (smooth & ringan di laptop spesifikasi rendah)
-const REPEL_RADIUS = 56; // Radius pengaruh kursor (~8 titik)
+// Parameter fisika repulsion titik yang kuat namun tetap halus & ringan di laptop kentang
+const REPEL_RADIUS = 78; // Radius pengaruh kursor (~11 titik)
 const REPEL_RADIUS_SQ = REPEL_RADIUS * REPEL_RADIUS;
-const MAX_PUSH = 15; // Jarak dorong maksimum titik menjauh dari kursor
-const LERP_SPEED = 0.16; // Kehalusan gerak menjauh & kembali ke posisi asal
+const MAX_PUSH = 30; // Jarak dorong maksimum titik menjauh dari kursor (lebih terasa kuat)
+const LERP_SPEED = 0.2; // Kehalusan gerak menjauh & kembali ke posisi asal
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
