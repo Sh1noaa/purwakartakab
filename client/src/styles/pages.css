@@ -1310,6 +1310,70 @@
     height: 370px;
   }
 
+  /* Khusus Mobile (<= 900px): Layout huruf U tersenyum (⌣) melengkung ke bawah */
+  .dinas-arc-viewport.is-smile-u {
+    height: 162px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 0 18px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000000 11%,
+      #000000 89%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000000 11%,
+      #000000 89%,
+      transparent 100%
+    );
+  }
+
+  .dinas-arc-viewport.is-smile-u.is-centered {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .dinas-arc-viewport.is-smile-u .dinas-arc-list {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.65rem;
+    width: max-content;
+    padding: 0 1rem;
+  }
+
+  .dinas-arc-viewport.is-smile-u .dinas-arc-item {
+    transform-origin: center top;
+  }
+
+  .dinas-arc-viewport.is-smile-u .dinas-arc-btn {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    gap: 0.42rem;
+    width: 88px;
+    max-width: 88px;
+    padding: 0.3rem 0.25rem;
+    border-radius: 16px;
+  }
+
+  .dinas-arc-viewport.is-smile-u .dinas-arc-logo-wrap {
+    width: 48px;
+    height: 48px;
+  }
+
+  .dinas-arc-viewport.is-smile-u .dinas-arc-name {
+    font-size: 0.76rem;
+    font-weight: 600;
+    max-width: 84px;
+    text-align: center;
+  }
+
   .insight-card.is-wide .insight-wide-grid {
     grid-template-columns: 1fr;
     gap: 1rem;

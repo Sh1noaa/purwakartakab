@@ -95,6 +95,18 @@ export default function InfoSingkatShowcase({
 }) {
   const [tickerQuery, setTickerQuery] = useState('');
   const [isPaused, setIsPaused] = useState(false);
+  const [isMobileSmile, setIsMobileSmile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 900 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 900px)');
+    const sync = () => setIsMobileSmile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const scrollerRef = useRef(null);
   const itemRefs = useRef([]);
@@ -177,19 +189,48 @@ export default function InfoSingkatShowcase({
     [tickerItems, shouldLoop]
   );
 
-  // Hitung lengkungan arc horizontal (translateX) & opacity setiap item berdasarkan jarak dari tengah viewport
+  // Hitung lengkungan arc:
+  // - Desktop (> 900px): vertikal, melengkung ke kiri di tengah (translateX)
+  // - Mobile (<= 900px): horizontal, melengkung ke bawah seperti huruf U tersenyum (translateY)
   const applyArcTransforms = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
+
+    const nodes = itemRefs.current;
+
+    if (isMobileSmile) {
+      const viewW = el.clientWidth;
+      if (viewW <= 0) return;
+      const centerX = el.scrollLeft + viewW / 2;
+      const halfW = viewW / 2;
+      const maxDipY = 44;
+
+      for (let i = 0; i < renderedItems.length; i++) {
+        const node = nodes[i];
+        if (!node) continue;
+        const itemCenterX = node.offsetLeft + node.offsetWidth / 2;
+        const dist = (itemCenterX - centerX) / halfW; // -1 (kiri) .. 0 (tengah) .. +1 (kanan)
+        const absD = Math.abs(dist);
+        const clamped = Math.min(1.12, absD);
+
+        // Bentuk huruf U tersenyum (⌣): tengah paling menonjol ke bawah (+maxDipY), ujung kiri & kanan naik ke atas (0)
+        const arcY = Math.round(Math.max(0, 1 - clamped * clamped) * maxDipY * 10) / 10;
+        const opacity = Math.max(0.18, 1 - Math.pow(Math.min(1.08, absD), 1.75) * 0.82);
+        const scale = 1.04 - Math.min(1, absD) * 0.16;
+
+        node.style.transform = `translate3d(0, ${arcY}px, 0) scale(${scale.toFixed(3)})`;
+        node.style.opacity = opacity.toFixed(3);
+      }
+      return;
+    }
+
     const viewH = el.clientHeight;
     if (viewH <= 0) return;
 
-    const isNarrow = window.innerWidth < 640;
-    const maxCurvePx = isNarrow ? 42 : 96;
+    const maxCurvePx = 96;
     const centerY = el.scrollTop + viewH / 2;
     const halfH = viewH / 2;
 
-    const nodes = itemRefs.current;
     for (let i = 0; i < renderedItems.length; i++) {
       const node = nodes[i];
       if (!node) continue;
@@ -206,7 +247,7 @@ export default function InfoSingkatShowcase({
       node.style.transform = `translate3d(${arcX}px, 0, 0) scale(${scale.toFixed(3)})`;
       node.style.opacity = opacity.toFixed(3);
     }
-  }, [renderedItems.length]);
+  }, [renderedItems.length, isMobileSmile]);
 
   // Set posisi awal di salinan tengah & hitung arc awal
   useEffect(() => {
@@ -214,16 +255,28 @@ export default function InfoSingkatShowcase({
     if (!el) return undefined;
 
     const init = () => {
-      if (shouldLoop) {
-        const singleHeight = el.scrollHeight / 3;
-        if (singleHeight > 0 && el.scrollTop < singleHeight * 0.4) {
-          // Mulai tepat di jajaran logo dinas yang beragam (Bapenda, Disdik, Bapperida, Disarpus, DPUTR, dll.)
-          el.scrollTop = singleHeight + 28;
+      if (isMobileSmile) {
+        el.scrollTop = 0;
+        if (shouldLoop) {
+          const singleW = el.scrollWidth / 3;
+          if (singleW > 0 && el.scrollLeft < singleW * 0.4) {
+            el.scrollLeft = singleW + 20;
+          }
+        } else {
+          el.scrollLeft = 0;
         }
       } else {
-        el.scrollTop = 0;
+        el.scrollLeft = 0;
+        if (shouldLoop) {
+          const singleHeight = el.scrollHeight / 3;
+          if (singleHeight > 0 && el.scrollTop < singleHeight * 0.4) {
+            el.scrollTop = singleHeight + 28;
+          }
+        } else {
+          el.scrollTop = 0;
+        }
+        lastScrollTopRef.current = el.scrollTop;
       }
-      lastScrollTopRef.current = el.scrollTop;
       applyArcTransforms();
     };
 
@@ -233,7 +286,7 @@ export default function InfoSingkatShowcase({
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', applyArcTransforms);
     };
-  }, [shouldLoop, renderedItems.length, applyArcTransforms]);
+  }, [shouldLoop, renderedItems.length, isMobileSmile, applyArcTransforms]);
 
   const pauseTemporarily = useCallback(() => {
     setIsPaused(true);
@@ -241,7 +294,7 @@ export default function InfoSingkatShowcase({
     resumeTimerRef.current = setTimeout(() => setIsPaused(false), 1800);
   }, []);
 
-  // Animasi otomatis halus dari ATAS ke BAWAH (item mengalir turun di sepanjang lengkungan arc)
+  // Animasi otomatis: Desktop (atas -> bawah + roda gigi) | Mobile (horizontal mengikuti kurva U tersenyum)
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el || !shouldLoop || isPaused) return undefined;
@@ -255,20 +308,37 @@ export default function InfoSingkatShowcase({
       const dt = Math.min(48, ts - lastTs);
       lastTs = ts;
 
-      const singleHeight = el.scrollHeight / 3;
-      if (singleHeight > 0) {
-        frac += dt * 0.045;
-        if (frac >= 1) {
-          const step = Math.floor(frac);
-          frac -= step;
-          let nextTop = el.scrollTop - step;
-          if (nextTop <= singleHeight * 0.32) {
-            nextTop += singleHeight;
+      if (isMobileSmile) {
+        const singleW = el.scrollWidth / 3;
+        if (singleW > 0) {
+          frac += dt * 0.042;
+          if (frac >= 1) {
+            const step = Math.floor(frac);
+            frac -= step;
+            let nextLeft = el.scrollLeft + step;
+            if (nextLeft >= singleW * 1.95) {
+              nextLeft -= singleW;
+            }
+            el.scrollLeft = nextLeft;
+            applyArcTransforms();
           }
-          el.scrollTop = nextTop;
-          lastScrollTopRef.current = nextTop;
-          rotateGearsByDelta(-step);
-          applyArcTransforms();
+        }
+      } else {
+        const singleHeight = el.scrollHeight / 3;
+        if (singleHeight > 0) {
+          frac += dt * 0.045;
+          if (frac >= 1) {
+            const step = Math.floor(frac);
+            frac -= step;
+            let nextTop = el.scrollTop - step;
+            if (nextTop <= singleHeight * 0.32) {
+              nextTop += singleHeight;
+            }
+            el.scrollTop = nextTop;
+            lastScrollTopRef.current = nextTop;
+            rotateGearsByDelta(-step);
+            applyArcTransforms();
+          }
         }
       }
       rafId = requestAnimationFrame(tick);
@@ -276,12 +346,27 @@ export default function InfoSingkatShowcase({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [shouldLoop, isPaused, applyArcTransforms, rotateGearsByDelta]);
+  }, [shouldLoop, isPaused, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
 
-  // Saat user scroll manual, tetap bungkus infinite loop + perbarui kurva arc & putaran roda gigi real-time
+  // Saat user scroll/geser manual, tetap bungkus infinite loop + perbarui kurva arc real-time
   const handleContainerScroll = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
+
+    if (isMobileSmile) {
+      if (shouldLoop) {
+        const singleW = el.scrollWidth / 3;
+        if (singleW > 0) {
+          if (el.scrollLeft < singleW * 0.22) {
+            el.scrollLeft += singleW;
+          } else if (el.scrollLeft > singleW * 1.98) {
+            el.scrollLeft -= singleW;
+          }
+        }
+      }
+      applyArcTransforms();
+      return;
+    }
 
     const prevTop = lastScrollTopRef.current;
     if (prevTop !== null) {
@@ -300,7 +385,7 @@ export default function InfoSingkatShowcase({
     }
     lastScrollTopRef.current = el.scrollTop;
     applyArcTransforms();
-  }, [shouldLoop, applyArcTransforms, rotateGearsByDelta]);
+  }, [shouldLoop, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
 
   useEffect(() => {
     return () => {
@@ -457,7 +542,7 @@ export default function InfoSingkatShowcase({
           >
             <div
               ref={scrollerRef}
-              className={`dinas-arc-viewport ${!shouldLoop ? 'is-centered' : ''}`}
+              className={`dinas-arc-viewport ${isMobileSmile ? 'is-smile-u' : ''} ${!shouldLoop ? 'is-centered' : ''}`}
               onScroll={handleContainerScroll}
               onWheel={pauseTemporarily}
               onTouchStart={pauseTemporarily}

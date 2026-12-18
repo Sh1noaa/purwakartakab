@@ -9,6 +9,7 @@ import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
 import { DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
+import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
 import { getDesaFilters, getDesaSummary, getDesaList } from '../services/api.js';
 import {
   formatNumber,
@@ -32,6 +33,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
   const [error, setError] = useState('');
 
   const [page, setPage] = useState(1);
+  const tableLimit = useResponsiveLimit(25, 6);
   const [tableData, setTableData] = useState({ rows: [], total: 0, from: 0, to: 0, loading: true });
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
   useEffect(() => {
     setPage(1);
     setExpandedRowId(null);
-  }, [searchQuery]);
+  }, [searchQuery, tableLimit]);
 
   // Summary selalu tersinkron penuh dengan filter kecamatan & pencarian
   useEffect(() => {
@@ -102,7 +104,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         allCount: filterItems.length,
         search: searchQuery,
         page,
-        limit: 25,
+        limit: tableLimit,
       },
       controller.signal
     )
@@ -111,7 +113,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         if (!controller.signal.aborted) setTableData((prev) => ({ ...prev, loading: false }));
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery, page]);
+  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery, page, tableLimit]);
 
   const singleKec = selectedKec.length === 1 ? selectedKec[0] : null;
 
@@ -455,7 +457,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             rows={tableData.rows}
             total={tableData.total}
             page={page}
-            limit={25}
+            limit={tableLimit}
             from={tableData.from}
             to={tableData.to}
             loading={tableData.loading}

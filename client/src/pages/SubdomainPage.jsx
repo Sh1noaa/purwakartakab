@@ -10,6 +10,7 @@ import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { InlineWebsiteDetail, InlineOpdProfileCard } from '../components/InlineDetailPanel.jsx';
 import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
+import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
 import {
   getSubdomainFilters,
   getSubdomainSummary,
@@ -66,6 +67,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   const [error, setError] = useState('');
 
   const [page, setPage] = useState(1);
+  const tableLimit = useResponsiveLimit(25, 6);
   const [tableData, setTableData] = useState({ rows: [], total: 0, from: 0, to: 0, loading: true });
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   useEffect(() => {
     setPage(1);
     setExpandedRowId(null);
-  }, [searchQuery]);
+  }, [searchQuery, tableLimit]);
 
   // Summary (KPI + Diagram + Urutan) selalu tersinkron penuh dengan SEMUA filter (type, OPD, search)
   useEffect(() => {
@@ -154,7 +156,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         allCount: filterItems.length,
         search: searchQuery,
         page,
-        limit: 25,
+        limit: tableLimit,
       },
       controller.signal
     )
@@ -163,7 +165,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         if (!controller.signal.aborted) setTableData((prev) => ({ ...prev, loading: false }));
       });
     return () => controller.abort();
-  }, [filtersLoaded, typeFilter, selectedIds, filterItems.length, searchQuery, page]);
+  }, [filtersLoaded, typeFilter, selectedIds, filterItems.length, searchQuery, page, tableLimit]);
 
   const handleSelectedChange = useCallback((nextIds) => {
     setSelectedIds(nextIds);
@@ -746,7 +748,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             rows={tableData.rows}
             total={tableData.total}
             page={page}
-            limit={25}
+            limit={tableLimit}
             from={tableData.from}
             to={tableData.to}
             loading={tableData.loading}
