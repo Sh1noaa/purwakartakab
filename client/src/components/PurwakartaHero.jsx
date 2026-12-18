@@ -8,7 +8,7 @@ const MAP_H = MAP_ROWS * CELL; // 532
 
 const LAND_R = 2.05;
 const WATER_R = 1.95;
-const PHOTO_R = 2.25;
+const PHOTO_R = 2.45;
 
 // Parameter fisika repulsion titik yang kuat namun tetap halus & ringan di laptop kentang
 const REPEL_RADIUS = 78; // Radius pengaruh kursor (~11 titik)
@@ -85,25 +85,17 @@ export default function PurwakartaHero({
     }
 
     // Bucket warna titik: awalnya semua daratan = #cbd5e1, waduk = #bfdbfe
-    // Setelah foto Sri Baduga termuat, titik sisi kanan dikelompokkan ke ~30 bucket warna foto untuk batch drawing cepat
+    // Setelah foto Sri Baduga termuat, titik sisi kanan mengambil warna asli foto sehingga foto murni terbentuk dari titik-titik saja
     let colorBuckets = [
       { color: '#cbd5e1', radius: LAND_R, indices: Array.from({ length: landCount }, (_, i) => i) },
       { color: '#bfdbfe', radius: WATER_R, indices: Array.from({ length: waterCount }, (_, i) => landCount + i) },
     ];
 
-    // Offscreen cache untuk siluet lembut foto Sri Baduga di belakang titik sisi kanan
-    let photoBgCanvas = null;
-
     const drawFrame = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, MAP_W, MAP_H);
 
-      // Siluet halus foto Sri Baduga di sisi kanan (sudah di-cache sekali, 1x drawImage super cepat)
-      if (photoBgCanvas) {
-        ctx.drawImage(photoBgCanvas, 0, 0, MAP_W, MAP_H);
-      }
-
-      // Gambar seluruh titik dalam batch warna (hanya ~25–35 kali fill, bukan ribuan!)
+      // Gambar seluruh titik dalam batch warna (tanpa gambar real di belakang titik)
       for (let b = 0; b < colorBuckets.length; b++) {
         const bucket = colorBuckets[b];
         const idxs = bucket.indices;
@@ -159,49 +151,7 @@ export default function PurwakartaHero({
 
       const pixels = sCtx.getImageData(0, 0, MAP_W, MAP_H).data;
 
-      // Buat offscreen siluet lembut foto Sri Baduga (mengikuti kontur sisi kanan peta + gradasi kanan-ke-kiri sangat halus)
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = MAP_W;
-      maskCanvas.height = MAP_H;
-      const mCtx = maskCanvas.getContext('2d');
-      if (mCtx) {
-        mCtx.fillStyle = '#ffffff';
-        mCtx.beginPath();
-        for (let i = 0; i < totalCount; i++) {
-          if (homeX[i] >= 28 * CELL) {
-            mCtx.moveTo(homeX[i] + 4.3, homeY[i]);
-            mCtx.arc(homeX[i], homeY[i], 4.3, 0, Math.PI * 2);
-          }
-        }
-        mCtx.fill();
-
-        // Gradasi transisi halus dari kanan (84%) ke kiri (32%)
-        mCtx.globalCompositeOperation = 'destination-in';
-        const grad = mCtx.createLinearGradient(MAP_W * 0.32, 0, MAP_W * 0.84, 0);
-        grad.addColorStop(0, 'rgba(255,255,255,0)');
-        grad.addColorStop(0.22, 'rgba(255,255,255,0.08)');
-        grad.addColorStop(0.46, 'rgba(255,255,255,0.28)');
-        grad.addColorStop(0.68, 'rgba(255,255,255,0.62)');
-        grad.addColorStop(0.86, 'rgba(255,255,255,0.9)');
-        grad.addColorStop(1, 'rgba(255,255,255,1)');
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(0, 0, MAP_W, MAP_H);
-
-        const bg = document.createElement('canvas');
-        bg.width = MAP_W;
-        bg.height = MAP_H;
-        const bCtx = bg.getContext('2d');
-        if (bCtx) {
-          bCtx.globalAlpha = 0.44;
-          bCtx.drawImage(sampleCanvas, 0, 0);
-          bCtx.globalAlpha = 1;
-          bCtx.globalCompositeOperation = 'destination-in';
-          bCtx.drawImage(maskCanvas, 0, 0);
-          photoBgCanvas = bg;
-        }
-      }
-
-      // Kelompokkan warna tiap titik sisi kanan sesuai foto Sri Baduga (kuantisasi 32 -> ~30 bucket cepat)
+      // Kelompokkan warna tiap titik sisi kanan sesuai foto Sri Baduga (murni titik tanpa gambar latar)
       const landPlain = [];
       const waterPlain = [];
       const photoBucketMap = new Map();
@@ -211,7 +161,7 @@ export default function PurwakartaHero({
         const hy = homeY[i];
         const fade = smoothstep(MAP_W * 0.34, MAP_W * 0.82, hx);
 
-        if (fade > 0.06 && hx >= imgBoxX && hx < imgBoxX + imgBoxW && hy >= imgBoxY && hy < imgBoxY + imgBoxH) {
+        if (fade > 0.05 && hx >= imgBoxX && hx < imgBoxX + imgBoxW && hy >= imgBoxY && hy < imgBoxY + imgBoxH) {
           const px = Math.min(MAP_W - 1, Math.max(0, Math.round(hx)));
           const py = Math.min(MAP_H - 1, Math.max(0, Math.round(hy)));
           const off = (py * MAP_W + px) * 4;
@@ -221,15 +171,15 @@ export default function PurwakartaHero({
             const baseR = isWater[i] ? 191 : 203;
             const baseG = isWater[i] ? 219 : 213;
             const baseB = isWater[i] ? 254 : 225;
-            const blend = fade * 0.78;
+            const blend = fade * 0.94;
             const r = Math.round(baseR + (pixels[off] - baseR) * blend);
             const g = Math.round(baseG + (pixels[off + 1] - baseG) * blend);
             const b = Math.round(baseB + (pixels[off + 2] - baseB) * blend);
 
-            // Kuantisasi ke kelipatan 28 agar visual tetap kaya warna namun jumlah draw call sangat sedikit
-            const qr = Math.min(255, Math.round(r / 28) * 28);
-            const qg = Math.min(255, Math.round(g / 28) * 28);
-            const qb = Math.min(255, Math.round(b / 28) * 28);
+            // Kuantisasi halus ke kelipatan 20 agar warna foto tetap jelas dari titik-titiknya sambil tetap ringan
+            const qr = Math.min(255, Math.round(r / 20) * 20);
+            const qg = Math.min(255, Math.round(g / 20) * 20);
+            const qb = Math.min(255, Math.round(b / 20) * 20);
             const key = `rgb(${qr},${qg},${qb})`;
             let list = photoBucketMap.get(key);
             if (!list) {
