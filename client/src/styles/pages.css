@@ -1655,6 +1655,8 @@
    FILTER HUB BAR & REAL-LOGO DIRECTORY CARDS
    ========================================================= */
 .filter-hub-card {
+  position: relative;
+  z-index: 30;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   border-radius: 20px;
