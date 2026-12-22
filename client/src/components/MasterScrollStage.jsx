@@ -135,6 +135,8 @@ export default function MasterScrollStage({
   activeJenis = 'all',
   loading = false,
   searchQuery = '',
+  searchResultCount = null,
+  searchLoading = false,
   onSearchChange,
   onSearchSubmit,
   onSelectJenis,
@@ -154,6 +156,11 @@ export default function MasterScrollStage({
 
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 960 : true
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      : false
   );
   const [entered, setEntered] = useState(false);
   const [typedPlaceholder, setTypedPlaceholder] = useState('');
@@ -201,13 +208,20 @@ export default function MasterScrollStage({
     return () => window.clearTimeout(timerId);
   }, [searchQuery, searchFocused]);
 
-  // Deteksi desktop vs mobile agar animasi sticky scroll khusus desktop
+  // Deteksi desktop vs mobile & prefers-reduced-motion agar folder selalu terlihat dan dapat diklik
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 960px)');
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = () => setIsDesktop(mq.matches);
+    const onReduceChange = () => setPrefersReducedMotion(mqReduce.matches);
     onChange();
+    onReduceChange();
     mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    mqReduce.addEventListener('change', onReduceChange);
+    return () => {
+      mq.removeEventListener('change', onChange);
+      mqReduce.removeEventListener('change', onReduceChange);
+    };
   }, []);
 
   // Trigger animasi masuk (00:00 -> 00:02.0) segera setelah mount
@@ -429,8 +443,8 @@ export default function MasterScrollStage({
     window.scrollTo({ top: endY, behavior: 'smooth' });
   };
 
-  // MODE MOBILE / TABLET (< 960px): Bersih, menyatu latar putih, tanpa scroll-hijack
-  if (!isDesktop) {
+  // MODE MOBILE / TABLET (< 960px) ATAU REDUCED MOTION: Bersih, semua folder langsung tampil & bisa diklik
+  if (!isDesktop || prefersReducedMotion) {
     return (
       <div className="mstage-mobile-stack">
         <section className={`mstage-mobile-hero ${entered ? 'is-entered' : ''}`} aria-label="Pengantar Data Master Purwakarta">
@@ -676,9 +690,23 @@ export default function MasterScrollStage({
               </button>
             </div>
           </form>
-          <p className="mstage-search-hint">
-            Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
-          </p>
+          {searchQuery.trim() ? (
+            <button
+              type="button"
+              className="mstage-search-preview-btn"
+              onClick={() => onSearchSubmit?.()}
+            >
+              {searchLoading
+                ? 'Mencari data yang cocok...'
+                : searchResultCount === 0
+                ? `Tidak ada data cocok untuk "${searchQuery.trim()}"`
+                : `Ditemukan ${searchResultCount ?? 0} data cocok — Lihat daftar ↓`}
+            </button>
+          ) : (
+            <p className="mstage-search-hint">
+              Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
+            </p>
+          )}
         </div>
 
         <button

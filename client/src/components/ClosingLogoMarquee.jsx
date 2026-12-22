@@ -109,20 +109,32 @@ export default function ClosingLogoMarquee({
             className={`closing-marquee-track ${rowIdx % 2 === 1 ? 'is-reverse' : ''}`}
           >
             <div className="closing-marquee-inner">
-              {[...rowItems, ...rowItems].map((item, idx) => (
-                <button
-                  key={`${item.singkatan}-${idx}`}
-                  type="button"
-                  className="closing-brand-chip"
-                  onClick={() => onSelectSingkatan?.(item.singkatan)}
-                  title={`Lihat layanan ${item.label}`}
-                >
-                  <span className="closing-brand-icon" aria-hidden="true">
-                    <img src={item.logo} alt="" loading="lazy" decoding="async" />
-                  </span>
-                  <span className="closing-brand-name">{item.label}</span>
-                </button>
-              ))}
+              {[...rowItems, ...rowItems].map((item, idx) => {
+                const isDuplicate = idx >= rowItems.length;
+                const handleChipClick = () => {
+                  if (typeof onSelectSingkatan === 'function') {
+                    onSelectSingkatan(item.singkatan);
+                  } else if (typeof onNavigate === 'function') {
+                    onNavigate('subdomain', { search: item.singkatan });
+                  }
+                };
+                return (
+                  <button
+                    key={`${item.singkatan}-${idx}`}
+                    type="button"
+                    className="closing-brand-chip"
+                    onClick={handleChipClick}
+                    title={`Lihat layanan ${item.label}`}
+                    aria-hidden={isDuplicate ? 'true' : undefined}
+                    tabIndex={isDuplicate ? -1 : undefined}
+                  >
+                    <span className="closing-brand-icon" aria-hidden="true">
+                      <img src={item.logo} alt="" loading="lazy" decoding="async" />
+                    </span>
+                    <span className="closing-brand-name">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}

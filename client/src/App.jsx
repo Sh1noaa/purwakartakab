@@ -20,10 +20,19 @@ function resolvePageFromPath(pathname) {
   return 'master';
 }
 
+function readInitialQuery() {
+  if (typeof window === 'undefined') return '';
+  try {
+    return new URLSearchParams(window.location.search).get('q') || '';
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
   const [activePage, setActivePage] = useState(() => resolvePageFromPath(window.location.pathname));
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => readInitialQuery());
+  const [debouncedSearch, setDebouncedSearch] = useState(() => readInitialQuery().trim());
   const [resetSignal, setResetSignal] = useState(0);
   const [showGuide, setShowGuide] = useState(false);
 
@@ -31,6 +40,25 @@ export default function App() {
     const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 220);
     return () => clearTimeout(t);
   }, [searchQuery]);
+
+  // Sinkronkan kata kunci pencarian (?q=) ke URL agar bisa di-refresh & dibagikan
+  useEffect(() => {
+    if (activePage === 'admin') return;
+    try {
+      const url = new URL(window.location.href);
+      if (debouncedSearch) {
+        url.searchParams.set('q', debouncedSearch);
+      } else {
+        url.searchParams.delete('q');
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // Abaikan jika URL API tidak tersedia
+    }
+  }, [debouncedSearch, activePage]);
 
   useEffect(() => {
     if (activePage === 'admin') return;
@@ -111,8 +139,9 @@ export default function App() {
     setActivePage(target.id);
     setSearchQuery(nextSearch);
     setDebouncedSearch(nextSearch.trim());
-    if (window.location.pathname !== target.path) {
-      window.history.pushState({}, '', target.path);
+    const nextUrl = nextSearch ? `${target.path}?q=${encodeURIComponent(nextSearch.trim())}` : target.path;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
     }
     if (nextSearch) {
       setTimeout(() => {

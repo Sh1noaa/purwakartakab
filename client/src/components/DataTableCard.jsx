@@ -110,9 +110,6 @@ export default function DataTableCard({
                   className={`flist-row ${twoColumn ? 'is-two-col-row' : ''}`}
                   style={twoColumn ? undefined : { gridTemplateColumns: colTemplate }}
                   onClick={(e) => handleRowMouseClick(e, row)}
-                  onKeyDown={(e) => handleRowKeyDown(e, row)}
-                  tabIndex={isExpandable ? 0 : undefined}
-                  aria-expanded={isExpandable ? isExpanded : undefined}
                 >
                   {columns.map((col) => (
                     <div
@@ -141,6 +138,7 @@ export default function DataTableCard({
                           e.stopPropagation();
                           onRowClick(row);
                         }}
+                        aria-expanded={isExpanded}
                         aria-label={isExpanded ? 'Tutup detail' : 'Lihat info lengkap'}
                       >
                         {isExpanded ? 'Tutup ▴' : 'Detail ▾'}

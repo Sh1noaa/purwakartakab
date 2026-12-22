@@ -55,7 +55,9 @@ export default function MasterEditorialSpotlight({
   onNavigate,
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const paused = hoverPaused || userPaused;
 
   const opdCount = Number(counts.OPD ?? 30);
   const kecCount = Number(counts.Kecamatan ?? 17);
@@ -223,6 +225,16 @@ export default function MasterEditorialSpotlight({
               >
                 ↓
               </button>
+              <button
+                type="button"
+                className={`mspot-nav-circle ${userPaused ? 'is-paused' : ''}`}
+                onClick={() => setUserPaused((v) => !v)}
+                aria-pressed={userPaused}
+                aria-label={userPaused ? 'Lanjutkan slide otomatis' : 'Jeda slide otomatis'}
+                title={userPaused ? 'Lanjutkan slide otomatis' : 'Jeda slide otomatis'}
+              >
+                {userPaused ? '▶' : '⏸'}
+              </button>
             </div>
           </div>
 
@@ -245,11 +257,13 @@ export default function MasterEditorialSpotlight({
         </div>
 
         {/* KOLOM KANAN: Tumpukan Kartu Vertikal 3-Slot Smooth (Mengacu Video Referensi) */}
-        <div className="mspot-right-stage" aria-live="polite">
+        <div className="mspot-right-stage">
           <div
             className="mspot-stack-viewport"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
+            onMouseEnter={() => setHoverPaused(true)}
+            onMouseLeave={() => setHoverPaused(false)}
+            onFocusCapture={() => setHoverPaused(true)}
+            onBlurCapture={() => setHoverPaused(false)}
           >
             {cards.map((card, idx) => {
               const slot = getRelativeSlot(idx);

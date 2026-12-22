@@ -177,8 +177,35 @@ export default function DataMasterPage({
   const folderRef = useRef(null);
   const tableRef = useRef(null);
 
-  const [jenisFilter, setJenisFilter] = useState('all');
-  const [subJenisFilter, setSubJenisFilter] = useState('all');
+  const [jenisFilter, setJenisFilter] = useState(() => {
+    if (typeof window === 'undefined') return 'all';
+    const v = new URLSearchParams(window.location.search).get('jenis');
+    return JENIS_TABS.some((t) => t.id === v) ? v : 'all';
+  });
+  const [subJenisFilter, setSubJenisFilter] = useState(() => {
+    if (typeof window === 'undefined') return 'all';
+    return new URLSearchParams(window.location.search).get('sub') || 'all';
+  });
+
+  // Sinkronkan filter kategori (?jenis=&sub=) ke URL agar tidak hilang saat refresh/share
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (jenisFilter && jenisFilter !== 'all') url.searchParams.set('jenis', jenisFilter);
+      else url.searchParams.delete('jenis');
+      if (jenisFilter === 'OPD' && subJenisFilter && subJenisFilter !== 'all') {
+        url.searchParams.set('sub', subJenisFilter);
+      } else {
+        url.searchParams.delete('sub');
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore
+    }
+  }, [jenisFilter, subJenisFilter]);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterMenuRef = useRef(null);
   const [page, setPage] = useState(1);
@@ -456,6 +483,8 @@ export default function DataMasterPage({
         activeJenis={jenisFilter}
         loading={summary.loading}
         searchQuery={rawSearchQuery ?? searchQuery}
+        searchResultCount={tableData.total}
+        searchLoading={tableData.loading}
         onSearchChange={onSearchChange}
         onSearchSubmit={onSearchSubmit}
         onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}

@@ -13,7 +13,7 @@
   /* Ink / Text (kontras tajam editorial WCAG AA/AAA) */
   --text-primary: #09090b;
   --text-secondary: #4b5563;
-  --text-muted: #6b7280;
+  --text-muted: #52525b;
   --text-inverse: #ffffff;
 
   /* Borders & Dividers */
@@ -24,7 +24,7 @@
   /* Brand Accent Blue (selaras tombol CTA & identitas Diskominfo) */
   --brand-blue: #1d63ed;
   --brand-blue-mid: #2563eb;
-  --brand-cyan: #0284c7;
+  --brand-cyan: #0369a1;
   --brand-blue-dark: #103b8c;
   --brand-blue-soft: #eaf1fe;
   --brand-blue-text: #164ec2;

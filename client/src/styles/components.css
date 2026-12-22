@@ -192,13 +192,13 @@
 }
 
 .infotip-btn {
-  width: 17px;
-  height: 17px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(11, 92, 173, 0.26);
+  border: 1px solid rgba(11, 92, 173, 0.28);
   background: var(--brand-blue-soft);
   color: var(--brand-blue);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   display: inline-flex;
@@ -1511,9 +1511,10 @@
 }
 
 .tbl-page-btn {
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   color: var(--brand-blue-dark);
@@ -2330,11 +2331,11 @@
 }
 
 .flist-th {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #9ca3af;
+  color: #52525b;
 }
 
 .flist-th.is-right {
@@ -2500,8 +2501,8 @@
 }
 
 .flist-sub-line {
-  font-size: 0.74rem;
-  color: #9ca3af;
+  font-size: 0.76rem;
+  color: #52525b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
