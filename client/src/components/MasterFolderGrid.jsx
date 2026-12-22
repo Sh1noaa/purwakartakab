@@ -35,9 +35,9 @@ const FOLDER_DEFS = [
     tone: 'cyan',
     desc: 'Wilayah administrasi kecamatan di Kabupaten Purwakarta',
     peeks: [
-      { type: 'tile', label: 'CMP', bg: '#e0f2fe', color: '#0369a1' },
-      { type: 'tile', label: 'PWK', bg: '#cffafe', color: '#0e7490' },
-      { type: 'tile', label: 'JTL', bg: '#e0f7fa', color: '#0891b2' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
     ],
     stickerLeft: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -65,9 +65,9 @@ const FOLDER_DEFS = [
     tone: 'amber',
     desc: 'Kelurahan resmi di wilayah perkotaan Purwakarta',
     peeks: [
-      { type: 'tile', label: 'NGR', bg: '#fef3c7', color: '#b45309' },
-      { type: 'tile', label: 'PWM', bg: '#ffedd5', color: '#c2410c' },
-      { type: 'tile', label: 'CSR', bg: '#fef9c3', color: '#a16207' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
     ],
     stickerLeft: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
