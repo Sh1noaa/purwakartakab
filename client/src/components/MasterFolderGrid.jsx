@@ -90,9 +90,9 @@ const FOLDER_DEFS = [
     tone: 'green',
     desc: 'Desa resmi terdata di 17 kecamatan Purwakarta',
     peeks: [
-      { type: 'tile', label: '.desa', bg: '#d1fae5', color: '#047857' },
-      { type: 'tile', label: '133', bg: '#dcfce7', color: '#15803d' },
-      { type: 'tile', label: 'PWK', bg: '#ecfdf5', color: '#059669' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-purwakarta-hd.png', bg: '#ffffff' },
     ],
     stickerLeft: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
