@@ -8,7 +8,7 @@ const FOLDER_DEFS = [
     tone: 'blue',
     desc: 'Dinas, Badan, Sekretariat, Inspektorat, RSUD & Satpol PP',
     peeks: [
-      { type: 'logo', src: '/assets/logo-dinas/bapenda.jpg', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-dinas/bpbd.png', bg: '#ffffff' },
       { type: 'logo', src: '/assets/logo-dinas/disdik.png', bg: '#ffffff' },
       { type: 'logo', src: '/assets/logo-dinas/dputr.jpg', bg: '#ffffff' },
     ],

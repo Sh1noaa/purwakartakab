@@ -4,9 +4,9 @@ import MasterFolderGrid from './MasterFolderGrid.jsx';
 // 7 kartu logo OPD resmi yang mekar di tengah lalu masuk ke dalam folder OPD saat scroll ke bawah
 const HERO_OPD_CARDS = [
   {
-    abbr: 'BAPENDA',
-    name: 'Badan Pendapatan Daerah',
-    logo: '/assets/logo-dinas/bapenda.jpg',
+    abbr: 'BPBD',
+    name: 'Badan Penanggulangan Bencana Daerah',
+    logo: '/assets/logo-dinas/bpbd.png',
     bg: 'linear-gradient(155deg, #fff7ed 0%, #ffedd5 100%)',
     accent: '#c2410c',
     fanX: -278,
@@ -668,13 +668,17 @@ export default function MasterScrollStage({
                 aria-label="Cari data sekarang"
                 title="Tekan Enter atau klik untuk lihat hasil"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" strokeLinecap="round" />
                 </svg>
+                <span>Cari</span>
               </button>
             </div>
           </form>
+          <p className="mstage-search-hint">
+            Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
+          </p>
         </div>
 
         <button
