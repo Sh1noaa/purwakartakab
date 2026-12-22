@@ -194,9 +194,9 @@ export default function MasterScrollStage({
       return undefined;
     }
 
-    let maxP = 0;
+    let targetP = 0;
     let smoothP = 0;
-    let lockedDone = false;
+    let prevP = 0;
     let rafId = 0;
     let running = false;
     let cachedTarget = null;
@@ -231,8 +231,8 @@ export default function MasterScrollStage({
       }
     };
 
-    // Render frame animasi mulus (khusus arah ATAS -> BAWAH, monoton satu arah)
-    const applyForwardFrame = (p, introT) => {
+    // Render frame animasi mulus dua arah (atas -> bawah & bawah -> atas)
+    const applyFrame = (p, introT, goingDown) => {
       const riseT = easeOutCubic(mapRange(introT, 0.0, 0.42));
       const fanOpenT = easeOutBack(mapRange(introT, 0.34, 0.92));
 
@@ -271,7 +271,7 @@ export default function MasterScrollStage({
         foldersLayerRef.current.style.pointerEvents = foldersInT > 0.65 ? 'auto' : 'none';
       }
 
-      // 3. 7 Kartu Logo OPD (Mekar -> Kumpul -> Meluncur Melengkung Masuk ke Folder OPD)
+      // 3. 7 Kartu Logo OPD (Mekar <-> Kumpul <-> Meluncur Melengkung Masuk/Keluar Folder OPD)
       const spreadFactor = fanOpenT * (1 - gatherT);
       const entryY = (1 - riseT) * 136;
       const arcLift = -Math.sin(flyT * Math.PI) * 28;
@@ -307,44 +307,28 @@ export default function MasterScrollStage({
       // 4. Toggle kelas DOM folder OPD secara langsung (ZERO React re-render!)
       const receiveProgress = mapRange(p, 0.44, 0.94);
       const isReceiving = receiveProgress > 0.05 && receiveProgress < 0.82;
-      const isReceived = receiveProgress >= 0.82;
+      const isReceived = receiveProgress >= 0.82 && goingDown;
       const isFlying = p > 0.25 && p < 0.95;
       setFolderDomState(isReceiving, isReceived, isFlying);
     };
 
     const tick = (now) => {
-      if (lockedDone) {
-        running = false;
-        return;
-      }
-
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
 
       const introT = clamp01((now - mountTime) / 1350);
-      const rawP = computeScrollP();
+      targetP = computeScrollP();
 
-      // Monoton satu arah: hanya maju saat scroll ke bawah, TIDAK PERNAH mundur / beranimasi saat ke atas
-      if (rawP > maxP) {
-        maxP = rawP;
-      }
+      const goingDown = targetP >= prevP - 0.0005;
+      prevP = targetP;
 
       const alpha = 1 - Math.exp(-16 * dt);
-      smoothP += (maxP - smoothP) * alpha;
-      if (Math.abs(maxP - smoothP) < 0.0008) smoothP = maxP;
+      smoothP += (targetP - smoothP) * alpha;
+      if (Math.abs(targetP - smoothP) < 0.0008) smoothP = targetP;
 
-      applyForwardFrame(smoothP, introT);
+      applyFrame(smoothP, introT, goingDown);
 
-      // Begitu animasi turun selesai sempurna, kunci statis & lepas listener scroll (0 efek saat scroll ke atas)
-      if (introT >= 1 && maxP >= 0.98 && Math.abs(maxP - smoothP) < 0.0008) {
-        applyForwardFrame(1, 1);
-        lockedDone = true;
-        running = false;
-        window.removeEventListener('scroll', kick);
-        return;
-      }
-
-      if (introT < 1 || Math.abs(maxP - smoothP) > 0.0008) {
+      if (introT < 1 || Math.abs(targetP - smoothP) > 0.0008) {
         rafId = requestAnimationFrame(tick);
       } else {
         running = false;
@@ -352,21 +336,21 @@ export default function MasterScrollStage({
     };
 
     function kick() {
-      if (lockedDone || running) return;
+      if (running) return;
       lastNow = performance.now();
       running = true;
       rafId = requestAnimationFrame(tick);
     }
 
     const handleResize = () => {
-      if (lockedDone) return;
       refreshMetrics();
       kick();
     };
 
     refreshMetrics();
-    maxP = computeScrollP();
-    smoothP = maxP;
+    targetP = computeScrollP();
+    smoothP = targetP;
+    prevP = targetP;
     kick();
 
     window.addEventListener('scroll', kick, { passive: true });
