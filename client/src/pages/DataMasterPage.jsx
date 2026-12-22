@@ -27,9 +27,53 @@ const JENIS_BADGE_TONE = {
   Puskesmas: 'is-violet',
 };
 
+// 17 palet warna berbeda & kontras tajam untuk tiap Kecamatan (pada daftar Desa)
+const KEC_COLOR_MAP = {
+  'babakancikao': { bg: '#dbeafe', fg: '#1e40af', border: '#93c5fd' },
+  'babakan cikao': { bg: '#dbeafe', fg: '#1e40af', border: '#93c5fd' },
+  'bojong': { bg: '#dcfce7', fg: '#166534', border: '#86efac' },
+  'bungursari': { bg: '#fef3c7', fg: '#92400e', border: '#fcd34d' },
+  'campaka': { bg: '#fce7f3', fg: '#9d174d', border: '#f9a8d4' },
+  'cibatu': { bg: '#e0e7ff', fg: '#3730a3', border: '#a5b4fc' },
+  'darangdan': { bg: '#ffedd5', fg: '#9a3412', border: '#fdba74' },
+  'jatiluhur': { bg: '#cffafe', fg: '#155e75', border: '#67e8f9' },
+  'kiarapedes': { bg: '#ecfccb', fg: '#3f6212', border: '#bef264' },
+  'maniis': { bg: '#f3e8ff', fg: '#6b21a8', border: '#d8b4fe' },
+  'pasawahan': { bg: '#ffe4e6', fg: '#9f1239', border: '#fda4af' },
+  'plered': { bg: '#ccfbf1', fg: '#115e59', border: '#5eead4' },
+  'pondoksalam': { bg: '#fef9c3', fg: '#854d0e', border: '#fde047' },
+  'purwakarta': { bg: '#e0f2fe', fg: '#075985', border: '#7dd3fc' },
+  'sukasari': { bg: '#d1fae5', fg: '#065f46', border: '#6ee7b7' },
+  'sukatani': { bg: '#fae8ff', fg: '#86198f', border: '#f0abfc' },
+  'tegalwaru': { bg: '#fee2e2', fg: '#991b1b', border: '#fca5a5' },
+  'wanayasa': { bg: '#ede9fe', fg: '#5b21b6', border: '#c4b5fd' },
+};
+
+const KEC_FALLBACK_COLORS = Object.values(KEC_COLOR_MAP);
+
+function getKecColorStyle(label = '') {
+  const clean = String(label || '')
+    .toLowerCase()
+    .replace(/^kec\.?\s*/i, '')
+    .trim();
+  if (KEC_COLOR_MAP[clean]) return KEC_COLOR_MAP[clean];
+  let hash = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  }
+  return KEC_FALLBACK_COLORS[hash % KEC_FALLBACK_COLORS.length];
+}
+
 function getSubJenisMeta(subJenis = '', jenis = '') {
   const key = String(subJenis || jenis || '').trim().toLowerCase();
-  if (key.startsWith('kec.')) return { tone: 'is-desa-kec', icon: 'pin' };
+  if (key.startsWith('kec.')) {
+    const c = getKecColorStyle(key);
+    return {
+      tone: 'is-desa-kec',
+      icon: 'pin',
+      style: { backgroundColor: c.bg, color: c.fg, borderColor: c.border },
+    };
+  }
   if (key === 'dinas') return { tone: 'is-dinas', icon: 'building' };
   if (key === 'badan') return { tone: 'is-badan', icon: 'layers' };
   if (key === 'sekretariat') return { tone: 'is-sekretariat', icon: 'briefcase' };
@@ -327,7 +371,7 @@ export default function DataMasterPage({
           const label = row.subJenis || row.jenis;
           const meta = getSubJenisMeta(label, row.jenis);
           return (
-            <span className={`master-sub-marker ${meta.tone}`}>
+            <span className={`master-sub-marker ${meta.tone}`} style={meta.style}>
               <span className="master-sub-dot" aria-hidden="true" />
               <SubJenisIcon type={meta.icon} />
               <span>{label}</span>

@@ -2483,16 +2483,16 @@
   flex-shrink: 0;
 }
 
-.master-sub-marker.is-dinas { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-.master-sub-marker.is-badan { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
-.master-sub-marker.is-sekretariat { background: #f1f5f9; color: #1e293b; border-color: #cbd5e1; }
-.master-sub-marker.is-inspektorat { background: #fffbeb; color: #b45309; border-color: #fde68a; }
-.master-sub-marker.is-rsud { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
-.master-sub-marker.is-satpol { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
-.master-sub-marker.is-kecamatan { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
-.master-sub-marker.is-kelurahan { background: #fefce8; color: #a16207; border-color: #fef08a; }
-.master-sub-marker.is-desa-kec { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
-.master-sub-marker.is-puskesmas { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.master-sub-marker.is-dinas { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+.master-sub-marker.is-badan { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+.master-sub-marker.is-sekretariat { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+.master-sub-marker.is-inspektorat { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.master-sub-marker.is-rsud { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+.master-sub-marker.is-satpol { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+.master-sub-marker.is-kecamatan { background: #cffafe; color: #155e75; border-color: #67e8f9; }
+.master-sub-marker.is-kelurahan { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+.master-sub-marker.is-desa-kec { background: #dcfce7; color: #166534; border-color: #86efac; }
+.master-sub-marker.is-puskesmas { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
 
 /* Sub-filter pills untuk OPD (Dinas, Badan, Sekretariat, dll.) */
 .master-sub-pills {
