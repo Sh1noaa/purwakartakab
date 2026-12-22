@@ -125,9 +125,9 @@ const FOLDER_DEFS = [
     tone: 'violet',
     desc: 'Unit layanan kesehatan masyarakat (Puskesmas) Kabupaten Purwakarta',
     peeks: [
-      { type: 'tile', label: 'UPTD', bg: '#ede9fe', color: '#6d28d9' },
-      { type: 'tile', label: '+', bg: '#fce7f3', color: '#be185d' },
-      { type: 'tile', label: 'PKM', bg: '#f3e8ff', color: '#7e22ce' },
+      { type: 'logo', src: '/assets/logo-puskesmas/jatiluhur.png', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-puskesmas/campaka.webp', bg: '#ffffff' },
+      { type: 'logo', src: '/assets/logo-puskesmas/plered.webp', bg: '#ffffff' },
     ],
     stickerLeft: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">

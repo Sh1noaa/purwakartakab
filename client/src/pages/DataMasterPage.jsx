@@ -6,7 +6,7 @@ import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
-import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
+import { getOpdLogo, getPuskesmasLogo, DEFAULT_DINAS_LOGO, DEFAULT_PUSKESMAS_LOGO } from '../utils/opdLogos.js';
 import { toSafeExternalUrl } from '../utils/format.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
 
@@ -172,9 +172,12 @@ export default function DataMasterPage({
         width: 'minmax(0, 1.75fr)',
         render: (row) => {
           const logoSrc =
-            row.jenis === 'OPD' || row.jenis === 'Kecamatan'
+            row.jenis === 'Puskesmas'
+              ? getPuskesmasLogo(row.namaInstansi, row.domain)
+              : row.jenis === 'OPD' || row.jenis === 'Kecamatan'
               ? getOpdLogo(row.singkatan, row.namaInstansi)
               : DEFAULT_DINAS_LOGO;
+          const fallbackLogo = row.jenis === 'Puskesmas' ? DEFAULT_PUSKESMAS_LOGO : DEFAULT_DINAS_LOGO;
           const domainVal = row.domain || row.domainDesa || '';
           const safeHref = domainVal ? toSafeExternalUrl(domainVal) : null;
           return (
@@ -186,8 +189,8 @@ export default function DataMasterPage({
                   loading="lazy"
                   decoding="async"
                   onError={(e) => {
-                    if (!e.currentTarget.src.endsWith('purwakarta.png')) {
-                      e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                    if (!e.currentTarget.src.endsWith(fallbackLogo)) {
+                      e.currentTarget.src = fallbackLogo;
                     }
                   }}
                 />

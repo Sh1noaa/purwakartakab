@@ -20,6 +20,33 @@ const LOGO_BY_SINGKATAN = {
 };
 
 export const DEFAULT_DINAS_LOGO = '/assets/logo-dinas/purwakarta.png';
+export const DEFAULT_PUSKESMAS_LOGO = '/assets/logo-puskesmas/jatiluhur.png';
+
+const PUSKESMAS_LOGO_MAP = {
+  bojong: '/assets/logo-puskesmas/bojong.webp',
+  bungursari: '/assets/logo-puskesmas/bungursari.png',
+  campaka: '/assets/logo-puskesmas/campaka.webp',
+  cibatu: '/assets/logo-puskesmas/cibatu.webp',
+  jatiluhur: '/assets/logo-puskesmas/jatiluhur.png',
+  kiarapedes: '/assets/logo-puskesmas/kiarapedes.webp',
+  koncara: '/assets/logo-puskesmas/koncara.webp',
+  maniis: '/assets/logo-puskesmas/maniis.webp',
+  maracang: '/assets/logo-puskesmas/maracang.webp',
+  mulyamekar: '/assets/logo-puskesmas/mulyamekar.webp',
+  pasawahan: '/assets/logo-puskesmas/pasawahan.webp',
+  plered: '/assets/logo-puskesmas/plered.webp',
+  sukasari: '/assets/logo-puskesmas/sukasari.webp',
+  tegalwaru: '/assets/logo-puskesmas/tegalwaru.webp',
+  wanayasa: '/assets/logo-puskesmas/wanayasa.webp',
+};
+
+export function getPuskesmasLogo(nama = '', domain = '') {
+  const haystack = `${nama} ${domain}`.toLowerCase();
+  for (const [key, src] of Object.entries(PUSKESMAS_LOGO_MAP)) {
+    if (haystack.includes(key)) return src;
+  }
+  return DEFAULT_PUSKESMAS_LOGO;
+}
 
 export function getOpdLogo(singkatan, namaOpd = '') {
   const key = String(singkatan || '').trim().toUpperCase();
