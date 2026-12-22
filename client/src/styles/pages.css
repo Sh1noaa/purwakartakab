@@ -2543,6 +2543,14 @@ body.is-master-page {
   background-color: #ffffff;
 }
 
+body.is-master-page .nav-header {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+body.is-master-page .nav-header.is-scrolled {
+  background: rgba(255, 255, 255, 0);
+}
+
 body.is-master-page .flist-section-hint {
   font-size: 0.96rem;
 }

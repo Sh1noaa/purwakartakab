@@ -232,43 +232,44 @@ export default function MasterScrollStage({
       }
     };
 
-    // Render tampilan statis instan saat user rewind dari bawah ke atas (tanpa animasi balik)
+    // Render transisi rewind tenang & bebas flicker saat user scroll dari bawah ke atas:
+    // tanpa kartu terbang balik, tanpa folder buka-tutup mundur, tanpa bounce ulang.
     const applyRewindFrame = (p) => {
-      const showTopIntro = p <= 0.35;
+      // Crossfade halus antara folder (p >= 0.50) dan intro atas statis (p <= 0.18)
+      const introAlpha = 1 - mapRange(p, 0.18, 0.50);
+      const folderAlpha = mapRange(p, 0.18, 0.50);
 
       if (introCopyRef.current) {
-        introCopyRef.current.style.opacity = showTopIntro ? '1' : '0';
+        introCopyRef.current.style.opacity = introAlpha.toFixed(3);
         introCopyRef.current.style.transform = 'translate3d(0, 0, 0)';
-        introCopyRef.current.style.pointerEvents = showTopIntro ? 'auto' : 'none';
+        introCopyRef.current.style.pointerEvents = introAlpha > 0.5 ? 'auto' : 'none';
       }
       if (introFootRef.current) {
-        introFootRef.current.style.opacity = showTopIntro ? '1' : '0';
+        introFootRef.current.style.opacity = introAlpha.toFixed(3);
         introFootRef.current.style.transform = 'translate3d(0, 0, 0)';
-        introFootRef.current.style.pointerEvents = showTopIntro ? 'auto' : 'none';
+        introFootRef.current.style.pointerEvents = introAlpha > 0.5 ? 'auto' : 'none';
       }
       if (scrollHintRef.current) {
-        scrollHintRef.current.style.opacity = showTopIntro ? '1' : '0';
+        scrollHintRef.current.style.opacity = introAlpha.toFixed(3);
       }
       if (foldersLayerRef.current) {
-        foldersLayerRef.current.style.opacity = showTopIntro ? '0' : '1';
+        foldersLayerRef.current.style.opacity = folderAlpha.toFixed(3);
         foldersLayerRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        foldersLayerRef.current.style.pointerEvents = showTopIntro ? 'none' : 'auto';
+        foldersLayerRef.current.style.pointerEvents = folderAlpha > 0.5 ? 'auto' : 'none';
       }
 
-      // Kartu langsung tampil kipas statis saat sudah di atas, atau tersembunyi rapi saat masih di area folder
+      // 7 kartu tetap di posisi kipas statis (tidak terbang keluar dari folder)
+      const cardAlphaStr = introAlpha.toFixed(3);
       for (let idx = 0; idx < HERO_OPD_CARDS.length; idx++) {
         const el = cardRefs.current[idx];
         if (!el) continue;
-        if (showTopIntro) {
-          const card = HERO_OPD_CARDS[idx];
-          el.style.opacity = '1';
-          el.style.transform = `translate3d(${card.fanX}px, ${card.fanY}px, 0) rotate(${card.fanRot}deg) scale(1)`;
-        } else {
-          el.style.opacity = '0';
-        }
+        const card = HERO_OPD_CARDS[idx];
+        el.style.opacity = cardAlphaStr;
+        el.style.transform = `translate3d(${card.fanX}px, ${card.fanY}px, 0) rotate(${card.fanRot}deg) scale(1)`;
       }
 
-      setFolderDomState(false, !showTopIntro, false);
+      // Jangan pernah nyalakan is-receiving atau re-trigger bounce saat rewind
+      setFolderDomState(false, false, false);
     };
 
     // Render frame animasi mulus (khusus arah ATAS -> BAWAH & intro awal)
@@ -359,23 +360,23 @@ export default function MasterScrollStage({
       const introT = clamp01((now - mountTime) / 1350);
       targetP = computeScrollP();
 
-      // Deteksi arah scroll: bawah -> atas = rewind instan tanpa animasi; atas -> bawah = animasi halus
-      if (targetP < prevRawP - 0.0008) {
+      // Hysteresis anti-flicker:
+      // - Scroll naik (bawah -> atas) masuk mode rewind tenang & terkunci sampai benar-benar sampai atas
+      // - Begitu sampai atas (p <= 0.01), scroll turun berikutnya kembali menjalankan animasi maju penuh
+      if (targetP < prevRawP - 0.002) {
         isRewinding = true;
-      } else if (targetP > prevRawP + 0.0008) {
-        // Kembali ke mode animasi maju bila bergerak turun dari area atas / awal
-        if (isRewinding && targetP <= 0.36) {
-          isRewinding = false;
-          smoothP = targetP;
-        } else if (!isRewinding) {
-          isRewinding = false;
-        }
+      } else if (isRewinding && prevRawP <= 0.02 && targetP > prevRawP) {
+        isRewinding = false;
+        smoothP = 0;
       }
       prevRawP = targetP;
 
       if (isRewinding) {
         smoothP = targetP;
         applyRewindFrame(targetP);
+        if (targetP <= 0.005) {
+          isRewinding = false;
+        }
         running = false;
         return;
       }
