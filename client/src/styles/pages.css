@@ -2908,7 +2908,7 @@ body.is-master-page .flist-section-hint {
 /* Lapisan 4: Kotak Pencarian Hero (Referensi Gambar) + Tombol Aksi */
 .mstage-intro-foot {
   position: absolute;
-  bottom: clamp(4.2rem, 8.5vh, 5.8rem);
+  bottom: clamp(6.8rem, 14vh, 9.2rem);
   left: 0;
   right: 0;
   z-index: 6;
