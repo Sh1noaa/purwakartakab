@@ -3,9 +3,11 @@ import { getMasterSummary, getMasterList } from '../services/api.js';
 import MasterScrollStage from '../components/MasterScrollStage.jsx';
 import MasterEditorialSpotlight from '../components/MasterEditorialSpotlight.jsx';
 import DataTableCard from '../components/DataTableCard.jsx';
+import CopyButton from '../components/CopyButton.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
+import { toSafeExternalUrl } from '../utils/format.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
 
 const JENIS_TABS = [
@@ -164,12 +166,14 @@ export default function DataMasterPage({
       {
         key: 'namaInstansi',
         label: 'Nama Instansi / Perangkat Daerah',
-        width: 'minmax(0, 1.85fr)',
+        width: 'minmax(0, 1.75fr)',
         render: (row) => {
           const logoSrc =
             row.jenis === 'OPD' || row.jenis === 'Kecamatan'
               ? getOpdLogo(row.singkatan, row.namaInstansi)
               : DEFAULT_DINAS_LOGO;
+          const domainVal = row.domain || row.domainDesa || '';
+          const safeHref = domainVal ? toSafeExternalUrl(domainVal) : null;
           return (
             <div className="flist-brand-cell">
               <span className="flist-brand-icon" aria-hidden="true">
@@ -189,15 +193,15 @@ export default function DataMasterPage({
                 <span className="flist-opd-main" title={row.namaInstansi}>
                   {row.namaInstansi}
                 </span>
-                {row.domain || row.domainDesa ? (
+                {safeHref ? (
                   <a
-                    href={`https://${row.domain || row.domainDesa}`}
+                    href={safeHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flist-sub-line master-domain-link"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {row.domain || row.domainDesa} ↗
+                    {domainVal} ↗
                   </a>
                 ) : (
                   <span className="flist-sub-line">
@@ -212,7 +216,7 @@ export default function DataMasterPage({
       {
         key: 'jenis',
         label: 'Jenis',
-        width: 'minmax(0, 0.65fr)',
+        width: 'minmax(0, 0.55fr)',
         render: (row) => (
           <span className={`master-jenis-pill ${JENIS_BADGE_TONE[row.jenis] || 'is-blue'}`}>
             {row.jenis}
@@ -222,16 +226,71 @@ export default function DataMasterPage({
       {
         key: 'subJenis',
         label: 'Kategori Unit',
-        width: 'minmax(0, 0.85fr)',
+        width: 'minmax(0, 0.72fr)',
         render: (row) => (
           <div className="flist-opd-cell">
             <span className="flist-type-title">{row.subJenis || row.jenis}</span>
-            <span className="flist-sub-line">Data Master Purwakarta</span>
+            <span className="flist-sub-line">Kab. Purwakarta</span>
           </div>
         ),
       },
+      {
+        key: 'aksi',
+        label: 'Aksi',
+        width: 'auto',
+        align: 'right',
+        render: (row) => {
+          const domainVal = row.domain || row.domainDesa || '';
+          const safeHref = domainVal ? toSafeExternalUrl(domainVal) : null;
+          if (safeHref) {
+            return (
+              <div className="master-row-actions">
+                <CopyButton text={domainVal} label={`Salin ${domainVal}`} className="flist-copy-square" />
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="master-action-btn is-open"
+                >
+                  Buka Web ↗
+                </a>
+              </div>
+            );
+          }
+          if (row.jenis === 'OPD') {
+            return (
+              <div className="master-row-actions">
+                <button
+                  type="button"
+                  className="master-action-btn"
+                  onClick={() => onNavigate?.('subdomain', { search: row.singkatan || row.namaInstansi })}
+                  title={`Cari subdomain resmi milik ${row.namaInstansi}`}
+                >
+                  Subdomain →
+                </button>
+              </div>
+            );
+          }
+          if (row.jenis === 'Kecamatan') {
+            const kecQuery = String(row.namaInstansi || '').replace(/^Kecamatan\s+/i, '').trim();
+            return (
+              <div className="master-row-actions">
+                <button
+                  type="button"
+                  className="master-action-btn"
+                  onClick={() => onNavigate?.('desa', { search: kecQuery })}
+                  title={`Lihat website desa di ${row.namaInstansi}`}
+                >
+                  Desa.id →
+                </button>
+              </div>
+            );
+          }
+          return <span className="flist-sub-line">—</span>;
+        },
+      },
     ],
-    []
+    [onNavigate]
   );
 
   const activeCountLabel = useMemo(() => {

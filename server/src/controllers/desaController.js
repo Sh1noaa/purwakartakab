@@ -141,7 +141,7 @@ export async function getDesaList(req, res, next) {
   try {
     const search = String(req.query.search || '').trim().slice(0, 120);
     const page = Math.max(1, Number(req.query.page || 1) || 1);
-    const limit = Math.min(1000, Math.max(1, Number(req.query.limit || 25) || 25));
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 25) || 25));
     const offset = (page - 1) * limit;
 
     const filter = parseKecamatan(req.query);

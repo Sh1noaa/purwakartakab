@@ -1,7 +1,8 @@
 import pool from '../config/db.js';
-import { hashSessionToken } from '../utils/authCrypto.js';
+import { hashSessionToken, generateCsrfToken, safeEqualStrings } from '../utils/authCrypto.js';
 
 export const ADMIN_COOKIE_NAME = 'pwk_admin_sid';
+export const CSRF_COOKIE_NAME = 'pwk_csrf_token';
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 jam
 export const MAX_SESSIONS_PER_ADMIN = 5;
 
@@ -91,35 +92,50 @@ export function parseCookies(cookieHeader) {
   return out;
 }
 
-export function setSessionCookie(res, rawToken) {
+export function setSessionCookie(res, rawToken, csrfToken = generateCsrfToken()) {
   const isProd = process.env.NODE_ENV === 'production';
   const maxAgeSec = Math.floor(SESSION_TTL_MS / 1000);
-  const parts = [
+  const sidParts = [
     `${ADMIN_COOKIE_NAME}=${encodeURIComponent(rawToken)}`,
     'HttpOnly',
     'SameSite=Strict',
     'Path=/',
     `Max-Age=${maxAgeSec}`,
   ];
+  const csrfParts = [
+    `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}`,
+    'SameSite=Strict',
+    'Path=/',
+    `Max-Age=${maxAgeSec}`,
+  ];
   if (isProd) {
-    parts.push('Secure');
+    sidParts.push('Secure');
+    csrfParts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.setHeader('Set-Cookie', [sidParts.join('; '), csrfParts.join('; ')]);
+  return csrfToken;
 }
 
 export function clearSessionCookie(res) {
   const isProd = process.env.NODE_ENV === 'production';
-  const parts = [
+  const sidParts = [
     `${ADMIN_COOKIE_NAME}=`,
     'HttpOnly',
     'SameSite=Strict',
     'Path=/',
     'Max-Age=0',
   ];
+  const csrfParts = [
+    `${CSRF_COOKIE_NAME}=`,
+    'SameSite=Strict',
+    'Path=/',
+    'Max-Age=0',
+  ];
   if (isProd) {
-    parts.push('Secure');
+    sidParts.push('Secure');
+    csrfParts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.setHeader('Set-Cookie', [sidParts.join('; '), csrfParts.join('; ')]);
 }
 
 /**
@@ -137,51 +153,70 @@ export function adminNoStoreHeaders(_req, res, next) {
  * Proteksi CSRF berlapis untuk request mutasi (POST/PUT/DELETE):
  * 1. Menolak request lintas-situs berdasarkan header Fetch Metadata (Sec-Fetch-Site).
  * 2. Memastikan header kustom X-Requested-With: XMLHttpRequest.
- * 3. Memverifikasi Origin (atau Referer jika Origin tidak ada) berasal dari daftar yang diizinkan.
+ * 3. Memastikan Content-Type application/json untuk request bermuatan body (blokir form-urlencoded CSRF).
+ * 4. Memverifikasi Origin (atau Referer jika Origin tidak ada) berasal dari daftar yang diizinkan.
+ * 5. Double-Submit Cryptographic CSRF Token (X-CSRF-Token harus cocok constant-time dengan cookie pwk_csrf_token)
+ *    untuk seluruh request mutasi ketika sesi admin aktif.
  */
 export function csrfProtection(req, res, next) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next();
   }
 
+  const ip = getClientIp(req);
+  const rejectCsrf = (detail, message) => {
+    writeAuditLog({
+      action: 'CSRF_BLOCKED',
+      entity: req.path,
+      detail,
+      ip,
+    });
+    return res.status(403).json({ ok: false, message });
+  };
+
   const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
   if (fetchSite === 'cross-site') {
-    return res.status(403).json({
-      ok: false,
-      message: 'Permintaan lintas situs ditolak oleh proteksi keamanan (CSRF).',
-    });
+    return rejectCsrf('Sec-Fetch-Site cross-site', 'Permintaan lintas situs ditolak oleh proteksi keamanan (CSRF).');
   }
 
   const xrw = String(req.headers['x-requested-with'] || '');
   if (xrw !== 'XMLHttpRequest') {
-    return res.status(403).json({
-      ok: false,
-      message: 'Permintaan ditolak oleh proteksi keamanan (CSRF).',
-    });
+    return rejectCsrf('Missing X-Requested-With header', 'Permintaan ditolak oleh proteksi keamanan (CSRF).');
+  }
+
+  // Tolak simple-request content-type (text/plain, form-urlencoded) saat ada body pada POST/PUT
+  if ((req.method === 'POST' || req.method === 'PUT') && Number(req.headers['content-length'] || 0) > 0) {
+    const ct = String(req.headers['content-type'] || '').toLowerCase();
+    if (!ct.includes('application/json')) {
+      return rejectCsrf(`Invalid Content-Type: ${ct.slice(0, 60)}`, 'Tipe konten permintaan tidak diizinkan.');
+    }
   }
 
   const origin = req.headers.origin;
   if (origin && !isOriginAllowed(origin)) {
-    return res.status(403).json({
-      ok: false,
-      message: 'Origin tidak diizinkan.',
-    });
+    return rejectCsrf(`Disallowed Origin: ${origin.slice(0, 80)}`, 'Origin tidak diizinkan.');
   }
 
   if (!origin && req.headers.referer) {
     try {
       const refOrigin = new URL(req.headers.referer).origin;
       if (!isOriginAllowed(refOrigin)) {
-        return res.status(403).json({
-          ok: false,
-          message: 'Referer tidak diizinkan.',
-        });
+        return rejectCsrf(`Disallowed Referer: ${refOrigin.slice(0, 80)}`, 'Referer tidak diizinkan.');
       }
     } catch {
-      return res.status(403).json({
-        ok: false,
-        message: 'Header Referer tidak valid.',
-      });
+      return rejectCsrf('Malformed Referer header', 'Header Referer tidak valid.');
+    }
+  }
+
+  // Verifikasi Double-Submit CSRF Token untuk seluruh mutasi ber-sesi (kecuali /auth/login)
+  const isLoginPath = req.path === '/auth/login';
+  if (!isLoginPath) {
+    const cookies = parseCookies(req.headers.cookie);
+    const hasSession = Boolean(cookies[ADMIN_COOKIE_NAME]);
+    const cookieToken = cookies[CSRF_COOKIE_NAME] || '';
+    const headerToken = String(req.headers['x-csrf-token'] || '');
+    if (hasSession && cookieToken && !safeEqualStrings(cookieToken, headerToken)) {
+      return rejectCsrf('Invalid or missing X-CSRF-Token', 'Token keamanan CSRF tidak valid. Muat ulang halaman dan coba lagi.');
     }
   }
 
@@ -246,10 +281,12 @@ export async function requireAdminAuth(req, res, next) {
       `SELECT
         s.id AS sessionId,
         s.expires_at AS expiresAt,
+        s.user_agent AS sessionUa,
         u.id AS adminId,
         u.username,
         u.nama_lengkap AS namaLengkap,
-        u.role
+        u.role,
+        u.totp_enabled AS totpEnabled
        FROM admin_sessions s
        INNER JOIN admin_users u ON u.id = s.admin_id
        WHERE s.token_hash = ? AND s.expires_at > NOW()
@@ -268,11 +305,24 @@ export async function requireAdminAuth(req, res, next) {
       return res.status(403).json({ ok: false, message: 'Hak akses tidak mencukupi.' });
     }
 
+    // Deteksi perubahan User-Agent mencurigakan (potensi pencurian cookie sesi)
+    const reqUa = String(req.headers['user-agent'] || '').slice(0, 255);
+    if (rows[0].sessionUa && reqUa && rows[0].sessionUa !== reqUa) {
+      await writeAuditLog({
+        adminId: rows[0].adminId,
+        username: rows[0].username,
+        action: 'SUSPICIOUS_SESSION_UA',
+        detail: 'Perubahan User-Agent terdeteksi pada sesi aktif',
+        ip: getClientIp(req),
+      });
+    }
+
     req.admin = {
       id: rows[0].adminId,
       username: rows[0].username,
       namaLengkap: rows[0].namaLengkap,
       role,
+      totpEnabled: Boolean(rows[0].totpEnabled),
       sessionId: rows[0].sessionId,
       tokenHash,
     };

@@ -802,7 +802,13 @@ export async function adminCreateMaster(req, res, next) {
     const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
     const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
     const domainRaw = cleanStr(req.body?.domain, 180);
-    const domain = domainRaw ? cleanDomain(domainRaw) || domainRaw.toLowerCase() : null;
+    let domain = null;
+    if (domainRaw) {
+      domain = cleanDomain(domainRaw);
+      if (!domain) {
+        return res.status(400).json({ ok: false, message: 'Format domain tidak valid (contoh: pkmbojong.purwakartakab.go.id).' });
+      }
+    }
     const urutanInput = Number.parseInt(req.body?.urutan, 10);
 
     if (!namaInstansi) {
@@ -851,7 +857,13 @@ export async function adminUpdateMaster(req, res, next) {
     const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
     const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
     const domainRaw = cleanStr(req.body?.domain, 180);
-    const domain = domainRaw ? cleanDomain(domainRaw) || domainRaw.toLowerCase() : null;
+    let domain = null;
+    if (domainRaw) {
+      domain = cleanDomain(domainRaw);
+      if (!domain) {
+        return res.status(400).json({ ok: false, message: 'Format domain tidak valid (contoh: pkmbojong.purwakartakab.go.id).' });
+      }
+    }
     const urutanInput = Number.parseInt(req.body?.urutan, 10);
     const urutan = Number.isFinite(urutanInput) && urutanInput >= 0 ? urutanInput : 0;
 

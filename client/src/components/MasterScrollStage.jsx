@@ -432,8 +432,8 @@ export default function MasterScrollStage({
               <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
                 Jelajahi Folder
               </button>
-              <button type="button" className="mstage-cta-link" onClick={onScrollToTable}>
-                Lihat Daftar →
+              <button type="button" className="mstage-cta-secondary" onClick={onScrollToTable}>
+                Lihat Daftar ↓
               </button>
             </div>
           </div>
@@ -531,16 +531,22 @@ export default function MasterScrollStage({
             <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
               Buka Folder Kategori
             </button>
-            <button type="button" className="mstage-cta-link" onClick={onScrollToTable}>
-              Lihat Daftar Lengkap
+            <button type="button" className="mstage-cta-secondary" onClick={onScrollToTable}>
+              Lihat Daftar Lengkap ↓
             </button>
           </div>
         </div>
 
-        <div ref={scrollHintRef} className="mstage-scroll-cue" aria-hidden="true">
-          <span>Gulir ke bawah untuk memasukkan kartu ke folder OPD</span>
-          <span className="mstage-scroll-arrow">↓</span>
-        </div>
+        <button
+          ref={scrollHintRef}
+          type="button"
+          className="mstage-scroll-cue"
+          onClick={scrollToFoldersEnd}
+          aria-label="Gulir ke folder kategori Data Master"
+        >
+          <span>Gulir ke bawah untuk lihat kategori folder</span>
+          <span className="mstage-scroll-arrow" aria-hidden="true">↓</span>
+        </button>
       </div>
     </section>
   );

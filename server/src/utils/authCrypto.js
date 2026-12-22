@@ -87,3 +87,101 @@ export function validatePasswordStrength(password) {
   if (!/[^A-Za-z0-9]/.test(pw)) return 'Password harus mengandung minimal 1 karakter simbol (mis. @, #, !, $).';
   return null;
 }
+
+/**
+ * Menghasilkan token CSRF acak 24 byte (48 hex chars).
+ */
+export function generateCsrfToken() {
+  return crypto.randomBytes(24).toString('hex');
+}
+
+/**
+ * Perbandingan string constant-time aman terhadap timing attack.
+ */
+export function safeEqualStrings(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+// =========================================================
+// RFC 6238 TOTP (2FA Authenticator App — Zero Dependency)
+// =========================================================
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function base32Encode(buffer) {
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (const byte of buffer) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+function base32Decode(str) {
+  const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const ch of clean) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+export function generateTotpSecret() {
+  return base32Encode(crypto.randomBytes(20));
+}
+
+export function buildTotpUri(secret, username, issuer = 'Diskominfo Purwakarta') {
+  const label = encodeURIComponent(`${issuer}:${username}`);
+  const iss = encodeURIComponent(issuer);
+  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${iss}&algorithm=SHA1&digits=6&period=30`;
+}
+
+function computeTotpAt(secret, counter) {
+  const key = base32Decode(secret);
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter), 0);
+  const hmac = crypto.createHmac('sha1', key).update(msg).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(code % 1000000).padStart(6, '0');
+}
+
+/**
+ * Verifikasi kode OTP 6 digit dengan toleransi +-1 jendela waktu (30 detik).
+ */
+export function verifyTotpCode(secret, token) {
+  const cleanToken = String(token || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanToken) || !secret) return false;
+  const step = Math.floor(Date.now() / 30000);
+  for (const delta of [-1, 0, 1]) {
+    const expected = computeTotpAt(secret, step + delta);
+    if (safeEqualStrings(cleanToken, expected)) {
+      return true;
+    }
+  }
+  return false;
+}

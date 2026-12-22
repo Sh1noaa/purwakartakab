@@ -1,6 +1,19 @@
 const API_BASE = '/api';
 const ADMIN_API_BASE = '/api/kelola-pwk';
 
+let cachedCsrfToken = '';
+
+function readCsrfCookie() {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(/(?:^|;\s*)pwk_csrf_token=([^;]+)/);
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 async function fetchJson(url, signal) {
   const res = await fetch(url, { signal });
   if (!res.ok) {
@@ -20,6 +33,10 @@ async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
   const headers = {
     'X-Requested-With': 'XMLHttpRequest',
   };
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = readCsrfCookie() || cachedCsrfToken;
+    if (csrf) headers['X-CSRF-Token'] = csrf;
+  }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
@@ -38,9 +55,14 @@ async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
     data = null;
   }
 
+  if (data?.csrfToken) {
+    cachedCsrfToken = data.csrfToken;
+  }
+
   if (!res.ok) {
     const err = new Error(data?.message || `HTTP ${res.status}`);
     err.status = res.status;
+    err.requireTotp = Boolean(data?.requireTotp);
     throw err;
   }
   return data;
@@ -181,11 +203,18 @@ export function getDesaList({ selectedKec, allCount, page = 1, limit = 100, sear
 export const adminApi = {
   session: (signal) => adminFetchJson('/auth/session', { signal }),
   me: (signal) => adminFetchJson('/auth/me', { signal }),
-  login: (username, password) =>
-    adminFetchJson('/auth/login', { method: 'POST', body: { username, password } }),
+  login: (username, password, totpCode = '') =>
+    adminFetchJson('/auth/login', {
+      method: 'POST',
+      body: totpCode ? { username, password, totpCode } : { username, password },
+    }),
   logout: () => adminFetchJson('/auth/logout', { method: 'POST' }),
+  logoutAll: () => adminFetchJson('/auth/logout-all', { method: 'POST' }),
   changePassword: (currentPassword, newPassword) =>
     adminFetchJson('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
+  setupTotp: () => adminFetchJson('/auth/2fa/setup', { method: 'POST' }),
+  enableTotp: (code) => adminFetchJson('/auth/2fa/enable', { method: 'POST', body: { code } }),
+  disableTotp: (password) => adminFetchJson('/auth/2fa/disable', { method: 'POST', body: { password } }),
   getAuditLogs: (limit = 40) => adminFetchJson(`/audit-logs?limit=${limit}`),
 
   listOpd: (search = '') =>

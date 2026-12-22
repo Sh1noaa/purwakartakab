@@ -25,22 +25,45 @@ app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 const PORT = Number(process.env.PORT || 5000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// HTTP Security Headers (termasuk CSP & HSTS di produksi)
+// HTTP Security Headers (termasuk CSP ketat, HSTS di produksi, & isolasi origin)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-  );
+  res.setHeader('Origin-Agent-Cluster', '?1');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  const cspParts = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ];
   if (IS_PROD) {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    cspParts.push('upgrade-insecure-requests');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
+  res.setHeader('Content-Security-Policy', cspParts.join('; '));
   next();
+});
+
+// Blokir probing file/path sensitif lebih awal sebelum menyentuh router mana pun
+const BLOCKED_PATH_RE =
+  /(?:^|\/)\.(?!well-known(?:\/|$))|(?:^|\/)(?:package(?:-lock)?\.json|node_modules|wp-login\.php|wp-admin|phpmyadmin|xmlrpc\.php)(?:\/|$)|\.(?:env|sql|bak|log|zip|tar|gz|ini|pem|key|sh|old|orig|swp)$/i;
+app.use((req, res, next) => {
+  if (BLOCKED_PATH_RE.test(req.path)) {
+    return res.status(404).json({ ok: false, message: 'Tidak ditemukan' });
+  }
+  return next();
 });
 
 app.use(
@@ -55,7 +78,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'X-Requested-With', 'X-CSRF-Token'],
   })
 );
 app.use(express.json({ limit: '64kb' }));
@@ -82,15 +105,6 @@ app.use('/api/kelola-pwk', adminRoutes);
 // 404 khusus endpoint API
 app.use('/api', (_req, res) => {
   res.status(404).json({ ok: false, message: 'Endpoint API tidak ditemukan' });
-});
-
-// Blokir probing file sensitif / dotfile (.env, .git, .sql, .bak, .log, dll.)
-const BLOCKED_PATH_RE = /(?:^|\/)\.(?!well-known(?:\/|$))|\.(?:env|sql|bak|log|zip|tar|gz|ini|pem|key|sh)$/i;
-app.use((req, res, next) => {
-  if (BLOCKED_PATH_RE.test(req.path)) {
-    return res.status(404).json({ ok: false, message: 'Tidak ditemukan' });
-  }
-  return next();
 });
 
 // Sajikan hasil build React (client/dist) saat mode produksi / single-server

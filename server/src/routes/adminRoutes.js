@@ -9,9 +9,13 @@ import {
 import {
   loginAdmin,
   logoutAdmin,
+  logoutAllSessions,
   getAdminMe,
   getAdminSession,
   changeAdminPassword,
+  setupAdminTotp,
+  enableAdminTotp,
+  disableAdminTotp,
   getAuditLogs,
 } from '../controllers/adminAuthController.js';
 import {
@@ -46,9 +50,13 @@ router.use(csrfProtection);
 // Auth endpoints
 router.post('/auth/login', loginRateLimiter, loginAdmin);
 router.post('/auth/logout', logoutAdmin);
+router.post('/auth/logout-all', requireAdminAuth, logoutAllSessions);
 router.get('/auth/session', getAdminSession);
 router.get('/auth/me', requireAdminAuth, getAdminMe);
 router.post('/auth/change-password', requireAdminAuth, changeAdminPassword);
+router.post('/auth/2fa/setup', requireAdminAuth, setupAdminTotp);
+router.post('/auth/2fa/enable', requireAdminAuth, enableAdminTotp);
+router.post('/auth/2fa/disable', requireAdminAuth, disableAdminTotp);
 router.get('/audit-logs', requireAdminAuth, getAuditLogs);
 
 // OPD CRUD

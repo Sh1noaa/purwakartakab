@@ -5,9 +5,14 @@ import {
   generateSessionToken,
   hashSessionToken,
   validatePasswordStrength,
+  generateCsrfToken,
+  generateTotpSecret,
+  buildTotpUri,
+  verifyTotpCode,
 } from '../utils/authCrypto.js';
 import {
   ADMIN_COOKIE_NAME,
+  CSRF_COOKIE_NAME,
   SESSION_TTL_MS,
   MAX_SESSIONS_PER_ADMIN,
   parseCookies,
@@ -34,7 +39,8 @@ export async function loginAdmin(req, res, next) {
 
     const [rows] = await pool.query(
       `SELECT id, username, nama_lengkap AS namaLengkap, password_hash AS passwordHash,
-              role, failed_attempts AS failedAttempts, locked_until AS lockedUntil
+              role, failed_attempts AS failedAttempts, locked_until AS lockedUntil,
+              totp_secret AS totpSecret, totp_enabled AS totpEnabled
        FROM admin_users
        WHERE username = ?
        LIMIT 1`,
@@ -92,6 +98,43 @@ export async function loginAdmin(req, res, next) {
       });
     }
 
+    // Jika 2FA (TOTP Authenticator) aktif pada akun ini, wajib verifikasi kode 6 digit
+    if (user.totpEnabled && user.totpSecret) {
+      const totpCode = String(req.body?.totpCode || '').trim();
+      if (!totpCode) {
+        return res.status(401).json({
+          ok: false,
+          requireTotp: true,
+          message: 'Masukkan kode verifikasi 6 digit dari aplikasi Authenticator.',
+        });
+      }
+      if (!verifyTotpCode(user.totpSecret, totpCode)) {
+        const nextFails = Number(user.failedAttempts || 0) + 1;
+        if (nextFails >= MAX_ACCOUNT_FAILS) {
+          await pool.execute(
+            `UPDATE admin_users
+             SET failed_attempts = ?, locked_until = DATE_ADD(NOW(), INTERVAL ? MINUTE)
+             WHERE id = ?`,
+            [nextFails, ACCOUNT_LOCK_MINUTES, user.id]
+          );
+        } else {
+          await pool.execute('UPDATE admin_users SET failed_attempts = ? WHERE id = ?', [nextFails, user.id]);
+        }
+        await writeAuditLog({
+          adminId: user.id,
+          username: user.username,
+          action: 'LOGIN_2FA_FAILED',
+          detail: 'Kode 2FA tidak cocok',
+          ip,
+        });
+        return res.status(401).json({
+          ok: false,
+          requireTotp: true,
+          message: 'Kode verifikasi 2FA tidak valid atau sudah kedaluwarsa.',
+        });
+      }
+    }
+
     // Reset lockout & buat session baru
     await pool.execute(
       `UPDATE admin_users
@@ -126,7 +169,7 @@ export async function loginAdmin(req, res, next) {
     );
 
     resetIpLoginAttempts(req);
-    setSessionCookie(res, rawToken);
+    const csrfToken = setSessionCookie(res, rawToken);
 
     await writeAuditLog({
       adminId: user.id,
@@ -138,11 +181,13 @@ export async function loginAdmin(req, res, next) {
 
     return res.json({
       ok: true,
+      csrfToken,
       admin: {
         id: user.id,
         username: user.username,
         namaLengkap: user.namaLengkap,
         role: user.role,
+        totpEnabled: Boolean(user.totpEnabled),
       },
     });
   } catch (err) {
@@ -185,13 +230,16 @@ export async function logoutAdmin(req, res, next) {
 }
 
 export async function getAdminMe(req, res) {
+  const cookies = parseCookies(req.headers.cookie);
   return res.json({
     ok: true,
+    csrfToken: cookies[CSRF_COOKIE_NAME] || null,
     admin: {
       id: req.admin.id,
       username: req.admin.username,
       namaLengkap: req.admin.namaLengkap,
       role: req.admin.role,
+      totpEnabled: Boolean(req.admin.totpEnabled),
     },
   });
 }
@@ -206,7 +254,7 @@ export async function getAdminSession(req, res, next) {
 
     const tokenHash = hashSessionToken(rawToken);
     const [rows] = await pool.query(
-      `SELECT u.id, u.username, u.nama_lengkap AS namaLengkap, u.role
+      `SELECT u.id, u.username, u.nama_lengkap AS namaLengkap, u.role, u.totp_enabled AS totpEnabled
        FROM admin_sessions s
        INNER JOIN admin_users u ON u.id = s.admin_id
        WHERE s.token_hash = ? AND s.expires_at > NOW()
@@ -219,14 +267,22 @@ export async function getAdminSession(req, res, next) {
       return res.json({ ok: true, authenticated: false, admin: null });
     }
 
+    // Pastikan cookie CSRF tersedia untuk sesi lama
+    let csrfToken = cookies[CSRF_COOKIE_NAME];
+    if (!csrfToken) {
+      csrfToken = setSessionCookie(res, rawToken, generateCsrfToken());
+    }
+
     return res.json({
       ok: true,
       authenticated: true,
+      csrfToken,
       admin: {
         id: rows[0].id,
         username: rows[0].username,
         namaLengkap: rows[0].namaLengkap,
         role: rows[0].role,
+        totpEnabled: Boolean(rows[0].totpEnabled),
       },
     });
   } catch (err) {
@@ -279,7 +335,7 @@ export async function changeAdminPassword(req, res, next) {
        VALUES (?, ?, ?, ?, ?)`,
       [tokenHash, req.admin.id, ip, ua, expiresAt]
     );
-    setSessionCookie(res, rawToken);
+    const csrfToken = setSessionCookie(res, rawToken);
 
     await writeAuditLog({
       adminId: req.admin.id,
@@ -291,7 +347,97 @@ export async function changeAdminPassword(req, res, next) {
       ip,
     });
 
-    return res.json({ ok: true, message: 'Password berhasil diperbarui dan sesi diperbaharui.' });
+    return res.json({ ok: true, csrfToken, message: 'Password berhasil diperbarui dan sesi diperbaharui.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function logoutAllSessions(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    await pool.execute('DELETE FROM admin_sessions WHERE admin_id = ?', [req.admin.id]);
+    clearSessionCookie(res);
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'LOGOUT_ALL',
+      detail: 'Seluruh sesi aktif di semua perangkat dicabut',
+      ip,
+    });
+    return res.json({ ok: true, message: 'Semua sesi aktif berhasil dicabut.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function setupAdminTotp(req, res, next) {
+  try {
+    const secret = generateTotpSecret();
+    await pool.execute(
+      'UPDATE admin_users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?',
+      [secret, req.admin.id]
+    );
+    const otpauthUrl = buildTotpUri(secret, req.admin.username);
+    return res.json({ ok: true, secret, otpauthUrl });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function enableAdminTotp(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    const code = String(req.body?.code || '').trim();
+    const [[row]] = await pool.query(
+      'SELECT totp_secret AS totpSecret FROM admin_users WHERE id = ? LIMIT 1',
+      [req.admin.id]
+    );
+    if (!row?.totpSecret) {
+      return res.status(400).json({ ok: false, message: 'Buat kunci 2FA terlebih dahulu.' });
+    }
+    if (!verifyTotpCode(row.totpSecret, code)) {
+      return res.status(400).json({ ok: false, message: 'Kode verifikasi 6 digit tidak cocok. Coba lagi.' });
+    }
+    await pool.execute('UPDATE admin_users SET totp_enabled = 1 WHERE id = ?', [req.admin.id]);
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'ENABLE_2FA',
+      entity: 'admin_users',
+      entityId: req.admin.id,
+      detail: 'Autentikasi dua faktor (TOTP 2FA) diaktifkan',
+      ip,
+    });
+    return res.json({ ok: true, message: 'Verifikasi 2FA (Authenticator) berhasil diaktifkan.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function disableAdminTotp(req, res, next) {
+  try {
+    const ip = getClientIp(req);
+    const password = String(req.body?.password || '');
+    const [[row]] = await pool.query(
+      'SELECT password_hash AS passwordHash FROM admin_users WHERE id = ? LIMIT 1',
+      [req.admin.id]
+    );
+    const okPw = await verifyPassword(password, row?.passwordHash || null);
+    if (!okPw) {
+      return res.status(400).json({ ok: false, message: 'Password saat ini tidak sesuai.' });
+    }
+    await pool.execute('UPDATE admin_users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?', [req.admin.id]);
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'DISABLE_2FA',
+      entity: 'admin_users',
+      entityId: req.admin.id,
+      detail: 'Autentikasi dua faktor (TOTP 2FA) dinonaktifkan',
+      ip,
+    });
+    return res.json({ ok: true, message: 'Verifikasi 2FA telah dinonaktifkan.' });
   } catch (err) {
     return next(err);
   }

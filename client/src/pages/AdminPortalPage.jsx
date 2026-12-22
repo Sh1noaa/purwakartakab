@@ -98,6 +98,8 @@ export default function AdminPortalPage() {
   // Login state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [requireTotp, setRequireTotp] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -130,9 +132,13 @@ export default function AdminPortalPage() {
   const [formState, setFormState] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Security password form
+  // Security password & 2FA state
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwBusy, setPwBusy] = useState(false);
+  const [totpSetup, setTotpSetup] = useState(null); // { secret, otpauthUrl }
+  const [totpVerifyCode, setTotpVerifyCode] = useState('');
+  const [totpDisablePw, setTotpDisablePw] = useState('');
+  const [totpBusy, setTotpBusy] = useState(false);
 
   // Tambahkan meta noindex, nofollow selama berada di halaman admin
   useEffect(() => {
@@ -270,13 +276,76 @@ export default function AdminPortalPage() {
     setLoginError('');
     setLoginBusy(true);
     try {
-      const res = await adminApi.login(username.trim(), password);
+      const res = await adminApi.login(username.trim(), password, requireTotp ? totpCode.trim() : '');
       setAdmin(res.admin);
       setPassword('');
+      setTotpCode('');
+      setRequireTotp(false);
     } catch (err) {
+      if (err.requireTotp) {
+        setRequireTotp(true);
+      }
       setLoginError(err.message || 'Gagal login.');
     } finally {
       setLoginBusy(false);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    try {
+      await adminApi.logoutAll();
+    } catch {
+      // ignore
+    }
+    setAdmin(null);
+    setEditorMode(null);
+    setEditingId(null);
+    setTotpSetup(null);
+  };
+
+  const handleSetupTotp = async () => {
+    setTotpBusy(true);
+    try {
+      const res = await adminApi.setupTotp();
+      setTotpSetup({ secret: res.secret, otpauthUrl: res.otpauthUrl });
+      setTotpVerifyCode('');
+    } catch (err) {
+      showToast('error', err.message || 'Gagal membuat kunci 2FA.');
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleEnableTotp = async (e) => {
+    e.preventDefault();
+    setTotpBusy(true);
+    try {
+      const res = await adminApi.enableTotp(totpVerifyCode.trim());
+      setAdmin((prev) => (prev ? { ...prev, totpEnabled: true } : prev));
+      setTotpSetup(null);
+      setTotpVerifyCode('');
+      showToast('success', res?.message || '2FA berhasil diaktifkan.');
+      await loadAllCountsAndTab('security', '', '');
+    } catch (err) {
+      showToast('error', err.message || 'Gagal mengaktifkan 2FA.');
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleDisableTotp = async (e) => {
+    e.preventDefault();
+    setTotpBusy(true);
+    try {
+      const res = await adminApi.disableTotp(totpDisablePw);
+      setAdmin((prev) => (prev ? { ...prev, totpEnabled: false } : prev));
+      setTotpDisablePw('');
+      showToast('success', res?.message || '2FA dinonaktifkan.');
+      await loadAllCountsAndTab('security', '', '');
+    } catch (err) {
+      showToast('error', err.message || 'Gagal menonaktifkan 2FA.');
+    } finally {
+      setTotpBusy(false);
     }
   };
 
@@ -679,6 +748,25 @@ export default function AdminPortalPage() {
                   </button>
                 </div>
               </div>
+
+              {requireTotp && (
+                <div className="adm-field">
+                  <label htmlFor="adm-totp">Kode Verifikasi 2FA (6 Digit Authenticator)</label>
+                  <input
+                    id="adm-totp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    className="adm-input"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    required
+                    autoFocus
+                  />
+                </div>
+              )}
 
               <button type="submit" className="btn-pill-dark btn-full" disabled={loginBusy}>
                 {loginBusy ? 'Memverifikasi...' : 'Masuk ke Panel Kelola'}
@@ -1506,6 +1594,83 @@ export default function AdminPortalPage() {
                   {pwBusy ? 'Memperbarui...' : 'Simpan Password Baru'}
                 </button>
               </form>
+
+              <div className="adm-section-divider" style={{ marginTop: '1.5rem' }}>
+                Verifikasi 2 Langkah (2FA Authenticator) &amp; Manajemen Sesi
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    Status 2FA:{' '}
+                    <strong style={{ color: admin.totpEnabled ? '#126240' : '#4b5563' }}>
+                      {admin.totpEnabled ? 'Terpasang (TOTP Aktif)' : 'Belum Diaktifkan'}
+                    </strong>
+                  </span>
+                  {!admin.totpEnabled && !totpSetup && (
+                    <button type="button" className="btn-soft btn-sm" disabled={totpBusy} onClick={handleSetupTotp}>
+                      Aktifkan 2FA Authenticator
+                    </button>
+                  )}
+                </div>
+
+                {totpSetup && !admin.totpEnabled && (
+                  <form className="adm-form" onSubmit={handleEnableTotp} style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '14px', border: '1px solid var(--border-subtle)' }}>
+                    <div className="adm-field">
+                      <label>Kunci Rahasia Authenticator (Google Authenticator / Authy)</label>
+                      <input className="adm-input tbl-mono" readOnly value={totpSetup.secret} />
+                    </div>
+                    <div className="adm-field">
+                      <label>Masukkan Kode 6 Digit dari Aplikasi Authenticator</label>
+                      <input
+                        className="adm-input"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={totpVerifyCode}
+                        onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="6 digit angka"
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button type="submit" className="btn-pill-dark btn-sm" disabled={totpBusy}>
+                        Verifikasi &amp; Pasang 2FA
+                      </button>
+                      <button type="button" className="btn-soft btn-sm" onClick={() => setTotpSetup(null)}>
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {admin.totpEnabled && (
+                  <form className="adm-form" onSubmit={handleDisableTotp} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    <div className="adm-field" style={{ flex: 1, minWidth: '200px' }}>
+                      <label>Konfirmasi Password untuk Nonaktifkan 2FA</label>
+                      <input
+                        type="password"
+                        className="adm-input"
+                        required
+                        value={totpDisablePw}
+                        onChange={(e) => setTotpDisablePw(e.target.value)}
+                        placeholder="Password saat ini"
+                      />
+                    </div>
+                    <button type="submit" className="adm-btn-danger" disabled={totpBusy}>
+                      Nonaktifkan 2FA
+                    </button>
+                  </form>
+                )}
+
+                <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                    Cabut seluruh sesi login di browser &amp; perangkat lain
+                  </span>
+                  <button type="button" className="adm-btn-danger" onClick={handleLogoutAll}>
+                    Keluar Semua Perangkat
+                  </button>
+                </div>
+              </div>
             </article>
 
             <article className="bento-card">

@@ -105,15 +105,30 @@ export default function App() {
     };
   }, [activePage]);
 
-  const handleNavigate = useCallback((pageId) => {
+  const handleNavigate = useCallback((pageId, opts = {}) => {
     const target = PAGES.find((p) => p.id === pageId) || PAGES[0];
+    const nextSearch = typeof opts?.search === 'string' ? opts.search : '';
     setActivePage(target.id);
-    setSearchQuery('');
-    setDebouncedSearch('');
+    setSearchQuery(nextSearch);
+    setDebouncedSearch(nextSearch.trim());
     if (window.location.pathname !== target.path) {
       window.history.pushState({}, '', target.path);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (nextSearch) {
+      setTimeout(() => {
+        const tbl = document.querySelector('.table-card');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 280);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleSearchSubmit = useCallback(() => {
+    const tbl = document.querySelector('.table-card');
+    if (tbl) {
+      tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, []);
 
   const handleReset = useCallback(() => {
@@ -139,6 +154,7 @@ export default function App() {
           onNavigate={handleNavigate}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          onSearchSubmit={handleSearchSubmit}
           showGuide={showGuide}
           onToggleGuide={() => setShowGuide((v) => !v)}
         />

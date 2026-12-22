@@ -141,11 +141,15 @@ export default function MasterEditorialSpotlight({ counts = {}, onSelectJenis, o
           </button>
 
           <div className="mspot-arrows">
+            <span className="mspot-counter" aria-live="polite">
+              {slideIdx + 1} / {slides.length}
+            </span>
             <button
               type="button"
               className="mspot-arrow-btn"
               onClick={prevSlide}
               aria-label="Sorotan sebelumnya"
+              title="Sorotan sebelumnya"
             >
               ‹
             </button>
@@ -154,6 +158,7 @@ export default function MasterEditorialSpotlight({ counts = {}, onSelectJenis, o
               className="mspot-arrow-btn"
               onClick={nextSlide}
               aria-label="Sorotan berikutnya"
+              title="Sorotan berikutnya"
             >
               ›
             </button>

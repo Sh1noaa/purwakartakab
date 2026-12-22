@@ -140,7 +140,7 @@ export default function DataTableCard({
                         }}
                         aria-label={isExpanded ? 'Tutup detail' : 'Lihat info lengkap'}
                       >
-                        {isExpanded ? 'Tutup' : 'Detail'}
+                        {isExpanded ? 'Tutup ▴' : 'Detail ▾'}
                       </button>
                     </div>
                   )}

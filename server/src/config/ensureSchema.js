@@ -56,6 +56,8 @@ export async function ensureSchemaAndAdmin() {
       \`failed_attempts\` INT UNSIGNED NOT NULL DEFAULT 0,
       \`locked_until\` DATETIME DEFAULT NULL,
       \`last_login_at\` DATETIME DEFAULT NULL,
+      \`totp_secret\` VARCHAR(128) DEFAULT NULL,
+      \`totp_enabled\` TINYINT(1) NOT NULL DEFAULT 0,
       \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (\`id\`),
@@ -154,19 +156,33 @@ export async function ensureSchemaAndAdmin() {
     }
   }
 
+  // Tambahkan kolom TOTP 2FA pada admin_users bila belum ada
+  const [totpCols] = await pool.query("SHOW COLUMNS FROM `admin_users` LIKE 'totp_enabled'");
+  if (totpCols.length === 0) {
+    await pool.query(
+      'ALTER TABLE `admin_users` ADD COLUMN `totp_secret` VARCHAR(128) DEFAULT NULL AFTER `last_login_at`, ADD COLUMN `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `totp_secret`'
+    );
+  }
+
   // Bersihkan sesi kedaluwarsa
   await pool.query('DELETE FROM admin_sessions WHERE expires_at < NOW()');
 
-  // Buat admin default jika belum ada
+  // Buat admin default jika belum ada (di produksi wajib set ADMIN_INIT_PASSWORD di .env)
   const [[countRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM admin_users');
   if (Number(countRow?.cnt || 0) === 0) {
+    const isProd = process.env.NODE_ENV === 'production';
     const username = (process.env.ADMIN_INIT_USERNAME || 'admin_diskominfo').trim();
-    const password = process.env.ADMIN_INIT_PASSWORD || 'Pwk@Diskominfo2026!';
-    const hash = await hashPassword(password);
-    await pool.execute(
-      `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
-       VALUES (?, ?, ?, 'superadmin')`,
-      [username, 'Administrator Diskominfo Purwakarta', hash]
-    );
+    const envPassword = (process.env.ADMIN_INIT_PASSWORD || '').trim();
+    if (isProd && !envPassword) {
+      console.warn('[Security] NODE_ENV=production: ADMIN_INIT_PASSWORD belum diset di .env, skip pembuatan akun default.');
+    } else {
+      const password = envPassword || 'Pwk@Diskominfo2026!';
+      const hash = await hashPassword(password);
+      await pool.execute(
+        `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
+         VALUES (?, ?, ?, 'superadmin')`,
+        [username, 'Administrator Diskominfo Purwakarta', hash]
+      );
+    }
   }
 }

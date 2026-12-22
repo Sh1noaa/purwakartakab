@@ -246,11 +246,17 @@ export default function MasterFolderGrid({
                 </div>
               </div>
 
-              {/* Judul & Pil Jumlah Persis Referensi */}
+              {/* Judul & Pil Jumlah Persis Referensi + Indikator Klik */}
+              {isActive && (
+                <span className="mfolder-active-badge" aria-hidden="true">
+                  Dipilih ✓
+                </span>
+              )}
               <div className="mfolder-meta">
                 <span className="mfolder-title">{folder.title}</span>
                 <span className="mfolder-count-pill">
-                  {loading ? '...' : `${count} ${folder.unit}`}
+                  <span>{loading ? '...' : `${count} ${folder.unit}`}</span>
+                  <span className="mfolder-pill-arrow" aria-hidden="true">→</span>
                 </span>
               </div>
             </button>

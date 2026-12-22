@@ -60,6 +60,7 @@ export default function TopNavBar({
   onNavigate,
   searchQuery,
   onSearchChange,
+  onSearchSubmit,
   showGuide,
   onToggleGuide,
 }) {
@@ -172,10 +173,16 @@ export default function TopNavBar({
               className="nav-search-input"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  e.preventDefault();
+                  onSearchSubmit?.();
+                }
+              }}
               placeholder={current.searchHint}
               aria-label={current.searchHint}
             />
-            {searchQuery && (
+            {searchQuery ? (
               <button
                 type="button"
                 className="nav-search-clear"
@@ -185,6 +192,10 @@ export default function TopNavBar({
               >
                 ×
               </button>
+            ) : (
+              <kbd className="nav-search-kbd" aria-hidden="true" title="Tekan / untuk langsung mencari">
+                /
+              </kbd>
             )}
           </div>
 

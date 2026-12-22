@@ -113,7 +113,7 @@ export async function getMasterList(req, res, next) {
     const jenis = VALID_JENIS.has(rawJenis) ? rawJenis : 'all';
     const subJenis = String(req.query.subJenis || 'all').trim();
     const search = String(req.query.search || '').trim();
-    const { page, limit, offset } = parsePagination(req.query, 25, 200);
+    const { page, limit, offset } = parsePagination(req.query, 25, 100);
 
     // Kasus khusus: jika user memilih folder Desa dan master_instansi belum punya entri Desa,
     // ambil daftar desa asli dari tabel desa_domains agar folder Desa tetap informatif.
