@@ -1,0 +1,564 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import MasterFolderGrid from './MasterFolderGrid.jsx';
+
+// 7 kartu logo OPD resmi yang mekar di tengah lalu masuk ke dalam folder OPD saat scroll
+const HERO_OPD_CARDS = [
+  {
+    abbr: 'BAPENDA',
+    name: 'Badan Pendapatan Daerah',
+    logo: '/assets/logo-dinas/bapenda.jpg',
+    bg: 'linear-gradient(155deg, #fff7ed 0%, #ffedd5 100%)',
+    accent: '#c2410c',
+    // Posisi mekar melengkung seperti 00:02 pada video referensi
+    fanX: -278,
+    fanY: 26,
+    fanRot: -11,
+    stackRot: -5,
+  },
+  {
+    abbr: 'DUKCAPIL',
+    name: 'Dinas Kependudukan & Capil',
+    logo: '/assets/logo-dinas/disdukcapil.jpg',
+    bg: 'linear-gradient(155deg, #eff6ff 0%, #dbeafe 100%)',
+    accent: '#1d4ed8',
+    fanX: -186,
+    fanY: 10,
+    fanRot: -7,
+    stackRot: -3,
+  },
+  {
+    abbr: 'DINKES',
+    name: 'Dinas Kesehatan',
+    logo: '/assets/logo-dinas/dinkes.jpg',
+    bg: 'linear-gradient(155deg, #ecfdf5 0%, #d1fae5 100%)',
+    accent: '#047857',
+    fanX: -94,
+    fanY: 0,
+    fanRot: -3.2,
+    stackRot: -1.5,
+  },
+  {
+    abbr: 'DISDIK',
+    name: 'Dinas Pendidikan',
+    logo: '/assets/logo-dinas/disdik.png',
+    bg: 'linear-gradient(155deg, #f0f9ff 0%, #bae6fd 100%)',
+    accent: '#0369a1',
+    fanX: 0,
+    fanY: -6,
+    fanRot: 0,
+    stackRot: 0,
+  },
+  {
+    abbr: 'DPUTR',
+    name: 'Dinas PUTR',
+    logo: '/assets/logo-dinas/dputr.jpg',
+    bg: 'linear-gradient(155deg, #fefce8 0%, #fef08a 100%)',
+    accent: '#a16207',
+    fanX: 94,
+    fanY: 0,
+    fanRot: 3.2,
+    stackRot: 1.8,
+  },
+  {
+    abbr: 'BKAD',
+    name: 'Badan Keuangan & Aset',
+    logo: '/assets/logo-dinas/bkad.jpg',
+    bg: 'linear-gradient(155deg, #f5f3ff 0%, #ede9fe 100%)',
+    accent: '#6d28d9',
+    fanX: 186,
+    fanY: 10,
+    fanRot: 7,
+    stackRot: 3.5,
+  },
+  {
+    abbr: 'DISHUB',
+    name: 'Dinas Perhubungan',
+    logo: '/assets/logo-dinas/dishub.jpg',
+    bg: 'linear-gradient(155deg, #f0fdfa 0%, #ccfbf1 100%)',
+    accent: '#0f766e',
+    fanX: 278,
+    fanY: 26,
+    fanRot: 11,
+    stackRot: 5,
+  },
+];
+
+const HEADLINE_LINE_1 = ['Satu', 'portal', 'untuk', 'data'];
+const HEADLINE_LINE_2 = ['master', 'Purwakarta.'];
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function easeOutCubic(t) {
+  const x = clamp01(t);
+  return 1 - (1 - x) * (1 - x) * (1 - x);
+}
+
+function easeInOutCubic(t) {
+  const x = clamp01(t);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+function easeOutBack(t) {
+  const x = clamp01(t);
+  const c1 = 1.5;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+function getLayoutPosInSticky(el, ancestor) {
+  let x = 0;
+  let y = 0;
+  let cur = el;
+  while (cur && cur !== ancestor) {
+    x += cur.offsetLeft;
+    y += cur.offsetTop;
+    cur = cur.offsetParent;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+function mapRange(val, inMin, inMax) {
+  return clamp01((val - inMin) / (inMax - inMin));
+}
+
+export default function MasterScrollStage({
+  counts = {},
+  totalAll = 0,
+  activeJenis = 'all',
+  loading = false,
+  onSelectJenis,
+  onScrollToTable,
+  foldersAnchorRef,
+}) {
+  const trackRef = useRef(null);
+  const stickyRef = useRef(null);
+  const deckOriginRef = useRef(null);
+  const opdStageRef = useRef(null);
+  const cardRefs = useRef([]);
+  const introCopyRef = useRef(null);
+  const introFootRef = useRef(null);
+  const badgeLeftRef = useRef(null);
+  const badgeRightRef = useRef(null);
+  const foldersLayerRef = useRef(null);
+  const scrollHintRef = useRef(null);
+
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 960 : true
+  );
+  const [entered, setEntered] = useState(false);
+  const [opdReceive, setOpdReceive] = useState(0);
+  const opdReceiveRef = useRef(0);
+
+  // Deteksi desktop vs mobile agar animasi sticky scroll khusus desktop
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 960px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Trigger animasi masuk (00:00 -> 00:02.5) segera setelah mount
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      setEntered(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Hitung target posisi (dx, dy) tepat ke mulut folder OPD via layout offset (kebal transform)
+  const measureFlightTarget = useCallback(() => {
+    const originEl = deckOriginRef.current;
+    const opdEl = opdStageRef.current;
+    const stickyEl = stickyRef.current;
+    if (!originEl || !opdEl || !stickyEl) {
+      return { dx: -395, dy: 24 };
+    }
+    const o = getLayoutPosInSticky(originEl, stickyEl);
+    const t = getLayoutPosInSticky(opdEl, stickyEl);
+    const oCx = o.x + o.w / 2;
+    const oCy = o.y + o.h / 2;
+    const tCx = t.x + t.w / 2;
+    // Tepat di saku atas folder OPD (40% tinggi stage folder)
+    const tCy = t.y + t.h * 0.40;
+    return {
+      dx: tCx - oCx,
+      dy: tCy - oCy,
+    };
+  }, []);
+
+  // Scroll-scrubbed damped-spring loop (60fps GPU-composited)
+  useEffect(() => {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!isDesktop || reducedMotion) {
+      setOpdReceive(1);
+      return undefined;
+    }
+
+    let targetP = 0;
+    let smoothP = 0;
+    let rafId = 0;
+    let running = false;
+    let cachedTarget = null;
+    let introFactor = 0;
+    const mountTime = performance.now();
+
+    const computeScrollP = () => {
+      const track = trackRef.current;
+      if (!track) return 0;
+      const rect = track.getBoundingClientRect();
+      const stickyH = stickyRef.current?.offsetHeight || window.innerHeight - 96;
+      const travel = Math.max(1, track.offsetHeight - stickyH);
+      // Offset top sticky = 82px
+      const scrolled = 82 - rect.top;
+      return clamp01(scrolled / travel);
+    };
+
+    const applyFrame = (p, introT) => {
+      // Fase animasi masuk (00:00 - 00:02.0): naik dari bawah lalu mekar jadi kipas
+      const riseT = easeOutCubic(mapRange(introT, 0.0, 0.42));
+      const fanOpenT = easeOutBack(mapRange(introT, 0.34, 0.92));
+
+      // Fase scroll:
+      // 0.00 -> 0.36 : 7 kartu OPD menyatu kembali ke tumpukan tengah (seperti 00:03.5 video)
+      const gatherT = easeInOutCubic(mapRange(p, 0.02, 0.36));
+      // 0.30 -> 0.64 : 5 folder 3D kaca buram naik & muncul mulus ke panggung
+      const foldersInT = easeOutCubic(mapRange(p, 0.30, 0.64));
+      // 0.40 -> 0.84 : Tumpukan kartu OPD meluncur melengkung masuk tepat ke dalam folder OPD
+      const flyT = easeInOutCubic(mapRange(p, 0.40, 0.84));
+      // 0.78 -> 0.94 : Kartu menghilang masuk ke saku kaca, digantikan kartu peeking asli di dalam folder OPD
+      const tuckFadeT = easeInOutCubic(mapRange(p, 0.77, 0.93));
+
+      // Ukur posisi layout akhir folder OPD satu kali sejak awal (akurat di semua lebar layar)
+      if (!cachedTarget) {
+        cachedTarget = measureFlightTarget();
+      }
+      const target = cachedTarget;
+
+      // 1. Intro headline & CTA (naik & memudar halus saat scroll 0.00 -> 0.34)
+      const introFade = 1 - easeInOutCubic(mapRange(p, 0.02, 0.32));
+      const introLift = -42 * easeInOutCubic(mapRange(p, 0.02, 0.34));
+      if (introCopyRef.current) {
+        introCopyRef.current.style.opacity = String(introFade);
+        introCopyRef.current.style.transform = `translate3d(0, ${introLift.toFixed(1)}px, 0)`;
+        introCopyRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
+      }
+      if (introFootRef.current) {
+        introFootRef.current.style.opacity = String(introFade);
+        introFootRef.current.style.transform = `translate3d(0, ${(introLift * 0.75).toFixed(1)}px, 0)`;
+        introFootRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
+      }
+      if (scrollHintRef.current) {
+        const hintAlpha = 1 - easeOutCubic(mapRange(p, 0.0, 0.14));
+        scrollHintRef.current.style.opacity = String(hintAlpha * easeOutCubic(mapRange(introT, 0.7, 1.0)));
+      }
+
+      // 2. Floating pills ("30 OPD Resmi" & "189 Unit Daerah")
+      const badgeIntro = easeOutBack(mapRange(introT, 0.62, 1.0));
+      const badgeExit = 1 - easeInOutCubic(mapRange(p, 0.0, 0.22));
+      const badgeScale = Math.max(0.01, badgeIntro * (0.72 + 0.28 * badgeExit));
+      const badgeOpacity = clamp01(badgeIntro) * badgeExit;
+      if (badgeLeftRef.current) {
+        badgeLeftRef.current.style.opacity = String(badgeOpacity);
+        badgeLeftRef.current.style.transform = `translate3d(${(-18 * (1 - badgeExit)).toFixed(1)}px, ${(-14 * (1 - badgeIntro) - 22 * (1 - badgeExit)).toFixed(1)}px, 0) rotate(-6deg) scale(${badgeScale.toFixed(3)})`;
+      }
+      if (badgeRightRef.current) {
+        badgeRightRef.current.style.opacity = String(badgeOpacity);
+        badgeRightRef.current.style.transform = `translate3d(${(18 * (1 - badgeExit)).toFixed(1)}px, ${(-14 * (1 - badgeIntro) - 22 * (1 - badgeExit)).toFixed(1)}px, 0) rotate(5deg) scale(${badgeScale.toFixed(3)})`;
+      }
+
+      // 3. Layer 5 Folder 3D Kaca Buram (naik halus ke panggung)
+      if (foldersLayerRef.current) {
+        const folderY = (1 - foldersInT) * 76;
+        const folderScale = 0.94 + 0.06 * foldersInT;
+        foldersLayerRef.current.style.opacity = String(foldersInT);
+        foldersLayerRef.current.style.transform = `translate3d(0, ${folderY.toFixed(1)}px, 0) scale(${folderScale.toFixed(4)})`;
+        foldersLayerRef.current.style.pointerEvents = foldersInT > 0.65 ? 'auto' : 'none';
+      }
+
+      // 4. 7 Kartu Logo OPD (Mekar -> Kumpul -> Terbang Melengkung Masuk ke Folder OPD)
+      const spreadFactor = fanOpenT * (1 - gatherT);
+      const entryY = (1 - riseT) * 140;
+      // Lengkungan halus ke atas saat meluncur ke kiri menuju folder OPD
+      const arcLift = -Math.sin(flyT * Math.PI) * 28;
+
+      HERO_OPD_CARDS.forEach((card, idx) => {
+        const el = cardRefs.current[idx];
+        if (!el) return;
+
+        // Sedikit stagger saat meluncur masuk agar terasa mengalir satu per satu seperti kartu masuk amplop
+        const cardDelay = idx * 0.022;
+        const localFly = easeInOutCubic(mapRange(p, 0.38 + cardDelay, 0.80 + cardDelay * 0.7));
+        const localArc = -Math.sin(localFly * Math.PI) * (22 + (idx % 3) * 6);
+
+        // X/Y/Rotasi gabungan dari fase fan -> gather -> flight ke saku folder OPD
+        const fanPartX = card.fanX * spreadFactor;
+        const fanPartY = card.fanY * spreadFactor;
+        const stackOffsetX = (idx - 3) * 3.5 * gatherT * (1 - localFly);
+        const stackOffsetY = Math.abs(idx - 3) * 1.5 * gatherT * (1 - localFly);
+
+        // Saat sudah mendekati folder OPD, 3 kartu tengah sedikit menyebar kecil sesuai 3 slot peeking
+        const pocketSpreadX = (idx - 3) * 5 * localFly;
+
+        const tx = fanPartX + stackOffsetX + target.dx * localFly + pocketSpreadX;
+        const ty = entryY + fanPartY + stackOffsetY + target.dy * localFly + localArc + (arcLift * 0.12);
+        const rot =
+          card.fanRot * spreadFactor +
+          card.stackRot * gatherT * (1 - localFly) +
+          (idx - 3) * 3.2 * localFly;
+
+        const scale = (0.86 + 0.14 * riseT) * (1 - 0.56 * localFly);
+        const cardOpacity = riseT * (1 - tuckFadeT);
+
+        el.style.opacity = String(clamp01(cardOpacity));
+        el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      });
+
+      // 5. Update progress penerimaan folder OPD (buka tutup flap kaca + bounce akhir)
+      const nextReceive = Number(mapRange(p, 0.44, 0.94).toFixed(2));
+      if (Math.abs(nextReceive - opdReceiveRef.current) >= 0.03) {
+        opdReceiveRef.current = nextReceive;
+        setOpdReceive(nextReceive);
+      }
+    };
+
+    const tick = (now) => {
+      const elapsed = (now - mountTime) / 1450; // 1.45s intro choreography
+      introFactor = clamp01(elapsed);
+      targetP = computeScrollP();
+      smoothP += (targetP - smoothP) * 0.13;
+      if (Math.abs(targetP - smoothP) < 0.0005) smoothP = targetP;
+
+      applyFrame(smoothP, introFactor);
+
+      if (introFactor < 1 || Math.abs(targetP - smoothP) > 0.0005) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
+
+    const kick = () => {
+      if (!running) {
+        running = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const handleResize = () => {
+      cachedTarget = null;
+      kick();
+    };
+
+    kick();
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', kick);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isDesktop, measureFlightTarget]);
+
+  const scrollToFoldersEnd = () => {
+    const track = trackRef.current;
+    if (!track || !isDesktop) {
+      foldersAnchorRef?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const stickyH = stickyRef.current?.offsetHeight || window.innerHeight - 96;
+    const endY = track.offsetTop + Math.max(0, track.offsetHeight - stickyH) - 72;
+    window.scrollTo({ top: endY, behavior: 'smooth' });
+  };
+
+  const opdTotal = Number(counts.OPD || 30);
+  const allUnitTotal = Number(totalAll || 189);
+
+  // MODE MOBILE / TABLET (< 960px): Bersih, cepat, tanpa scroll-hijack
+  if (!isDesktop) {
+    return (
+      <div className="mstage-mobile-stack">
+        <section className={`mstage-mobile-hero ${entered ? 'is-entered' : ''}`} aria-label="Pengantar Data Master Purwakarta">
+          <div className="mstage-intro-copy">
+            <h1 className="mstage-headline">
+              <span className="mstage-headline-row">
+                {HEADLINE_LINE_1.map((w, i) => (
+                  <span key={w} className="mstage-word" style={{ '--w-idx': i }}>
+                    {w}
+                  </span>
+                ))}
+              </span>
+              <span className="mstage-headline-row">
+                {HEADLINE_LINE_2.map((w, i) => (
+                  <span
+                    key={w}
+                    className={`mstage-word ${w.includes('Purwakarta') ? 'is-accent' : ''}`}
+                    style={{ '--w-idx': i + 4 }}
+                  >
+                    {w}
+                  </span>
+                ))}
+              </span>
+            </h1>
+          </div>
+
+          <div className="mstage-mobile-fan" aria-hidden="true">
+            <span className="mstage-pill-tag is-blue is-mobile-left">{opdTotal} OPD Resmi</span>
+            <span className="mstage-pill-tag is-green is-mobile-right">{allUnitTotal} Unit Daerah</span>
+            {HERO_OPD_CARDS.slice(1, 6).map((card, i) => (
+              <div
+                key={card.abbr}
+                className="mstage-opd-card is-mobile"
+                style={{
+                  background: card.bg,
+                  zIndex: 10 + (2 - Math.abs(i - 2)),
+                  '--m-idx': i,
+                  '--m-offset': `${(i - 2) * 48}px`,
+                  '--m-rot': `${(i - 2) * 7}deg`,
+                  '--m-y': `${Math.abs(i - 2) * 7}px`,
+                }}
+              >
+                <img src={card.logo} alt={card.name} loading="eager" decoding="async" />
+                <span className="mstage-opd-abbr" style={{ color: card.accent }}>
+                  {card.abbr}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mstage-intro-foot">
+            <p className="mstage-subtitle">
+              Direktori terpadu perangkat daerah dan wilayah Kabupaten Purwakarta — mulai dari OPD, Kecamatan, Kelurahan, Desa, hingga Puskesmas.
+            </p>
+            <div className="mstage-cta-row">
+              <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
+                Jelajahi Folder
+              </button>
+              <button type="button" className="mstage-cta-link" onClick={onScrollToTable}>
+                Lihat Daftar →
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div ref={foldersAnchorRef} style={{ scrollMarginTop: '92px' }}>
+          <MasterFolderGrid
+            counts={counts}
+            activeJenis={activeJenis}
+            loading={loading}
+            onSelectJenis={onSelectJenis}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // MODE DESKTOP (>= 960px): Sticky Scroll Choreography 00:00 -> 00:06.5
+  return (
+    <section
+      ref={trackRef}
+      className={`mstage-scroll-track ${entered ? 'is-entered' : ''}`}
+      aria-label="Halaman Utama Data Master Kabupaten Purwakarta"
+    >
+      <div ref={stickyRef} className="mstage-sticky">
+        <div className="mstage-ambient-glow" aria-hidden="true" />
+
+        {/* LAPISAN 1: Intro Editorial + Tombol CTA (00:00 -> 00:03.0) */}
+        <div ref={introCopyRef} className="mstage-intro-copy">
+          <h1 className="mstage-headline">
+            <span className="mstage-headline-row">
+              {HEADLINE_LINE_1.map((w, i) => (
+                <span key={w} className="mstage-word" style={{ '--w-idx': i }}>
+                  {w}
+                </span>
+              ))}
+            </span>
+            <span className="mstage-headline-row">
+              {HEADLINE_LINE_2.map((w, i) => (
+                <span
+                  key={w}
+                  className={`mstage-word ${w.includes('Purwakarta') ? 'is-accent' : ''}`}
+                  style={{ '--w-idx': i + 4 }}
+                >
+                  {w}
+                </span>
+              ))}
+            </span>
+          </h1>
+        </div>
+
+        {/* LAPISAN 2: 5 Folder 3D Kaca Buram (Muncul saat scroll, folder OPD terbuka menerima kartu) */}
+        <div ref={foldersLayerRef} className="mstage-folders-layer">
+          <div ref={foldersAnchorRef} className="mstage-folders-inner">
+            <MasterFolderGrid
+              counts={counts}
+              activeJenis={activeJenis}
+              loading={loading}
+              onSelectJenis={onSelectJenis}
+              opdStageRef={opdStageRef}
+              opdReceiveProgress={opdReceive}
+              embedded={true}
+            />
+          </div>
+        </div>
+
+        {/* LAPISAN 3: Deck 7 Kartu Logo OPD (Mekar Kipas -> Kumpul -> Terbang Masuk ke Folder OPD) */}
+        <div ref={deckOriginRef} className="mstage-deck-stage" aria-hidden="true">
+          <span ref={badgeLeftRef} className="mstage-pill-tag is-blue is-pos-left">
+            {opdTotal} OPD Resmi
+          </span>
+          <span ref={badgeRightRef} className="mstage-pill-tag is-green is-pos-right">
+            {allUnitTotal} Unit Daerah
+          </span>
+
+          {HERO_OPD_CARDS.map((card, idx) => (
+            <div
+              key={card.abbr}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              className="mstage-opd-card"
+              style={{
+                background: card.bg,
+                zIndex: idx === 3 ? 14 : 10 + (3 - Math.abs(idx - 3)),
+              }}
+            >
+              <div className="mstage-opd-logo-frame">
+                <img src={card.logo} alt={card.name} loading="eager" decoding="async" />
+              </div>
+              <span className="mstage-opd-abbr" style={{ color: card.accent }}>
+                {card.abbr}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* LAPISAN 4: Subtitle + CTA + Petunjuk Scroll */}
+        <div ref={introFootRef} className="mstage-intro-foot">
+          <p className="mstage-subtitle">
+            Direktori terpadu perangkat daerah dan wilayah Kabupaten Purwakarta — meliputi OPD, Kecamatan, Kelurahan, Desa, hingga Puskesmas.
+          </p>
+          <div className="mstage-cta-row">
+            <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
+              Buka Folder Kategori
+            </button>
+            <button type="button" className="mstage-cta-link" onClick={onScrollToTable}>
+              Lihat Daftar Lengkap
+            </button>
+          </div>
+        </div>
+
+        <div ref={scrollHintRef} className="mstage-scroll-cue" aria-hidden="true">
+          <span>Gulir ke bawah untuk memasukkan kartu ke folder OPD</span>
+          <span className="mstage-scroll-arrow">↓</span>
+        </div>
+      </div>
+    </section>
+  );
+}

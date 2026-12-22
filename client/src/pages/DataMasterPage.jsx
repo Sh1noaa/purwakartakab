@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { getMasterSummary, getMasterList } from '../services/api.js';
-import PurwakartaHero from '../components/PurwakartaHero.jsx';
-import MasterFolderGrid from '../components/MasterFolderGrid.jsx';
+import MasterScrollStage from '../components/MasterScrollStage.jsx';
+import MasterEditorialSpotlight from '../components/MasterEditorialSpotlight.jsx';
 import DataTableCard from '../components/DataTableCard.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
@@ -222,15 +222,15 @@ export default function DataMasterPage({
 
   return (
     <div className="page-stack page-theme-amber">
-      {/* HERO UTAMA DATA MASTER */}
-      <PurwakartaHero
-        themeTone="amber"
-        headlinePrefix="Portal"
-        headlineHighlight="Data Master"
-        headlineLine2="Kabupaten Purwakarta"
-        subtitle="Pusat referensi data master perangkat daerah dan wilayah Kabupaten Purwakarta — mencakup OPD, Kecamatan, Kelurahan, Desa, hingga Puskesmas."
-        ctaLabel="Lihat Kategori Folder"
-        onCtaClick={() => folderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      {/* PANGGUNG UTAMA BERANIMASI (00:00-00:06.5): Intro Kartu OPD Mekar -> Masuk Folder OPD */}
+      <MasterScrollStage
+        counts={summary.counts}
+        totalAll={summary.totalAll}
+        activeJenis={jenisFilter}
+        loading={summary.loading}
+        onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
+        onScrollToTable={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        foldersAnchorRef={folderRef}
       />
 
       {error && (
@@ -239,15 +239,12 @@ export default function DataMasterPage({
         </div>
       )}
 
-      {/* KARTU FOLDER 3D KACA BURAM BERANIMASI (OPD, Kecamatan, Kelurahan, Desa, Puskesmas) */}
-      <div ref={folderRef} style={{ scrollMarginTop: '92px' }}>
-        <MasterFolderGrid
-          counts={summary.counts}
-          activeJenis={jenisFilter}
-          loading={summary.loading}
-          onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
-        />
-      </div>
+      {/* SOROTAN EDITORIAL (00:07-00:09.5) + STRIP LOGO INSTANSI (00:11) */}
+      <MasterEditorialSpotlight
+        counts={summary.counts}
+        onSelectJenis={handleSelectJenis}
+        onNavigate={onNavigate}
+      />
 
       {/* Bar Status Filter Aktif */}
       {isFiltered && (

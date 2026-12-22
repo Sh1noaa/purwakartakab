@@ -161,9 +161,20 @@ export default function MasterFolderGrid({
   activeJenis = 'all',
   loading = false,
   onSelectJenis,
+  opdStageRef,
+  opdReceiveProgress = 0,
+  embedded = false,
 }) {
+  // Saat kartu OPD sedang meluncur masuk (0.05..0.82), folder OPD terbuka menyambut;
+  // saat 0.82..1.0, kartu mendarat & tutup kaca memantul rapi.
+  const isOpdCatching = opdReceiveProgress > 0.05 && opdReceiveProgress < 0.82;
+  const isOpdSettled = opdReceiveProgress >= 0.82;
+
   return (
-    <section className="bento-card mfolder-section" aria-label="Ringkasan kategori Data Master">
+    <section
+      className={`${embedded ? 'mfolder-section is-embedded' : 'bento-card mfolder-section'}`}
+      aria-label="Ringkasan kategori Data Master"
+    >
       <div className="mfolder-section-head">
         <h2 className="flist-section-title">Kategori Data Master</h2>
         <p className="flist-section-hint">
@@ -176,20 +187,34 @@ export default function MasterFolderGrid({
           const count = Number(counts[folder.key] ?? 0);
           const isActive = activeJenis === folder.key;
           const isEmpty = !loading && count === 0;
+          const isOpd = folder.key === 'OPD';
 
           return (
             <button
               key={folder.key}
               type="button"
               role="listitem"
-              className={`mfolder-card is-tone-${folder.tone} ${isActive ? 'is-active' : ''} ${isEmpty ? 'is-empty' : ''}`}
+              className={[
+                'mfolder-card',
+                `is-tone-${folder.tone}`,
+                isActive ? 'is-active' : '',
+                isEmpty ? 'is-empty' : '',
+                isOpd && isOpdCatching ? 'is-receiving' : '',
+                isOpd && isOpdSettled ? 'is-received' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               style={{ '--folder-delay': `${index * 65}ms` }}
               onClick={() => onSelectJenis?.(isActive ? 'all' : folder.key)}
               aria-pressed={isActive}
               title={folder.desc}
             >
               {/* Wadah Folder 3D Kaca Buram */}
-              <div className="mfolder-stage" aria-hidden="true">
+              <div
+                ref={isOpd ? opdStageRef : undefined}
+                className="mfolder-stage"
+                aria-hidden="true"
+              >
                 {/* Lapisan Belakang + Tab Folder */}
                 <div className="mfolder-back">
                   <span className="mfolder-tab" />
