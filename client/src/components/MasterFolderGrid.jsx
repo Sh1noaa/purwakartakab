@@ -123,7 +123,7 @@ const FOLDER_DEFS = [
     title: 'Puskesmas',
     unit: 'puskesmas',
     tone: 'violet',
-    desc: 'Unit layanan kesehatan masyarakat (siap diisi via Admin)',
+    desc: 'Unit layanan kesehatan masyarakat (Puskesmas) Kabupaten Purwakarta',
     peeks: [
       { type: 'tile', label: 'UPTD', bg: '#ede9fe', color: '#6d28d9' },
       { type: 'tile', label: '+', bg: '#fce7f3', color: '#be185d' },
@@ -162,14 +162,9 @@ export default function MasterFolderGrid({
   loading = false,
   onSelectJenis,
   opdStageRef,
-  opdReceiveProgress = 0,
+  opdCardRef,
   embedded = false,
 }) {
-  // Saat kartu OPD sedang meluncur masuk (0.05..0.82), folder OPD terbuka menyambut;
-  // saat 0.82..1.0, kartu mendarat & tutup kaca memantul rapi.
-  const isOpdCatching = opdReceiveProgress > 0.05 && opdReceiveProgress < 0.82;
-  const isOpdSettled = opdReceiveProgress >= 0.82;
-
   return (
     <section
       className={`${embedded ? 'mfolder-section is-embedded' : 'bento-card mfolder-section'}`}
@@ -192,6 +187,7 @@ export default function MasterFolderGrid({
           return (
             <button
               key={folder.key}
+              ref={isOpd ? opdCardRef : undefined}
               type="button"
               role="listitem"
               className={[
@@ -199,8 +195,6 @@ export default function MasterFolderGrid({
                 `is-tone-${folder.tone}`,
                 isActive ? 'is-active' : '',
                 isEmpty ? 'is-empty' : '',
-                isOpd && isOpdCatching ? 'is-receiving' : '',
-                isOpd && isOpdSettled ? 'is-received' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}

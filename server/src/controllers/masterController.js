@@ -34,9 +34,9 @@ export async function getMasterSummary(req, res, next) {
     const params = [];
     let whereSql = '';
     if (search) {
-      whereSql = 'WHERE nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ?';
+      whereSql = 'WHERE nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ? OR domain LIKE ?';
       const like = `%${escapeLike(search)}%`;
-      params.push(like, like, like, like);
+      params.push(like, like, like, like, like);
     }
 
     const [groupRows] = await pool.query(
@@ -176,9 +176,9 @@ export async function getMasterList(req, res, next) {
       params.push(subJenis);
     }
     if (search) {
-      conditions.push('(nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ?)');
+      conditions.push('(nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ? OR domain LIKE ?)');
       const like = `%${escapeLike(search)}%`;
-      params.push(like, like, like, like);
+      params.push(like, like, like, like, like);
     }
 
     const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -196,7 +196,8 @@ export async function getMasterList(req, res, next) {
         nama_instansi AS namaInstansi,
         singkatan,
         jenis,
-        sub_jenis AS subJenis
+        sub_jenis AS subJenis,
+        domain
        FROM master_instansi
        ${whereSql}
        ORDER BY urutan ASC, id ASC

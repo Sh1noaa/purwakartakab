@@ -65,4 +65,28 @@ export const MASTER_INSTANSI_SEED = [
   { urutan: 54, nama: 'Kelurahan Cipaisan', singkatan: 'KEL. CIPAISAN', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
   { urutan: 55, nama: 'Kelurahan Sindangkasih', singkatan: 'KEL. SINDANGKASIH', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
   { urutan: 56, nama: 'Kelurahan Nagri Kidul', singkatan: 'KEL. NAGRI KIDUL', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+
+  // 57-76: 20 Puskesmas Kabupaten Purwakarta
+  { urutan: 57, nama: 'Puskesmas Bojong', singkatan: 'PKM BOJONG', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmbojong.purwakartakab.go.id' },
+  { urutan: 58, nama: 'Puskesmas Bungursari', singkatan: 'PKM BUNGURSARI', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmbungursari.purwakartakab.go.id' },
+  { urutan: 59, nama: 'Puskesmas Campaka', singkatan: 'PKM CAMPAKA', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmcampaka.purwakartakab.go.id' },
+  { urutan: 60, nama: 'Puskesmas Cibatu', singkatan: 'PKM CIBATU', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmcibatu.purwakartakab.go.id' },
+  { urutan: 61, nama: 'Puskesmas Jatiluhur', singkatan: 'PKM JATILUHUR', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmjatiluhur.purwakartakab.go.id' },
+  { urutan: 62, nama: 'Puskesmas Kiarapedes', singkatan: 'PKM KIARAPEDES', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmkiarapedes.purwakartakab.go.id' },
+  { urutan: 63, nama: 'Puskesmas Koncara', singkatan: 'PKM KONCARA', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmkoncara.purwakartakab.go.id' },
+  { urutan: 64, nama: 'Puskesmas Maniis', singkatan: 'PKM MANIIS', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmmaniis.purwakartakab.go.id' },
+  { urutan: 65, nama: 'Puskesmas Maracang', singkatan: 'PKM MARACANG', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmmaracang.purwakartakab.go.id' },
+  { urutan: 66, nama: 'Puskesmas Mulyamekar', singkatan: 'PKM MULYAMEKAR', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmmulyamekar.purwakartakab.go.id' },
+  { urutan: 67, nama: 'Puskesmas Munjuljaya', singkatan: 'PKM MUNJULJAYA', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmmunjuljaya.purwakartakab.go.id' },
+  { urutan: 68, nama: 'Puskesmas Pasawahan', singkatan: 'PKM PASAWAHAN', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmpasawahan.purwakartakab.go.id' },
+  { urutan: 69, nama: 'Puskesmas Plered', singkatan: 'PKM PLERED', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmplered.purwakartakab.go.id' },
+  { urutan: 70, nama: 'Puskesmas Pondoksalam', singkatan: 'PKM PONDOKSALAM', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmpondoksalam.purwakartakab.go.id' },
+  { urutan: 71, nama: 'Puskesmas Sukasari', singkatan: 'PKM SUKASARI', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmsukasari.purwakartakab.go.id' },
+  { urutan: 72, nama: 'Puskesmas Wanayasa', singkatan: 'PKM WANAYASA', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmwanayasa.purwakartakab.go.id' },
+  { urutan: 73, nama: 'Puskesmas Purwakarta', singkatan: 'PKM PURWAKARTA', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmpurwakarta.purwakartakab.go.id' },
+  { urutan: 74, nama: 'Puskesmas Tegalwaru', singkatan: 'PKM TEGALWARU', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmtegalwaru.purwakartakab.go.id' },
+  { urutan: 75, nama: 'Puskesmas Sukatani', singkatan: 'PKM SUKATANI', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmsukatani.purwakartakab.go.id' },
+  { urutan: 76, nama: 'Puskesmas Darangdan', singkatan: 'PKM DARANGDAN', jenis: 'Puskesmas', subJenis: 'Puskesmas', domain: 'pkmdarangdan.purwakartakab.go.id' },
 ];
+
+export const PUSKESMAS_MASTER_SEED = MASTER_INSTANSI_SEED.filter((item) => item.jenis === 'Puskesmas');

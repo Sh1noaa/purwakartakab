@@ -17,6 +17,7 @@ const TRUST_LOGOS = [
 
 /**
  * Bagian Editorial Spotlight (mengacu pada segmen 00:07 – 00:09.5 video referensi)
+ * dengan 3 foto ikon Purwakarta (Taman Maya Datar, Jembatan Cisomang, Taman Air Mancur Sri Baduga)
  * dipadukan dengan strip logo instansi tipis & lega (seleksi terbaik dari segmen 00:11).
  */
 export default function MasterEditorialSpotlight({ counts = {}, onSelectJenis, onNavigate }) {
@@ -29,42 +30,51 @@ export default function MasterEditorialSpotlight({ counts = {}, onSelectJenis, o
         eyebrow: 'PERANGKAT DAERAH PURWAKARTA',
         titleMain: 'Gerbang data',
         titleMuted: 'instansi daerah.',
-        badge: '@purwakarta',
+        badge: 'Taman Maya Datar',
         ctaLabel: `Lihat ${counts.OPD ?? 30} OPD`,
-        captionTitle: '30 Organisasi Perangkat Daerah Terdata',
+        captionTitle: `${counts.OPD ?? 30} Organisasi Perangkat Daerah Terdata`,
         captionDesc:
           'Mencakup 19 Dinas, 6 Badan, 2 Sekretariat, Inspektorat, RSUD Bayu Asih, dan Satpol PP dalam satu referensi resmi.',
+        image: '/assets/spotlight/taman-maya-datar.jpg',
+        imageAlt: 'Taman Maya Datar Pemerintah Kabupaten Purwakarta',
+        imagePos: 'center 42%',
         tone: 'warm',
         action: () => onSelectJenis?.('OPD', true),
       },
       {
         id: 'wilayah',
-        eyebrow: 'CAKUPAN WILAYAH ADMINISTRASI',
+        eyebrow: 'CAKUPAN WILAYAH & KESEHATAN',
         titleMain: 'Terhubung dari',
-        titleMuted: 'kecamatan & kelurahan.',
-        badge: '17 Kec · 9 Kel',
-        ctaLabel: 'Lihat Kecamatan',
-        captionTitle: '17 Kecamatan & 9 Kelurahan Resmi',
+        titleMuted: 'kecamatan & puskesmas.',
+        badge: 'Jembatan Cisomang',
+        ctaLabel: `Lihat ${counts.Puskesmas ?? 20} Puskesmas`,
+        captionTitle: `${counts.Kecamatan ?? 17} Kecamatan, ${counts.Kelurahan ?? 9} Kelurahan & ${counts.Puskesmas ?? 20} Puskesmas`,
         captionDesc:
-          'Struktur administrasi kewilayahan Kabupaten Purwakarta tersusun rapi untuk memudahkan pencarian unit layanan terdekat.',
+          'Unit kewilayahan dan layanan kesehatan masyarakat Kabupaten Purwakarta tersusun rapi untuk memudahkan pencarian warga.',
+        image: '/assets/spotlight/jembatan-cisomang.webp',
+        imageAlt: 'Jembatan Cisomang Kabupaten Purwakarta',
+        imagePos: 'center 52%',
         tone: 'sky',
-        action: () => onSelectJenis?.('Kecamatan', true),
+        action: () => onSelectJenis?.('Puskesmas', true),
       },
       {
         id: 'desa',
         eyebrow: 'EKOSISTEM DIGITAL DESA',
         titleMain: 'Jaringan luas',
         titleMuted: 'desa Purwakarta.',
-        badge: `${counts.Desa ?? 133} Desa`,
+        badge: 'Sri Baduga',
         ctaLabel: 'Buka Website Desa.id',
         captionTitle: `${counts.Desa ?? 133} Desa Terintegrasi Domain Resmi`,
         captionDesc:
           'Setiap desa terhubung dengan direktori website resmi *.desa.id serta katalog layanan publik Kabupaten Purwakarta.',
+        image: '/assets/spotlight/sri-baduga-hd.webp',
+        imageAlt: 'Taman Air Mancur Sri Baduga Kabupaten Purwakarta',
+        imagePos: 'center 38%',
         tone: 'emerald',
         action: () => onNavigate?.('desa'),
       },
     ],
-    [counts.OPD, counts.Desa, onSelectJenis, onNavigate]
+    [counts.OPD, counts.Kecamatan, counts.Kelurahan, counts.Puskesmas, counts.Desa, onSelectJenis, onNavigate]
   );
 
   const current = slides[slideIdx] || slides[0];
@@ -88,18 +98,22 @@ export default function MasterEditorialSpotlight({ counts = {}, onSelectJenis, o
         </span>
       </div>
 
-      {/* Banner Editorial Lebar Bersudut Bulat + Kontrol Minimalis (Persis 00:08.5) */}
+      {/* Banner Editorial Lebar Bersudut Bulat + 3 Foto Ikon Purwakarta */}
       <div className={`mspot-banner is-tone-${current.tone}`}>
-        <img
-          src="/assets/sri-baduga.webp"
-          alt="Ikon Taman Air Mancur Sri Baduga Kabupaten Purwakarta"
-          className="mspot-banner-img"
-          loading="lazy"
-          decoding="async"
-        />
+        {slides.map((s, idx) => (
+          <img
+            key={s.id}
+            src={s.image}
+            alt={s.imageAlt}
+            className={`mspot-banner-img ${idx === slideIdx ? 'is-current' : ''}`}
+            style={{ objectPosition: s.imagePos }}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        ))}
         <div className="mspot-banner-scrim" aria-hidden="true" />
 
-        {/* Indikator Vertikal Kiri Atas (seperti kapsul vertikal di 00:08.5 video) */}
+        {/* Indikator Vertikal Kiri Atas */}
         <div className="mspot-vert-dots" role="tablist" aria-label="Pilih sorotan">
           {slides.map((s, idx) => (
             <button

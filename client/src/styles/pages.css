@@ -2318,7 +2318,7 @@
 }
 
 .mfolder-title {
-  font-size: 1.04rem;
+  font-size: 1.14rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: #111827;
@@ -2328,11 +2328,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.22rem 0.72rem;
+  padding: 0.28rem 0.86rem;
   border-radius: 999px;
   background: #f1f5f9;
-  color: #64748b;
-  font-size: 0.77rem;
+  color: #475569;
+  font-size: 0.86rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.18s ease, color 0.18s ease;
@@ -2349,11 +2349,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.24rem 0.72rem;
+  padding: 0.28rem 0.82rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.master-domain-link {
+  color: var(--brand-blue-text);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.master-domain-link:hover {
+  text-decoration: underline;
 }
 
 .master-jenis-pill.is-blue { background: #dbeafe; color: #083363; }
@@ -2367,17 +2378,17 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.4rem;
-  margin-top: 0.2rem;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
 }
 
 .master-sub-pill {
   border: 1px solid var(--border-default);
   background: #ffffff;
   color: var(--text-secondary);
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  padding: 0.28rem 0.72rem;
+  padding: 0.34rem 0.84rem;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -2440,31 +2451,31 @@
 .master-hub-card.is-tone-green { background: #ecfdf5; border-color: #6ee7b7; }
 
 .master-hub-badge {
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 0.18rem 0.56rem;
+  padding: 0.22rem 0.68rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   color: #334155;
 }
 
 .master-hub-title {
-  font-size: 1.05rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: #09090b;
 }
 
 .master-hub-desc {
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: #52525b;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #4b5563;
 }
 
 .master-hub-cta {
-  margin-top: 0.25rem;
-  font-size: 0.78rem;
+  margin-top: 0.3rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: #0f172a;
 }
@@ -2526,15 +2537,39 @@
 
 /* =========================================================
    DATA MASTER — PANGGUNG SCROLL CHOREOGRAPHY (00:00 – 00:06.5)
-   Intro 7 Kartu Logo OPD Mekar -> Kumpul -> Masuk ke Folder OPD
+   Menyatu dengan latar putih polos (tanpa border/frame di landing utama)
    ========================================================= */
+body.is-master-page {
+  background-color: #ffffff;
+}
+
+body.is-master-page .flist-section-hint {
+  font-size: 0.96rem;
+}
+
 .mfolder-section.is-embedded {
   background: transparent;
   border: none;
   box-shadow: none;
   border-radius: 0;
   padding: 0;
-  gap: 1.65rem;
+  gap: 1.75rem;
+}
+
+/* Optimasi GPU: nonaktifkan heavy backdrop-filter saat kartu sedang meluncur (tampilan kaca tetap identik!) */
+.mstage-sticky.is-flying .mfolder-front {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(241, 245, 249, 0.94) 58%,
+    rgba(232, 238, 246, 0.97) 100%
+  );
+}
+
+.mfolder-stage {
+  contain: layout style;
 }
 
 /* Saat folder OPD membuka flap untuk menerima kartu logo OPD dari tengah */
@@ -2559,7 +2594,7 @@
 
 /* Saat kartu baru saja masuk sempurna: pantulan lembut & highlight pill jumlah */
 .mfolder-card.is-received .mfolder-stage {
-  animation: opdFolderCatchBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: opdFolderCatchBounce 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .mfolder-card.is-received .mfolder-count-pill {
@@ -2575,7 +2610,7 @@
 
 .mstage-scroll-track {
   position: relative;
-  height: 225vh;
+  height: 210vh;
   width: 100%;
 }
 
@@ -2583,35 +2618,25 @@
   position: sticky;
   top: 82px;
   height: calc(100vh - 96px);
-  min-height: 600px;
-  max-height: 780px;
-  border-radius: 28px;
-  background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 34px rgba(15, 23, 42, 0.045);
+  min-height: 590px;
+  max-height: 760px;
+  border-radius: 0;
+  background: #ffffff;
+  border: none;
+  box-shadow: none;
   overflow: hidden;
+  contain: layout style paint;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem clamp(1.25rem, 3vw, 2.5rem);
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem);
 }
 
-.mstage-ambient-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 22% 18%, rgba(254, 240, 199, 0.42) 0%, transparent 45%),
-    radial-gradient(circle at 80% 24%, rgba(219, 234, 254, 0.42) 0%, transparent 46%),
-    radial-gradient(circle at 50% 88%, rgba(241, 245, 249, 0.72) 0%, transparent 55%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Lapisan 1: Headline Editorial Word-by-Word Reveal (00:00 – 00:01.2) */
+/* Lapisan 1: Headline Editorial Word-by-Word Reveal (tanpa blur filter berat) */
 .mstage-intro-copy {
   position: absolute;
-  top: clamp(2.1rem, 6.5vh, 4rem);
+  top: clamp(1.8rem, 5.8vh, 3.6rem);
   left: 0;
   right: 0;
   z-index: 5;
@@ -2629,7 +2654,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.08em;
-  font-size: clamp(2.25rem, 4.5vw, 3.65rem);
+  font-size: clamp(2.35rem, 4.7vw, 3.8rem);
   font-weight: 700;
   line-height: 1.07;
   letter-spacing: -0.045em;
@@ -2646,19 +2671,16 @@
 .mstage-word {
   display: inline-block;
   opacity: 0;
-  filter: blur(8px);
   transform: translate3d(0, 18px, 0);
   transition:
-    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--w-idx, 0) * 75ms);
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--w-idx, 0) * 65ms);
 }
 
 .mstage-scroll-track.is-entered .mstage-word,
 .mstage-mobile-hero.is-entered .mstage-word {
   opacity: 1;
-  filter: blur(0);
   transform: translate3d(0, 0, 0);
 }
 
@@ -2678,7 +2700,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.75rem clamp(1rem, 2.5vw, 2.25rem);
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem);
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
@@ -2689,12 +2711,12 @@
   max-width: 1180px;
 }
 
-/* Lapisan 3: Deck 7 Kartu Logo OPD (Mekar -> Kumpul -> Terbang Masuk ke Folder OPD) */
+/* Lapisan 3: Deck 7 Kartu Logo OPD */
 .mstage-deck-stage {
   position: relative;
   width: 100%;
   height: 170px;
-  margin-top: 2.2rem;
+  margin-top: 2rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2708,9 +2730,7 @@
   height: 146px;
   border-radius: 22px;
   border: 3.5px solid #ffffff;
-  box-shadow:
-    0 16px 34px rgba(15, 23, 42, 0.12),
-    0 3px 8px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.11);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2718,15 +2738,15 @@
   gap: 0.55rem;
   padding: 0.75rem 0.6rem;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .mstage-opd-logo-frame {
   width: 78px;
   height: 78px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2741,50 +2761,17 @@
 }
 
 .mstage-opd-abbr {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1;
   text-align: center;
 }
 
-/* Floating Pill Tags (seperti @coptin biru & @erczlm hijau di 00:02 video) */
-.mstage-pill-tag {
-  position: absolute;
-  z-index: 18;
-  padding: 0.36rem 0.88rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #ffffff;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
-  white-space: nowrap;
-  will-change: transform, opacity;
-}
-
-.mstage-pill-tag.is-blue {
-  background: #2563eb;
-}
-
-.mstage-pill-tag.is-green {
-  background: #16a34a;
-}
-
-.mstage-pill-tag.is-pos-left {
-  left: calc(50% - 256px);
-  top: -34px;
-}
-
-.mstage-pill-tag.is-pos-right {
-  right: calc(50% - 256px);
-  top: -28px;
-}
-
-/* Lapisan 4: Subtitle + CTA Pill Gelap (00:02 video) */
+/* Lapisan 4: Subtitle + CTA Pill Gelap */
 .mstage-intro-foot {
   position: absolute;
-  bottom: clamp(3rem, 7vh, 4.6rem);
+  bottom: clamp(2.9rem, 6.5vh, 4.4rem);
   left: 0;
   right: 0;
   z-index: 6;
@@ -2799,10 +2786,10 @@
 
 .mstage-subtitle {
   margin: 0;
-  max-width: 520px;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: #52525b;
+  max-width: 560px;
+  font-size: 1.03rem;
+  line-height: 1.58;
+  color: #4b5563;
 }
 
 .mstage-cta-row {
@@ -2817,28 +2804,27 @@
   border: none;
   background: #18181b;
   color: #ffffff;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   font-weight: 700;
-  padding: 0.76rem 1.5rem;
+  padding: 0.82rem 1.65rem;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.18);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.16);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
 .mstage-cta-primary:hover {
   background: #09090b;
   transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(24, 24, 27, 0.24);
 }
 
 .mstage-cta-link {
   border: none;
   background: transparent;
   color: #3f3f46;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  padding: 0.5rem 0.6rem;
+  padding: 0.55rem 0.65rem;
   cursor: pointer;
   transition: color 0.16s ease;
 }
@@ -2849,16 +2835,16 @@
 
 .mstage-scroll-cue {
   position: absolute;
-  bottom: 1.05rem;
+  bottom: 0.95rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  color: #71717a;
+  color: #6b7280;
   pointer-events: none;
 }
 
@@ -2873,7 +2859,7 @@
 }
 
 /* =========================================================
-   MOBILE / TABLET (< 960px) — Ringkas & Responsif Tanpa Scroll-Hijack
+   MOBILE / TABLET (< 960px) — Tanpa Border, Menyatu Latar Putih
    ========================================================= */
 .mstage-mobile-stack {
   display: flex;
@@ -2882,14 +2868,15 @@
 }
 
 .mstage-mobile-hero {
-  background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
-  border: 1px solid var(--border-subtle);
-  border-radius: 24px;
-  padding: 2rem 1.15rem 1.85rem;
+  background: #ffffff;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 1.6rem 0.5rem 1.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.4rem;
   overflow: hidden;
   position: relative;
 }
@@ -2901,34 +2888,34 @@
 }
 
 .mstage-mobile-hero .mstage-headline {
-  font-size: clamp(1.75rem, 7vw, 2.45rem);
+  font-size: clamp(1.85rem, 7.2vw, 2.5rem);
 }
 
 .mstage-mobile-fan {
   position: relative;
   width: 100%;
-  height: 152px;
+  height: 144px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0.4rem 0 0.1rem;
+  margin: 0.25rem 0 0;
 }
 
 .mstage-opd-card.is-mobile {
-  width: 84px;
-  height: 98px;
+  width: 86px;
+  height: 100px;
   border-radius: 16px;
   border-width: 2.5px;
   padding: 0.45rem 0.35rem;
   gap: 0.32rem;
   transform: translate3d(var(--m-offset, 0px), var(--m-y, 0px), 0) rotate(var(--m-rot, 0deg));
-  animation: mobileCardPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: calc(var(--m-idx, 0) * 70ms + 180ms);
+  animation: mobileCardPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--m-idx, 0) * 65ms + 140ms);
 }
 
 .mstage-opd-card.is-mobile img {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
   background: #ffffff;
   border-radius: 10px;
@@ -2936,34 +2923,18 @@
 }
 
 .mstage-opd-card.is-mobile .mstage-opd-abbr {
-  font-size: 0.58rem;
+  font-size: 0.64rem;
 }
 
 @keyframes mobileCardPop {
   from {
     opacity: 0;
-    transform: translate3d(0, 32px, 0) scale(0.84);
+    transform: translate3d(0, 28px, 0) scale(0.86);
   }
   to {
     opacity: 1;
     transform: translate3d(var(--m-offset, 0px), var(--m-y, 0px), 0) rotate(var(--m-rot, 0deg)) scale(1);
   }
-}
-
-.mstage-pill-tag.is-mobile-left {
-  left: 6%;
-  top: -2px;
-  font-size: 0.7rem;
-  padding: 0.28rem 0.68rem;
-  transform: rotate(-6deg);
-}
-
-.mstage-pill-tag.is-mobile-right {
-  right: 6%;
-  top: 2px;
-  font-size: 0.7rem;
-  padding: 0.28rem 0.68rem;
-  transform: rotate(5deg);
 }
 
 /* =========================================================
@@ -2977,6 +2948,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  contain: layout style;
 }
 
 .mspot-head {
@@ -2994,20 +2966,20 @@
 }
 
 .mspot-eyebrow {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #71717a;
+  color: #6b7280;
 }
 
 .mspot-heading {
   margin: 0;
-  font-size: clamp(1.75rem, 3.3vw, 2.65rem);
+  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.04em;
-  animation: mspotFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mspotFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mspot-heading-dark {
@@ -3021,26 +2993,26 @@
 .mspot-pill-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.42rem 0.95rem;
+  padding: 0.46rem 1.05rem;
   border-radius: 999px;
   background: #18181b;
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  transform: rotate(5deg);
+  transform: rotate(4deg);
   box-shadow: 0 10px 22px rgba(24, 24, 27, 0.16);
 }
 
 .mspot-banner {
   position: relative;
-  height: clamp(270px, 34vw, 370px);
+  height: clamp(290px, 36vw, 390px);
   border-radius: 24px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 1.5rem;
+  padding: 1.65rem;
   isolation: isolate;
 }
 
@@ -3050,13 +3022,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
   z-index: -2;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 
-.mspot-banner:hover .mspot-banner-img {
-  transform: scale(1.03);
+.mspot-banner-img.is-current {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.mspot-banner:hover .mspot-banner-img.is-current {
+  transform: scale(1.025);
 }
 
 .mspot-banner-scrim {
@@ -3068,32 +3047,32 @@
 
 .mspot-banner.is-tone-warm .mspot-banner-scrim {
   background: linear-gradient(
-    115deg,
-    rgba(217, 119, 6, 0.76) 0%,
-    rgba(194, 65, 12, 0.56) 46%,
-    rgba(15, 23, 42, 0.72) 100%
+    180deg,
+    rgba(15, 23, 42, 0.12) 0%,
+    rgba(15, 23, 42, 0.34) 48%,
+    rgba(15, 23, 42, 0.82) 100%
   );
 }
 
 .mspot-banner.is-tone-sky .mspot-banner-scrim {
   background: linear-gradient(
-    115deg,
-    rgba(11, 92, 173, 0.78) 0%,
-    rgba(14, 116, 144, 0.56) 48%,
-    rgba(15, 23, 42, 0.74) 100%
+    180deg,
+    rgba(15, 23, 42, 0.10) 0%,
+    rgba(12, 74, 110, 0.36) 50%,
+    rgba(15, 23, 42, 0.82) 100%
   );
 }
 
 .mspot-banner.is-tone-emerald .mspot-banner-scrim {
   background: linear-gradient(
-    115deg,
-    rgba(5, 150, 105, 0.78) 0%,
-    rgba(15, 118, 110, 0.58) 48%,
-    rgba(15, 23, 42, 0.74) 100%
+    180deg,
+    rgba(15, 23, 42, 0.12) 0%,
+    rgba(6, 78, 59, 0.36) 50%,
+    rgba(15, 23, 42, 0.84) 100%
   );
 }
 
-/* Kapsul indikator vertikal kiri atas (seperti 00:08.5 video) */
+/* Kapsul indikator vertikal kiri atas */
 .mspot-vert-dots {
   position: absolute;
   top: 1.25rem;
@@ -3103,9 +3082,9 @@
   gap: 0.4rem;
   padding: 0.38rem 0.32rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .mspot-vdot {
@@ -3113,10 +3092,10 @@
   height: 12px;
   border-radius: 999px;
   border: none;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.72);
   cursor: pointer;
   padding: 0;
-  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
 .mspot-vdot.is-active {
@@ -3125,26 +3104,26 @@
 }
 
 .mspot-banner-copy {
-  max-width: 540px;
-  margin-bottom: 1.15rem;
+  max-width: 580px;
+  margin-bottom: 1.2rem;
   color: #ffffff;
-  animation: mspotFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mspotFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mspot-caption-title {
   display: block;
-  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
   font-weight: 700;
   letter-spacing: -0.025em;
-  margin-bottom: 0.35rem;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+  margin-bottom: 0.4rem;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
 }
 
 .mspot-caption-desc {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .mspot-banner-bar {
@@ -3158,12 +3137,12 @@
   border: none;
   background: #ffffff;
   color: #09090b;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  padding: 0.62rem 1.25rem;
+  padding: 0.68rem 1.38rem;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
   transition: transform 0.18s ease, background-color 0.18s ease;
 }
 
@@ -3175,17 +3154,17 @@
 .mspot-arrows {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .mspot-arrow-btn {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   color: #09090b;
-  font-size: 1.2rem;
+  font-size: 1.28rem;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -3212,7 +3191,7 @@
 
 /* Strip Minimalis Logo Instansi (Seleksi dari 00:11 video) */
 .mspot-trust-block {
-  padding-top: 0.75rem;
+  padding-top: 0.85rem;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -3228,10 +3207,10 @@
 }
 
 .mspot-trust-title {
-  font-size: 1.05rem;
+  font-size: 1.12rem;
   font-weight: 500;
   letter-spacing: -0.02em;
-  color: #71717a;
+  color: #6b7280;
 }
 
 .mspot-trust-title strong {
@@ -3240,8 +3219,8 @@
 }
 
 .mspot-trust-sub {
-  font-size: 0.78rem;
-  color: #71717a;
+  font-size: 0.88rem;
+  color: #6b7280;
 }
 
 .mspot-trust-strip {
@@ -3249,13 +3228,13 @@
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  padding: 0.35rem 0;
+  padding: 0.4rem 0;
 }
 
 .mspot-trust-track {
   display: flex;
   align-items: center;
-  gap: 2.1rem;
+  gap: 2.2rem;
   width: max-content;
   animation: mspotLogoScroll 36s linear infinite;
 }
@@ -3267,14 +3246,14 @@
 .mspot-trust-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  color: #71717a;
-  font-size: 0.8rem;
+  gap: 0.58rem;
+  color: #6b7280;
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   white-space: nowrap;
-  opacity: 0.76;
-  filter: grayscale(0.65);
+  opacity: 0.82;
+  filter: grayscale(0.55);
   transition: opacity 0.2s ease, filter 0.2s ease, color 0.2s ease;
 }
 
@@ -3285,8 +3264,8 @@
 }
 
 .mspot-trust-item img {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 7px;
   object-fit: contain;
   background: #ffffff;
@@ -3301,16 +3280,16 @@
 
 @media (max-width: 640px) {
   .mspot-banner {
-    height: 300px;
-    padding: 1.1rem;
+    height: 310px;
+    padding: 1.15rem;
   }
 
   .mspot-pill-badge {
-    font-size: 0.72rem;
-    padding: 0.32rem 0.72rem;
+    font-size: 0.78rem;
+    padding: 0.36rem 0.82rem;
   }
 
   .mspot-caption-desc {
-    font-size: 0.8rem;
+    font-size: 0.86rem;
   }
 }

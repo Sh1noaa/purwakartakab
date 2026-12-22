@@ -1,6 +1,6 @@
 import pool from './db.js';
 import { hashPassword } from '../utils/authCrypto.js';
-import { MASTER_INSTANSI_SEED } from '../scripts/masterInstansiData.js';
+import { MASTER_INSTANSI_SEED, PUSKESMAS_MASTER_SEED } from '../scripts/masterInstansiData.js';
 
 async function columnExists(tableName, colName) {
   const [rows] = await pool.query(
@@ -108,6 +108,7 @@ export async function ensureSchemaAndAdmin() {
       \`singkatan\` VARCHAR(60) DEFAULT NULL,
       \`jenis\` ENUM('OPD','Kecamatan','Kelurahan','Desa','Puskesmas') NOT NULL DEFAULT 'OPD',
       \`sub_jenis\` VARCHAR(60) NOT NULL DEFAULT 'Dinas',
+      \`domain\` VARCHAR(180) DEFAULT NULL,
       \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (\`id\`),
@@ -117,19 +118,40 @@ export async function ensureSchemaAndAdmin() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
-  // Auto-seed 56 Data Master Perangkat Daerah (30 OPD, 17 Kecamatan, 9 Kelurahan) bila tabel masih kosong
+  // Tambahkan kolom domain bila tabel lama belum memilikinya
+  const [domainCol] = await pool.query("SHOW COLUMNS FROM `master_instansi` LIKE 'domain'");
+  if (domainCol.length === 0) {
+    await pool.query('ALTER TABLE `master_instansi` ADD COLUMN `domain` VARCHAR(180) DEFAULT NULL AFTER `sub_jenis`');
+  }
+
+  // Auto-seed seluruh Data Master bila tabel masih kosong
   const [[masterCountRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM master_instansi');
   if (Number(masterCountRow?.cnt || 0) === 0 && MASTER_INSTANSI_SEED.length > 0) {
-    const placeholders = MASTER_INSTANSI_SEED.map(() => '(?, ?, ?, ?, ?)').join(', ');
+    const placeholders = MASTER_INSTANSI_SEED.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
     const values = [];
     for (const item of MASTER_INSTANSI_SEED) {
-      values.push(item.urutan, item.nama, item.singkatan || null, item.jenis, item.subJenis);
+      values.push(item.urutan, item.nama, item.singkatan || null, item.jenis, item.subJenis, item.domain || null);
     }
     await pool.query(
-      `INSERT IGNORE INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis)
+      `INSERT IGNORE INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis, domain)
        VALUES ${placeholders}`,
       values
     );
+  } else if (PUSKESMAS_MASTER_SEED.length > 0) {
+    // Auto-seed 20 Puskesmas jika belum ada di tabel master_instansi
+    const [[pkmCountRow]] = await pool.query("SELECT COUNT(*) AS cnt FROM master_instansi WHERE jenis = 'Puskesmas'");
+    if (Number(pkmCountRow?.cnt || 0) === 0) {
+      const placeholders = PUSKESMAS_MASTER_SEED.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
+      const values = [];
+      for (const item of PUSKESMAS_MASTER_SEED) {
+        values.push(item.urutan, item.nama, item.singkatan || null, item.jenis, item.subJenis, item.domain || null);
+      }
+      await pool.query(
+        `INSERT IGNORE INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis, domain)
+         VALUES ${placeholders}`,
+        values
+      );
+    }
   }
 
   // Bersihkan sesi kedaluwarsa

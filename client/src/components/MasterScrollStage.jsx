@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MasterFolderGrid from './MasterFolderGrid.jsx';
 
-// 7 kartu logo OPD resmi yang mekar di tengah lalu masuk ke dalam folder OPD saat scroll
+// 7 kartu logo OPD resmi yang mekar di tengah lalu masuk ke dalam folder OPD saat scroll ke bawah
 const HERO_OPD_CARDS = [
   {
     abbr: 'BAPENDA',
@@ -9,7 +9,6 @@ const HERO_OPD_CARDS = [
     logo: '/assets/logo-dinas/bapenda.jpg',
     bg: 'linear-gradient(155deg, #fff7ed 0%, #ffedd5 100%)',
     accent: '#c2410c',
-    // Posisi mekar melengkung seperti 00:02 pada video referensi
     fanX: -278,
     fanY: 26,
     fanRot: -11,
@@ -87,7 +86,7 @@ const HEADLINE_LINE_1 = ['Satu', 'portal', 'untuk', 'data'];
 const HEADLINE_LINE_2 = ['master', 'Purwakarta.'];
 
 function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
+  return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 function easeOutCubic(t) {
@@ -107,6 +106,10 @@ function easeOutBack(t) {
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
+function mapRange(val, inMin, inMax) {
+  return clamp01((val - inMin) / (inMax - inMin));
+}
+
 function getLayoutPosInSticky(el, ancestor) {
   let x = 0;
   let y = 0;
@@ -119,13 +122,8 @@ function getLayoutPosInSticky(el, ancestor) {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
-function mapRange(val, inMin, inMax) {
-  return clamp01((val - inMin) / (inMax - inMin));
-}
-
 export default function MasterScrollStage({
   counts = {},
-  totalAll = 0,
   activeJenis = 'all',
   loading = false,
   onSelectJenis,
@@ -136,11 +134,10 @@ export default function MasterScrollStage({
   const stickyRef = useRef(null);
   const deckOriginRef = useRef(null);
   const opdStageRef = useRef(null);
+  const opdCardRef = useRef(null);
   const cardRefs = useRef([]);
   const introCopyRef = useRef(null);
   const introFootRef = useRef(null);
-  const badgeLeftRef = useRef(null);
-  const badgeRightRef = useRef(null);
   const foldersLayerRef = useRef(null);
   const scrollHintRef = useRef(null);
 
@@ -148,8 +145,6 @@ export default function MasterScrollStage({
     typeof window !== 'undefined' ? window.innerWidth >= 960 : true
   );
   const [entered, setEntered] = useState(false);
-  const [opdReceive, setOpdReceive] = useState(0);
-  const opdReceiveRef = useRef(0);
 
   // Deteksi desktop vs mobile agar animasi sticky scroll khusus desktop
   useEffect(() => {
@@ -160,7 +155,7 @@ export default function MasterScrollStage({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Trigger animasi masuk (00:00 -> 00:02.5) segera setelah mount
+  // Trigger animasi masuk (00:00 -> 00:02.0) segera setelah mount
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
       setEntered(true);
@@ -181,7 +176,6 @@ export default function MasterScrollStage({
     const oCx = o.x + o.w / 2;
     const oCy = o.y + o.h / 2;
     const tCx = t.x + t.w / 2;
-    // Tepat di saku atas folder OPD (40% tinggi stage folder)
     const tCy = t.y + t.h * 0.40;
     return {
       dx: tCx - oCx,
@@ -189,154 +183,211 @@ export default function MasterScrollStage({
     };
   }, []);
 
-  // Scroll-scrubbed damped-spring loop (60fps GPU-composited)
+  // Scroll-scrubbed GPU loop (ZERO React setState saat scroll, 60-144Hz delta-time normalized,
+  // dan ONE-WAY: animasi hanya berjalan saat scroll ATAS -> BAWAH; rewind BAWAH -> ATAS langsung instan tanpa animasi)
   useEffect(() => {
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!isDesktop || reducedMotion) {
-      setOpdReceive(1);
       return undefined;
     }
 
     let targetP = 0;
     let smoothP = 0;
+    let prevRawP = 0;
+    let isRewinding = false;
     let rafId = 0;
     let running = false;
     let cachedTarget = null;
-    let introFactor = 0;
-    const mountTime = performance.now();
+    let cachedTrackTop = 0;
+    let cachedTravel = 1;
+    let lastNow = performance.now();
+    const mountTime = lastNow;
 
-    const computeScrollP = () => {
+    const refreshMetrics = () => {
       const track = trackRef.current;
-      if (!track) return 0;
-      const rect = track.getBoundingClientRect();
-      const stickyH = stickyRef.current?.offsetHeight || window.innerHeight - 96;
-      const travel = Math.max(1, track.offsetHeight - stickyH);
-      // Offset top sticky = 82px
-      const scrolled = 82 - rect.top;
-      return clamp01(scrolled / travel);
+      const sticky = stickyRef.current;
+      if (!track || !sticky) return;
+      cachedTrackTop = track.getBoundingClientRect().top + window.scrollY;
+      cachedTravel = Math.max(1, track.offsetHeight - sticky.offsetHeight);
+      cachedTarget = measureFlightTarget();
     };
 
-    const applyFrame = (p, introT) => {
-      // Fase animasi masuk (00:00 - 00:02.0): naik dari bawah lalu mekar jadi kipas
+    const computeScrollP = () => {
+      const scrolled = window.scrollY - (cachedTrackTop - 82);
+      return clamp01(scrolled / cachedTravel);
+    };
+
+    const setFolderDomState = (receiving, received, flying) => {
+      const cardEl = opdCardRef.current;
+      const stickyEl = stickyRef.current;
+      if (cardEl) {
+        cardEl.classList.toggle('is-receiving', receiving);
+        cardEl.classList.toggle('is-received', received);
+      }
+      if (stickyEl) {
+        stickyEl.classList.toggle('is-flying', flying);
+      }
+    };
+
+    // Render tampilan statis instan saat user rewind dari bawah ke atas (tanpa animasi balik)
+    const applyRewindFrame = (p) => {
+      const showTopIntro = p <= 0.35;
+
+      if (introCopyRef.current) {
+        introCopyRef.current.style.opacity = showTopIntro ? '1' : '0';
+        introCopyRef.current.style.transform = 'translate3d(0, 0, 0)';
+        introCopyRef.current.style.pointerEvents = showTopIntro ? 'auto' : 'none';
+      }
+      if (introFootRef.current) {
+        introFootRef.current.style.opacity = showTopIntro ? '1' : '0';
+        introFootRef.current.style.transform = 'translate3d(0, 0, 0)';
+        introFootRef.current.style.pointerEvents = showTopIntro ? 'auto' : 'none';
+      }
+      if (scrollHintRef.current) {
+        scrollHintRef.current.style.opacity = showTopIntro ? '1' : '0';
+      }
+      if (foldersLayerRef.current) {
+        foldersLayerRef.current.style.opacity = showTopIntro ? '0' : '1';
+        foldersLayerRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        foldersLayerRef.current.style.pointerEvents = showTopIntro ? 'none' : 'auto';
+      }
+
+      // Kartu langsung tampil kipas statis saat sudah di atas, atau tersembunyi rapi saat masih di area folder
+      for (let idx = 0; idx < HERO_OPD_CARDS.length; idx++) {
+        const el = cardRefs.current[idx];
+        if (!el) continue;
+        if (showTopIntro) {
+          const card = HERO_OPD_CARDS[idx];
+          el.style.opacity = '1';
+          el.style.transform = `translate3d(${card.fanX}px, ${card.fanY}px, 0) rotate(${card.fanRot}deg) scale(1)`;
+        } else {
+          el.style.opacity = '0';
+        }
+      }
+
+      setFolderDomState(false, !showTopIntro, false);
+    };
+
+    // Render frame animasi mulus (khusus arah ATAS -> BAWAH & intro awal)
+    const applyForwardFrame = (p, introT) => {
       const riseT = easeOutCubic(mapRange(introT, 0.0, 0.42));
       const fanOpenT = easeOutBack(mapRange(introT, 0.34, 0.92));
 
-      // Fase scroll:
-      // 0.00 -> 0.36 : 7 kartu OPD menyatu kembali ke tumpukan tengah (seperti 00:03.5 video)
       const gatherT = easeInOutCubic(mapRange(p, 0.02, 0.36));
-      // 0.30 -> 0.64 : 5 folder 3D kaca buram naik & muncul mulus ke panggung
       const foldersInT = easeOutCubic(mapRange(p, 0.30, 0.64));
-      // 0.40 -> 0.84 : Tumpukan kartu OPD meluncur melengkung masuk tepat ke dalam folder OPD
       const flyT = easeInOutCubic(mapRange(p, 0.40, 0.84));
-      // 0.78 -> 0.94 : Kartu menghilang masuk ke saku kaca, digantikan kartu peeking asli di dalam folder OPD
       const tuckFadeT = easeInOutCubic(mapRange(p, 0.77, 0.93));
 
-      // Ukur posisi layout akhir folder OPD satu kali sejak awal (akurat di semua lebar layar)
-      if (!cachedTarget) {
-        cachedTarget = measureFlightTarget();
-      }
+      if (!cachedTarget) cachedTarget = measureFlightTarget();
       const target = cachedTarget;
 
-      // 1. Intro headline & CTA (naik & memudar halus saat scroll 0.00 -> 0.34)
+      // 1. Intro headline & CTA
       const introFade = 1 - easeInOutCubic(mapRange(p, 0.02, 0.32));
       const introLift = -42 * easeInOutCubic(mapRange(p, 0.02, 0.34));
       if (introCopyRef.current) {
-        introCopyRef.current.style.opacity = String(introFade);
+        introCopyRef.current.style.opacity = introFade.toFixed(3);
         introCopyRef.current.style.transform = `translate3d(0, ${introLift.toFixed(1)}px, 0)`;
         introCopyRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
       }
       if (introFootRef.current) {
-        introFootRef.current.style.opacity = String(introFade);
+        introFootRef.current.style.opacity = introFade.toFixed(3);
         introFootRef.current.style.transform = `translate3d(0, ${(introLift * 0.75).toFixed(1)}px, 0)`;
         introFootRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
       }
       if (scrollHintRef.current) {
-        const hintAlpha = 1 - easeOutCubic(mapRange(p, 0.0, 0.14));
-        scrollHintRef.current.style.opacity = String(hintAlpha * easeOutCubic(mapRange(introT, 0.7, 1.0)));
+        const hintAlpha = (1 - easeOutCubic(mapRange(p, 0.0, 0.14))) * easeOutCubic(mapRange(introT, 0.7, 1.0));
+        scrollHintRef.current.style.opacity = hintAlpha.toFixed(3);
       }
 
-      // 2. Floating pills ("30 OPD Resmi" & "189 Unit Daerah")
-      const badgeIntro = easeOutBack(mapRange(introT, 0.62, 1.0));
-      const badgeExit = 1 - easeInOutCubic(mapRange(p, 0.0, 0.22));
-      const badgeScale = Math.max(0.01, badgeIntro * (0.72 + 0.28 * badgeExit));
-      const badgeOpacity = clamp01(badgeIntro) * badgeExit;
-      if (badgeLeftRef.current) {
-        badgeLeftRef.current.style.opacity = String(badgeOpacity);
-        badgeLeftRef.current.style.transform = `translate3d(${(-18 * (1 - badgeExit)).toFixed(1)}px, ${(-14 * (1 - badgeIntro) - 22 * (1 - badgeExit)).toFixed(1)}px, 0) rotate(-6deg) scale(${badgeScale.toFixed(3)})`;
-      }
-      if (badgeRightRef.current) {
-        badgeRightRef.current.style.opacity = String(badgeOpacity);
-        badgeRightRef.current.style.transform = `translate3d(${(18 * (1 - badgeExit)).toFixed(1)}px, ${(-14 * (1 - badgeIntro) - 22 * (1 - badgeExit)).toFixed(1)}px, 0) rotate(5deg) scale(${badgeScale.toFixed(3)})`;
-      }
-
-      // 3. Layer 5 Folder 3D Kaca Buram (naik halus ke panggung)
+      // 2. Layer 5 Folder 3D Kaca Buram
       if (foldersLayerRef.current) {
-        const folderY = (1 - foldersInT) * 76;
+        const folderY = (1 - foldersInT) * 72;
         const folderScale = 0.94 + 0.06 * foldersInT;
-        foldersLayerRef.current.style.opacity = String(foldersInT);
+        foldersLayerRef.current.style.opacity = foldersInT.toFixed(3);
         foldersLayerRef.current.style.transform = `translate3d(0, ${folderY.toFixed(1)}px, 0) scale(${folderScale.toFixed(4)})`;
         foldersLayerRef.current.style.pointerEvents = foldersInT > 0.65 ? 'auto' : 'none';
       }
 
-      // 4. 7 Kartu Logo OPD (Mekar -> Kumpul -> Terbang Melengkung Masuk ke Folder OPD)
+      // 3. 7 Kartu Logo OPD (Mekar -> Kumpul -> Meluncur Melengkung Masuk ke Folder OPD)
       const spreadFactor = fanOpenT * (1 - gatherT);
-      const entryY = (1 - riseT) * 140;
-      // Lengkungan halus ke atas saat meluncur ke kiri menuju folder OPD
+      const entryY = (1 - riseT) * 136;
       const arcLift = -Math.sin(flyT * Math.PI) * 28;
+      const cardOpacityVal = clamp01(riseT * (1 - tuckFadeT)).toFixed(3);
 
-      HERO_OPD_CARDS.forEach((card, idx) => {
+      for (let idx = 0; idx < HERO_OPD_CARDS.length; idx++) {
         const el = cardRefs.current[idx];
-        if (!el) return;
+        if (!el) continue;
+        const card = HERO_OPD_CARDS[idx];
 
-        // Sedikit stagger saat meluncur masuk agar terasa mengalir satu per satu seperti kartu masuk amplop
         const cardDelay = idx * 0.022;
         const localFly = easeInOutCubic(mapRange(p, 0.38 + cardDelay, 0.80 + cardDelay * 0.7));
         const localArc = -Math.sin(localFly * Math.PI) * (22 + (idx % 3) * 6);
 
-        // X/Y/Rotasi gabungan dari fase fan -> gather -> flight ke saku folder OPD
         const fanPartX = card.fanX * spreadFactor;
         const fanPartY = card.fanY * spreadFactor;
         const stackOffsetX = (idx - 3) * 3.5 * gatherT * (1 - localFly);
         const stackOffsetY = Math.abs(idx - 3) * 1.5 * gatherT * (1 - localFly);
-
-        // Saat sudah mendekati folder OPD, 3 kartu tengah sedikit menyebar kecil sesuai 3 slot peeking
         const pocketSpreadX = (idx - 3) * 5 * localFly;
 
         const tx = fanPartX + stackOffsetX + target.dx * localFly + pocketSpreadX;
-        const ty = entryY + fanPartY + stackOffsetY + target.dy * localFly + localArc + (arcLift * 0.12);
+        const ty = entryY + fanPartY + stackOffsetY + target.dy * localFly + localArc + arcLift * 0.12;
         const rot =
           card.fanRot * spreadFactor +
           card.stackRot * gatherT * (1 - localFly) +
           (idx - 3) * 3.2 * localFly;
-
         const scale = (0.86 + 0.14 * riseT) * (1 - 0.56 * localFly);
-        const cardOpacity = riseT * (1 - tuckFadeT);
 
-        el.style.opacity = String(clamp01(cardOpacity));
+        el.style.opacity = cardOpacityVal;
         el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-      });
-
-      // 5. Update progress penerimaan folder OPD (buka tutup flap kaca + bounce akhir)
-      const nextReceive = Number(mapRange(p, 0.44, 0.94).toFixed(2));
-      if (Math.abs(nextReceive - opdReceiveRef.current) >= 0.03) {
-        opdReceiveRef.current = nextReceive;
-        setOpdReceive(nextReceive);
       }
+
+      // 4. Toggle kelas DOM folder OPD secara langsung (ZERO React re-render!)
+      const receiveProgress = mapRange(p, 0.44, 0.94);
+      const isReceiving = receiveProgress > 0.05 && receiveProgress < 0.82;
+      const isReceived = receiveProgress >= 0.82;
+      const isFlying = p > 0.25 && p < 0.95;
+      setFolderDomState(isReceiving, isReceived, isFlying);
     };
 
     const tick = (now) => {
-      const elapsed = (now - mountTime) / 1450; // 1.45s intro choreography
-      introFactor = clamp01(elapsed);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+
+      const introT = clamp01((now - mountTime) / 1350);
       targetP = computeScrollP();
-      smoothP += (targetP - smoothP) * 0.13;
-      if (Math.abs(targetP - smoothP) < 0.0005) smoothP = targetP;
 
-      applyFrame(smoothP, introFactor);
+      // Deteksi arah scroll: bawah -> atas = rewind instan tanpa animasi; atas -> bawah = animasi halus
+      if (targetP < prevRawP - 0.0008) {
+        isRewinding = true;
+      } else if (targetP > prevRawP + 0.0008) {
+        // Kembali ke mode animasi maju bila bergerak turun dari area atas / awal
+        if (isRewinding && targetP <= 0.36) {
+          isRewinding = false;
+          smoothP = targetP;
+        } else if (!isRewinding) {
+          isRewinding = false;
+        }
+      }
+      prevRawP = targetP;
 
-      if (introFactor < 1 || Math.abs(targetP - smoothP) > 0.0005) {
+      if (isRewinding) {
+        smoothP = targetP;
+        applyRewindFrame(targetP);
+        running = false;
+        return;
+      }
+
+      // Exponential smoothing berbasis delta-time (identik & ringan di 60Hz/120Hz/144Hz)
+      const alpha = 1 - Math.exp(-16 * dt);
+      smoothP += (targetP - smoothP) * alpha;
+      if (Math.abs(targetP - smoothP) < 0.0008) smoothP = targetP;
+
+      applyForwardFrame(smoothP, introT);
+
+      if (introT < 1 || Math.abs(targetP - smoothP) > 0.0008) {
         rafId = requestAnimationFrame(tick);
       } else {
         running = false;
@@ -345,17 +396,22 @@ export default function MasterScrollStage({
 
     const kick = () => {
       if (!running) {
+        lastNow = performance.now();
         running = true;
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const handleResize = () => {
-      cachedTarget = null;
+      refreshMetrics();
       kick();
     };
 
+    refreshMetrics();
+    prevRawP = computeScrollP();
+    smoothP = prevRawP;
     kick();
+
     window.addEventListener('scroll', kick, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
 
@@ -377,10 +433,7 @@ export default function MasterScrollStage({
     window.scrollTo({ top: endY, behavior: 'smooth' });
   };
 
-  const opdTotal = Number(counts.OPD || 30);
-  const allUnitTotal = Number(totalAll || 189);
-
-  // MODE MOBILE / TABLET (< 960px): Bersih, cepat, tanpa scroll-hijack
+  // MODE MOBILE / TABLET (< 960px): Bersih, menyatu latar putih, tanpa scroll-hijack
   if (!isDesktop) {
     return (
       <div className="mstage-mobile-stack">
@@ -409,8 +462,6 @@ export default function MasterScrollStage({
           </div>
 
           <div className="mstage-mobile-fan" aria-hidden="true">
-            <span className="mstage-pill-tag is-blue is-mobile-left">{opdTotal} OPD Resmi</span>
-            <span className="mstage-pill-tag is-green is-mobile-right">{allUnitTotal} Unit Daerah</span>
             {HERO_OPD_CARDS.slice(1, 6).map((card, i) => (
               <div
                 key={card.abbr}
@@ -459,7 +510,7 @@ export default function MasterScrollStage({
     );
   }
 
-  // MODE DESKTOP (>= 960px): Sticky Scroll Choreography 00:00 -> 00:06.5
+  // MODE DESKTOP (>= 960px): Borderless White Stage + One-Way Scroll Choreography 00:00 -> 00:06.5
   return (
     <section
       ref={trackRef}
@@ -467,9 +518,7 @@ export default function MasterScrollStage({
       aria-label="Halaman Utama Data Master Kabupaten Purwakarta"
     >
       <div ref={stickyRef} className="mstage-sticky">
-        <div className="mstage-ambient-glow" aria-hidden="true" />
-
-        {/* LAPISAN 1: Intro Editorial + Tombol CTA (00:00 -> 00:03.0) */}
+        {/* LAPISAN 1: Intro Editorial */}
         <div ref={introCopyRef} className="mstage-intro-copy">
           <h1 className="mstage-headline">
             <span className="mstage-headline-row">
@@ -493,7 +542,7 @@ export default function MasterScrollStage({
           </h1>
         </div>
 
-        {/* LAPISAN 2: 5 Folder 3D Kaca Buram (Muncul saat scroll, folder OPD terbuka menerima kartu) */}
+        {/* LAPISAN 2: 5 Folder 3D Kaca Buram */}
         <div ref={foldersLayerRef} className="mstage-folders-layer">
           <div ref={foldersAnchorRef} className="mstage-folders-inner">
             <MasterFolderGrid
@@ -502,7 +551,7 @@ export default function MasterScrollStage({
               loading={loading}
               onSelectJenis={onSelectJenis}
               opdStageRef={opdStageRef}
-              opdReceiveProgress={opdReceive}
+              opdCardRef={opdCardRef}
               embedded={true}
             />
           </div>
@@ -510,13 +559,6 @@ export default function MasterScrollStage({
 
         {/* LAPISAN 3: Deck 7 Kartu Logo OPD (Mekar Kipas -> Kumpul -> Terbang Masuk ke Folder OPD) */}
         <div ref={deckOriginRef} className="mstage-deck-stage" aria-hidden="true">
-          <span ref={badgeLeftRef} className="mstage-pill-tag is-blue is-pos-left">
-            {opdTotal} OPD Resmi
-          </span>
-          <span ref={badgeRightRef} className="mstage-pill-tag is-green is-pos-right">
-            {allUnitTotal} Unit Daerah
-          </span>
-
           {HERO_OPD_CARDS.map((card, idx) => (
             <div
               key={card.abbr}

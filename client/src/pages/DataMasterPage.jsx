@@ -81,6 +81,14 @@ export default function DataMasterPage({
   });
   const [error, setError] = useState('');
 
+  // Latar belakang putih polos khusus Data Master agar landing utama menyatu tanpa border
+  useEffect(() => {
+    document.body.classList.add('is-master-page');
+    return () => {
+      document.body.classList.remove('is-master-page');
+    };
+  }, []);
+
   useEffect(() => {
     if (resetSignal === 0) return;
     setJenisFilter('all');
@@ -181,9 +189,21 @@ export default function DataMasterPage({
                 <span className="flist-opd-main" title={row.namaInstansi}>
                   {row.namaInstansi}
                 </span>
-                <span className="flist-sub-line">
-                  {row.domainDesa ? row.domainDesa : row.singkatan || `No. ${row.urutan}`}
-                </span>
+                {row.domain || row.domainDesa ? (
+                  <a
+                    href={`https://${row.domain || row.domainDesa}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flist-sub-line master-domain-link"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {row.domain || row.domainDesa} ↗
+                  </a>
+                ) : (
+                  <span className="flist-sub-line">
+                    {row.singkatan || `No. ${row.urutan}`}
+                  </span>
+                )}
               </div>
             </div>
           );
@@ -225,7 +245,6 @@ export default function DataMasterPage({
       {/* PANGGUNG UTAMA BERANIMASI (00:00-00:06.5): Intro Kartu OPD Mekar -> Masuk Folder OPD */}
       <MasterScrollStage
         counts={summary.counts}
-        totalAll={summary.totalAll}
         activeJenis={jenisFilter}
         loading={summary.loading}
         onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
@@ -344,16 +363,8 @@ export default function DataMasterPage({
             to={tableData.to}
             loading={tableData.loading}
             onPageChange={(p) => setPage(p)}
-            emptyTitle={
-              jenisFilter === 'Puskesmas'
-                ? 'Data Puskesmas belum tersedia'
-                : 'Tidak ada data master yang cocok'
-            }
-            emptyDescription={
-              jenisFilter === 'Puskesmas'
-                ? 'Data master Puskesmas saat ini masih kosong dan akan segera ditambahkan melalui pemutakhiran data.'
-                : 'Coba ubah filter jenis atau hapus kata kunci pencarian.'
-            }
+            emptyTitle="Tidak ada data master yang cocok"
+            emptyDescription="Coba ubah filter jenis atau hapus kata kunci pencarian."
             onResetFilter={isFiltered ? onRequestReset : undefined}
           />
         </article>

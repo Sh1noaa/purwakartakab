@@ -767,9 +767,9 @@ export async function adminListMaster(req, res, next) {
       params.push(jenis);
     }
     if (search) {
-      conditions.push('(nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ?)');
+      conditions.push('(nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ? OR domain LIKE ?)');
       const like = `%${escapeLike(search)}%`;
-      params.push(like, like, like, like);
+      params.push(like, like, like, like, like);
     }
 
     const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -780,7 +780,8 @@ export async function adminListMaster(req, res, next) {
         nama_instansi AS namaInstansi,
         singkatan,
         jenis,
-        sub_jenis AS subJenis
+        sub_jenis AS subJenis,
+        domain
        FROM master_instansi
        ${whereSql}
        ORDER BY urutan ASC, id ASC
@@ -800,6 +801,8 @@ export async function adminCreateMaster(req, res, next) {
     const rawJenis = cleanStr(req.body?.jenis, 32);
     const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
     const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
+    const domainRaw = cleanStr(req.body?.domain, 180);
+    const domain = domainRaw ? cleanDomain(domainRaw) || domainRaw.toLowerCase() : null;
     const urutanInput = Number.parseInt(req.body?.urutan, 10);
 
     if (!namaInstansi) {
@@ -813,9 +816,9 @@ export async function adminCreateMaster(req, res, next) {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis)
-       VALUES (?, ?, ?, ?, ?)`,
-      [urutan, namaInstansi, singkatan, jenis, subJenis]
+      `INSERT INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis, domain)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [urutan, namaInstansi, singkatan, jenis, subJenis, domain]
     );
 
     await writeAuditLog({
@@ -847,6 +850,8 @@ export async function adminUpdateMaster(req, res, next) {
     const rawJenis = cleanStr(req.body?.jenis, 32);
     const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
     const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
+    const domainRaw = cleanStr(req.body?.domain, 180);
+    const domain = domainRaw ? cleanDomain(domainRaw) || domainRaw.toLowerCase() : null;
     const urutanInput = Number.parseInt(req.body?.urutan, 10);
     const urutan = Number.isFinite(urutanInput) && urutanInput >= 0 ? urutanInput : 0;
 
@@ -856,9 +861,9 @@ export async function adminUpdateMaster(req, res, next) {
 
     const [result] = await pool.execute(
       `UPDATE master_instansi
-       SET urutan = ?, nama_instansi = ?, singkatan = ?, jenis = ?, sub_jenis = ?
+       SET urutan = ?, nama_instansi = ?, singkatan = ?, jenis = ?, sub_jenis = ?, domain = ?
        WHERE id = ?`,
-      [urutan, namaInstansi, singkatan, jenis, subJenis, id]
+      [urutan, namaInstansi, singkatan, jenis, subJenis, domain, id]
     );
 
     if (result.affectedRows === 0) {

@@ -35,6 +35,7 @@ const EMPTY_MASTER = {
   singkatan: '',
   jenis: 'OPD',
   subJenis: 'Dinas',
+  domain: '',
 };
 
 const EMPTY_OPD = {
@@ -321,6 +322,7 @@ export default function AdminPortalPage() {
         singkatan: row.singkatan || '',
         jenis: row.jenis || 'OPD',
         subJenis: row.subJenis || 'Dinas',
+        domain: row.domain || '',
       });
     } else if (activeTab === 'opd') {
       setFormState({
@@ -933,6 +935,15 @@ export default function AdminPortalPage() {
                         placeholder="Otomatis di akhir"
                       />
                     </div>
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Alamat Domain / Website (opsional)</label>
+                      <input
+                        className="adm-input"
+                        value={formState.domain || ''}
+                        onChange={(e) => setField('domain', e.target.value)}
+                        placeholder="Mis. pkmbojong.purwakartakab.go.id"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -1265,7 +1276,7 @@ export default function AdminPortalPage() {
                     <tr>
                       <th>No</th>
                       <th>Nama Instansi / Unit</th>
-                      <th>Singkatan</th>
+                      <th>Singkatan / Domain</th>
                       <th>Jenis</th>
                       <th>Sub-Kategori</th>
                       <th>Aksi</th>
@@ -1276,7 +1287,10 @@ export default function AdminPortalPage() {
                       <tr key={r.id}>
                         <td>{r.urutan || '-'}</td>
                         <td><strong>{r.namaInstansi}</strong></td>
-                        <td>{r.singkatan || '-'}</td>
+                        <td>
+                          <div>{r.singkatan || '-'}</div>
+                          {r.domain && <small className="tbl-mono" style={{ color: 'var(--brand-blue)' }}>{r.domain}</small>}
+                        </td>
                         <td><span className="badge-soft">{r.jenis}</span></td>
                         <td>{r.subJenis || '-'}</td>
                         <td>{renderRowActions(r)}</td>
