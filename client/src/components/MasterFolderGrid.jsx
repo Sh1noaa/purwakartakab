@@ -13,11 +13,12 @@ const FOLDER_DEFS = [
       { type: 'logo', src: '/assets/logo-dinas/dputr.jpg', bg: '#ffffff' },
     ],
     stickerLeft: (
-      <img
-        src="/assets/logo-purwakarta.png"
-        alt=""
-        className="mfolder-sticker-img"
-      />
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3.5" y="7" width="17" height="12.5" rx="2.5" fill="#dbeafe" stroke="#0b5cad" strokeWidth="1.9" />
+        <path d="M8.5 7V5.2A1.7 1.7 0 0 1 10.2 3.5h3.6a1.7 1.7 0 0 1 1.7 1.7V7" stroke="#0b5cad" strokeWidth="1.9" strokeLinecap="round" />
+        <path d="M3.5 12h17" stroke="#0b5cad" strokeWidth="1.7" />
+        <circle cx="12" cy="12" r="1.4" fill="#0b5cad" />
+      </svg>
     ),
     stickerRight: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
