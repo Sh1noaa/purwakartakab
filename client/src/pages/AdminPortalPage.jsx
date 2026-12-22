@@ -142,7 +142,7 @@ export default function AdminPortalPage() {
 
   // Tambahkan meta noindex, nofollow selama berada di halaman admin
   useEffect(() => {
-    document.title = 'Portal Kelola Internal — Diskominfo Purwakarta';
+    document.title = 'Portal Kelola Internal - Diskominfo Purwakarta';
     let meta = document.querySelector('meta[name="robots"]');
     let created = false;
     if (!meta) {

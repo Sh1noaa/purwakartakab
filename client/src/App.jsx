@@ -35,7 +35,7 @@ export default function App() {
   useEffect(() => {
     if (activePage === 'admin') return;
     const pageMeta = PAGES.find((p) => p.id === activePage) || PAGES[0];
-    document.title = `${pageMeta.fullLabel} — Diskominfo Purwakarta`;
+    document.title = `${pageMeta.fullLabel} - Diskominfo Purwakarta`;
   }, [activePage]);
 
   useEffect(() => {
