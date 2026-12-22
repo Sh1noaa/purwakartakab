@@ -194,10 +194,9 @@ export default function MasterScrollStage({
       return undefined;
     }
 
-    let targetP = 0;
+    let maxP = 0;
     let smoothP = 0;
-    let prevRawP = 0;
-    let isRewinding = false;
+    let lockedDone = false;
     let rafId = 0;
     let running = false;
     let cachedTarget = null;
@@ -232,47 +231,7 @@ export default function MasterScrollStage({
       }
     };
 
-    // Render transisi rewind tenang & bebas flicker saat user scroll dari bawah ke atas:
-    // tanpa kartu terbang balik, tanpa folder buka-tutup mundur, tanpa bounce ulang.
-    const applyRewindFrame = (p) => {
-      // Crossfade halus antara folder (p >= 0.50) dan intro atas statis (p <= 0.18)
-      const introAlpha = 1 - mapRange(p, 0.18, 0.50);
-      const folderAlpha = mapRange(p, 0.18, 0.50);
-
-      if (introCopyRef.current) {
-        introCopyRef.current.style.opacity = introAlpha.toFixed(3);
-        introCopyRef.current.style.transform = 'translate3d(0, 0, 0)';
-        introCopyRef.current.style.pointerEvents = introAlpha > 0.5 ? 'auto' : 'none';
-      }
-      if (introFootRef.current) {
-        introFootRef.current.style.opacity = introAlpha.toFixed(3);
-        introFootRef.current.style.transform = 'translate3d(0, 0, 0)';
-        introFootRef.current.style.pointerEvents = introAlpha > 0.5 ? 'auto' : 'none';
-      }
-      if (scrollHintRef.current) {
-        scrollHintRef.current.style.opacity = introAlpha.toFixed(3);
-      }
-      if (foldersLayerRef.current) {
-        foldersLayerRef.current.style.opacity = folderAlpha.toFixed(3);
-        foldersLayerRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        foldersLayerRef.current.style.pointerEvents = folderAlpha > 0.5 ? 'auto' : 'none';
-      }
-
-      // 7 kartu tetap di posisi kipas statis (tidak terbang keluar dari folder)
-      const cardAlphaStr = introAlpha.toFixed(3);
-      for (let idx = 0; idx < HERO_OPD_CARDS.length; idx++) {
-        const el = cardRefs.current[idx];
-        if (!el) continue;
-        const card = HERO_OPD_CARDS[idx];
-        el.style.opacity = cardAlphaStr;
-        el.style.transform = `translate3d(${card.fanX}px, ${card.fanY}px, 0) rotate(${card.fanRot}deg) scale(1)`;
-      }
-
-      // Jangan pernah nyalakan is-receiving atau re-trigger bounce saat rewind
-      setFolderDomState(false, false, false);
-    };
-
-    // Render frame animasi mulus (khusus arah ATAS -> BAWAH & intro awal)
+    // Render frame animasi mulus (khusus arah ATAS -> BAWAH, monoton satu arah)
     const applyForwardFrame = (p, introT) => {
       const riseT = easeOutCubic(mapRange(introT, 0.0, 0.42));
       const fanOpenT = easeOutBack(mapRange(introT, 0.34, 0.92));
@@ -354,63 +313,60 @@ export default function MasterScrollStage({
     };
 
     const tick = (now) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-      lastNow = now;
-
-      const introT = clamp01((now - mountTime) / 1350);
-      targetP = computeScrollP();
-
-      // Hysteresis anti-flicker:
-      // - Scroll naik (bawah -> atas) masuk mode rewind tenang & terkunci sampai benar-benar sampai atas
-      // - Begitu sampai atas (p <= 0.01), scroll turun berikutnya kembali menjalankan animasi maju penuh
-      if (targetP < prevRawP - 0.002) {
-        isRewinding = true;
-      } else if (isRewinding && prevRawP <= 0.02 && targetP > prevRawP) {
-        isRewinding = false;
-        smoothP = 0;
-      }
-      prevRawP = targetP;
-
-      if (isRewinding) {
-        smoothP = targetP;
-        applyRewindFrame(targetP);
-        if (targetP <= 0.005) {
-          isRewinding = false;
-        }
+      if (lockedDone) {
         running = false;
         return;
       }
 
-      // Exponential smoothing berbasis delta-time (identik & ringan di 60Hz/120Hz/144Hz)
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+
+      const introT = clamp01((now - mountTime) / 1350);
+      const rawP = computeScrollP();
+
+      // Monoton satu arah: hanya maju saat scroll ke bawah, TIDAK PERNAH mundur / beranimasi saat ke atas
+      if (rawP > maxP) {
+        maxP = rawP;
+      }
+
       const alpha = 1 - Math.exp(-16 * dt);
-      smoothP += (targetP - smoothP) * alpha;
-      if (Math.abs(targetP - smoothP) < 0.0008) smoothP = targetP;
+      smoothP += (maxP - smoothP) * alpha;
+      if (Math.abs(maxP - smoothP) < 0.0008) smoothP = maxP;
 
       applyForwardFrame(smoothP, introT);
 
-      if (introT < 1 || Math.abs(targetP - smoothP) > 0.0008) {
+      // Begitu animasi turun selesai sempurna, kunci statis & lepas listener scroll (0 efek saat scroll ke atas)
+      if (introT >= 1 && maxP >= 0.98 && Math.abs(maxP - smoothP) < 0.0008) {
+        applyForwardFrame(1, 1);
+        lockedDone = true;
+        running = false;
+        window.removeEventListener('scroll', kick);
+        return;
+      }
+
+      if (introT < 1 || Math.abs(maxP - smoothP) > 0.0008) {
         rafId = requestAnimationFrame(tick);
       } else {
         running = false;
       }
     };
 
-    const kick = () => {
-      if (!running) {
-        lastNow = performance.now();
-        running = true;
-        rafId = requestAnimationFrame(tick);
-      }
-    };
+    function kick() {
+      if (lockedDone || running) return;
+      lastNow = performance.now();
+      running = true;
+      rafId = requestAnimationFrame(tick);
+    }
 
     const handleResize = () => {
+      if (lockedDone) return;
       refreshMetrics();
       kick();
     };
 
     refreshMetrics();
-    prevRawP = computeScrollP();
-    smoothP = prevRawP;
+    maxP = computeScrollP();
+    smoothP = maxP;
     kick();
 
     window.addEventListener('scroll', kick, { passive: true });
