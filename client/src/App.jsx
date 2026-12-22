@@ -155,6 +155,7 @@ export default function App() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onSearchSubmit={handleSearchSubmit}
+          hideSearchAtTop={activePage === 'master'}
           showGuide={showGuide}
           onToggleGuide={() => setShowGuide((v) => !v)}
         />
@@ -169,6 +170,9 @@ export default function App() {
               {activePage === 'master' && (
                 <DataMasterPage
                   searchQuery={debouncedSearch}
+                  rawSearchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  onSearchSubmit={handleSearchSubmit}
                   onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                   resetSignal={resetSignal}
                   onRequestReset={handleReset}

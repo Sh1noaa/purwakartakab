@@ -61,6 +61,7 @@ export default function TopNavBar({
   searchQuery,
   onSearchChange,
   onSearchSubmit,
+  hideSearchAtTop = false,
   showGuide,
   onToggleGuide,
 }) {
@@ -74,11 +75,17 @@ export default function TopNavBar({
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
       e.preventDefault();
-      searchInputRef.current?.focus();
+      // Jika sedang di atas halaman Data Master (pencarian di hero), fokuskan input pencarian hero
+      const heroInput = document.querySelector('.mstage-search-input');
+      if (hideSearchAtTop && !isScrolled && heroInput && window.innerWidth > 880) {
+        heroInput.focus();
+      } else {
+        searchInputRef.current?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [hideSearchAtTop, isScrolled]);
 
   useEffect(() => {
     let rafId = null;
@@ -109,8 +116,13 @@ export default function TopNavBar({
     };
   }, []);
 
+  const isMasterTop = hideSearchAtTop && !isScrolled;
+
   return (
-    <header className={`nav-header ${isScrolled ? 'is-scrolled' : ''}`} role="banner">
+    <header
+      className={`nav-header ${isScrolled ? 'is-scrolled' : ''} ${isMasterTop ? 'is-master-top' : ''}`}
+      role="banner"
+    >
       <div className="nav-inner">
         {/* Kiri: Logo Diskominfo Purwakarta HD */}
         <button

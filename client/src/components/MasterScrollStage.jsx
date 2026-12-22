@@ -126,6 +126,9 @@ export default function MasterScrollStage({
   counts = {},
   activeJenis = 'all',
   loading = false,
+  searchQuery = '',
+  onSearchChange,
+  onSearchSubmit,
   onSelectJenis,
   onScrollToTable,
   foldersAnchorRef,
@@ -408,7 +411,6 @@ export default function MasterScrollStage({
                 key={card.abbr}
                 className="mstage-opd-card is-mobile"
                 style={{
-                  background: card.bg,
                   zIndex: 10 + (2 - Math.abs(i - 2)),
                   '--m-idx': i,
                   '--m-offset': `${(i - 2) * 48}px`,
@@ -416,18 +418,57 @@ export default function MasterScrollStage({
                   '--m-y': `${Math.abs(i - 2) * 7}px`,
                 }}
               >
-                <img src={card.logo} alt={card.name} loading="eager" decoding="async" />
-                <span className="mstage-opd-abbr" style={{ color: card.accent }}>
-                  {card.abbr}
-                </span>
+                <div className="mstage-opd-logo-frame is-mobile">
+                  <img src={card.logo} alt={card.name} loading="eager" decoding="async" />
+                </div>
+                <span className="mstage-opd-abbr">{card.abbr}</span>
               </div>
             ))}
           </div>
 
           <div className="mstage-intro-foot">
-            <p className="mstage-subtitle">
-              Direktori terpadu perangkat daerah dan wilayah Kabupaten Purwakarta — mulai dari OPD, Kecamatan, Kelurahan, Desa, hingga Puskesmas.
-            </p>
+            <form
+              className="mstage-search-box"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSearchSubmit?.();
+              }}
+            >
+              <div className="mstage-search-top">
+                <input
+                  type="search"
+                  className="mstage-search-input"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange?.(e.target.value)}
+                  placeholder="Cari OPD, kecamatan, kelurahan, desa, atau puskesmas..."
+                  aria-label="Cari Data Master Purwakarta"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="mstage-search-clear"
+                    onClick={() => onSearchChange?.('')}
+                    aria-label="Hapus pencarian"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <div className="mstage-search-bar">
+                <span className="mstage-search-scope">
+                  <img src="/assets/logo-purwakarta.png" alt="" aria-hidden="true" />
+                  <span>Data Master Purwakarta</span>
+                </span>
+                <button type="submit" className="mstage-search-submit" aria-label="Cari sekarang">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+
             <div className="mstage-cta-row">
               <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
                 Jelajahi Folder
@@ -498,7 +539,7 @@ export default function MasterScrollStage({
           </div>
         </div>
 
-        {/* LAPISAN 3: Deck 7 Kartu Logo OPD (Mekar Kipas -> Kumpul -> Terbang Masuk ke Folder OPD) */}
+        {/* LAPISAN 3: Deck 7 Kartu Logo OPD (Putih Bersih + Border Hitam Smooth) */}
         <div ref={deckOriginRef} className="mstage-deck-stage" aria-hidden="true">
           {HERO_OPD_CARDS.map((card, idx) => (
             <div
@@ -508,25 +549,70 @@ export default function MasterScrollStage({
               }}
               className="mstage-opd-card"
               style={{
-                background: card.bg,
                 zIndex: idx === 3 ? 14 : 10 + (3 - Math.abs(idx - 3)),
               }}
             >
               <div className="mstage-opd-logo-frame">
                 <img src={card.logo} alt={card.name} loading="eager" decoding="async" />
               </div>
-              <span className="mstage-opd-abbr" style={{ color: card.accent }}>
-                {card.abbr}
-              </span>
+              <span className="mstage-opd-abbr">{card.abbr}</span>
             </div>
           ))}
         </div>
 
-        {/* LAPISAN 4: Subtitle + CTA + Petunjuk Scroll */}
+        {/* LAPISAN 4: Pencarian Utama (pindah ke navbar saat scroll) + Tombol Aksi */}
         <div ref={introFootRef} className="mstage-intro-foot">
-          <p className="mstage-subtitle">
-            Direktori terpadu perangkat daerah dan wilayah Kabupaten Purwakarta — meliputi OPD, Kecamatan, Kelurahan, Desa, hingga Puskesmas.
-          </p>
+          <form
+            className="mstage-search-box"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSearchSubmit?.();
+            }}
+          >
+            <div className="mstage-search-top">
+              <input
+                type="search"
+                className="mstage-search-input"
+                value={searchQuery}
+                onChange={(e) => onSearchChange?.(e.target.value)}
+                placeholder="Cari OPD, kecamatan, kelurahan, desa, atau puskesmas..."
+                aria-label="Cari Data Master Purwakarta"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="mstage-search-clear"
+                  onClick={() => onSearchChange?.('')}
+                  aria-label="Hapus pencarian"
+                >
+                  ×
+                </button>
+              ) : (
+                <kbd className="nav-search-kbd" aria-hidden="true" title="Tekan / untuk langsung mencari">
+                  /
+                </kbd>
+              )}
+            </div>
+            <div className="mstage-search-bar">
+              <span className="mstage-search-scope">
+                <img src="/assets/logo-purwakarta.png" alt="" aria-hidden="true" />
+                <span>Data Master · Purwakarta</span>
+              </span>
+              <button
+                type="submit"
+                className="mstage-search-submit"
+                aria-label="Cari data sekarang"
+                title="Tekan Enter atau klik untuk lihat hasil"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          </form>
+
           <div className="mstage-cta-row">
             <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
               Buka Folder Kategori

@@ -53,6 +53,9 @@ const OTHER_PAGES = [
 
 export default function DataMasterPage({
   searchQuery,
+  rawSearchQuery,
+  onSearchChange,
+  onSearchSubmit,
   onClearSearch,
   resetSignal,
   onRequestReset,
@@ -306,6 +309,9 @@ export default function DataMasterPage({
         counts={summary.counts}
         activeJenis={jenisFilter}
         loading={summary.loading}
+        searchQuery={rawSearchQuery ?? searchQuery}
+        onSearchChange={onSearchChange}
+        onSearchSubmit={onSearchSubmit}
         onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
         onScrollToTable={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         foldersAnchorRef={folderRef}
