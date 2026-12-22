@@ -67,7 +67,31 @@ export default function TopNavBar({
 }) {
   const current = PAGES.find((p) => p.id === activePage) || PAGES[0];
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef(null);
+  const headerRef = useRef(null);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [activePage]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onOutsideClick = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutsideClick);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -120,7 +144,8 @@ export default function TopNavBar({
 
   return (
     <header
-      className={`nav-header ${isScrolled ? 'is-scrolled' : ''} ${isMasterTop ? 'is-master-top' : ''}`}
+      ref={headerRef}
+      className={`nav-header ${isScrolled ? 'is-scrolled' : ''} ${isMasterTop ? 'is-master-top' : ''} ${mobileMenuOpen ? 'is-mobile-open' : ''}`}
       role="banner"
     >
       <div className="nav-inner">
@@ -213,7 +238,7 @@ export default function TopNavBar({
 
           <button
             type="button"
-            className={`nav-icon-btn ${showGuide ? 'is-active' : ''}`}
+            className={`nav-icon-btn nav-help-btn ${showGuide ? 'is-active' : ''}`}
             onClick={onToggleGuide}
             aria-pressed={showGuide}
             aria-label="Tampilkan atau sembunyikan panduan singkat"
@@ -237,6 +262,75 @@ export default function TopNavBar({
               className="nav-seal-img"
             />
           </div>
+
+          <button
+            type="button"
+            className={`nav-icon-btn nav-hamburger-btn ${mobileMenuOpen ? 'is-open' : ''}`}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            title={mobileMenuOpen ? 'Tutup menu' : 'Menu halaman'}
+          >
+            <span className="nav-hamburger-lines" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Menu Hamburger Mobile dengan Animasi Smooth */}
+      <div
+        id="mobile-nav-drawer"
+        className={`nav-mobile-drawer ${mobileMenuOpen ? 'is-open' : ''}`}
+        aria-hidden={!mobileMenuOpen}
+      >
+        <div className="nav-mobile-drawer-inner">
+          <nav className="nav-mobile-list" aria-label="Menu Navigasi Mobile">
+            {PAGES.map((page) => {
+              const isActive = activePage === page.id;
+              return (
+                <button
+                  key={page.id}
+                  type="button"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  className={`nav-mobile-item ${isActive ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onNavigate(page.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span className="nav-mobile-item-icon">{page.icon}</span>
+                  <span className="nav-mobile-item-label">{page.label}</span>
+                  {isActive && <span className="nav-mobile-active-dot" aria-hidden="true" />}
+                </button>
+              );
+            })}
+            <div className="nav-mobile-divider" aria-hidden="true" />
+            <button
+              type="button"
+              tabIndex={mobileMenuOpen ? 0 : -1}
+              className={`nav-mobile-item nav-mobile-guide ${showGuide ? 'is-active' : ''}`}
+              onClick={() => {
+                onToggleGuide?.();
+                setMobileMenuOpen(false);
+              }}
+            >
+              <span className="nav-mobile-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.5" />
+                  <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.1-2.5 3.6" strokeLinecap="round" />
+                  <circle cx="12" cy="17" r="0.8" fill="currentColor" />
+                </svg>
+              </span>
+              <span className="nav-mobile-item-label">
+                {showGuide ? 'Sembunyikan Panduan' : 'Panduan Cara Pakai'}
+              </span>
+            </button>
+          </nav>
         </div>
       </div>
     </header>
