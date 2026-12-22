@@ -469,9 +469,10 @@ export default function DataMasterPage({
         </div>
       )}
 
-      {/* SOROTAN EDITORIAL (00:07-00:09.5) + STRIP LOGO INSTANSI (00:11) */}
+      {/* SOROTAN GERBANG DATA (Kiri: Teks Tema, Kanan: Tumpukan Kartu Smooth Video Referensi) */}
       <MasterEditorialSpotlight
         counts={summary.counts}
+        opdBreakdown={summary.opdBreakdown}
         onSelectJenis={handleSelectJenis}
         onNavigate={onNavigate}
       />

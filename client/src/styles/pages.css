@@ -3517,35 +3517,40 @@ body.is-master-page .flist-section-hint {
 }
 
 /* =========================================================
-   SOROTAN EDITORIAL (00:07 – 00:09.5) + STRIP LOGO (00:11)
+   GERBANG DATA INSTANSI DAERAH — 2 KOLOM (KIRI TEKS, KANAN STACK VIDEO)
+   Tanpa logo dinas, animasi tumpukan kartu vertikal 3-slot super smooth
    ========================================================= */
 .mspot-section {
   background: #ffffff;
   border: 1px solid var(--border-subtle);
-  border-radius: 26px;
-  padding: clamp(1.5rem, 3.2vw, 2.4rem);
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  border-radius: 28px;
+  padding: clamp(1.5rem, 3.2vw, 2.5rem);
   contain: layout style;
 }
 
-.mspot-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+.mspot-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(1.5rem, 3.2vw, 3rem);
+  align-items: center;
 }
 
-.mspot-head-left {
+/* Kolom Kiri: Teks Editorial Sesuai Tema */
+.mspot-left {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 1.35rem;
+}
+
+.mspot-left-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  animation: mspotFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mspot-eyebrow {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3554,11 +3559,10 @@ body.is-master-page .flist-section-hint {
 
 .mspot-heading {
   margin: 0;
-  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+  font-size: clamp(1.9rem, 3.3vw, 2.75rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.04em;
-  animation: mspotFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mspot-heading-dark {
@@ -3566,207 +3570,523 @@ body.is-master-page .flist-section-hint {
 }
 
 .mspot-heading-muted {
-  color: #a1a1aa;
+  color: #9ca3af;
 }
 
-.mspot-pill-badge {
-  display: inline-flex;
+.mspot-desc {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: #4b5563;
+  max-width: 460px;
+}
+
+.mspot-left-actions {
+  display: flex;
   align-items: center;
-  padding: 0.46rem 1.05rem;
-  border-radius: 999px;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.mspot-cta-btn {
+  border: none;
   background: #18181b;
   color: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  transform: rotate(4deg);
-  box-shadow: 0 10px 22px rgba(24, 24, 27, 0.16);
+  padding: 0.78rem 1.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(24, 24, 27, 0.14);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
-.mspot-banner {
-  position: relative;
-  height: clamp(290px, 36vw, 390px);
-  border-radius: 24px;
-  overflow: hidden;
+.mspot-cta-btn:hover {
+  background: #09090b;
+  transform: translateY(-2px);
+}
+
+.mspot-step-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mspot-nav-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #18181b;
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.mspot-nav-circle:hover {
+  background: #f4f5f7;
+  border-color: rgba(15, 23, 42, 0.3);
+  transform: scale(1.05);
+}
+
+.mspot-tabs-list {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 1.65rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.25rem;
+}
+
+.mspot-tab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #52525b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.mspot-tab-chip:hover {
+  background: #f1f5f9;
+  color: #18181b;
+}
+
+.mspot-tab-chip.is-active {
+  background: #fef0c7;
+  border-color: #f3b848;
+  color: #78350f;
+  font-weight: 700;
+}
+
+.mspot-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: background-color 0.2s ease;
+}
+
+.mspot-tab-chip.is-active .mspot-tab-dot {
+  background: #d97706;
+}
+
+/* Kolom Kanan: Panggung Kartu Vertikal 3-Slot (Persis Video Referensi) */
+.mspot-right-stage {
+  background: #eceef1;
+  border-radius: 26px;
+  padding: 1.5rem 1.25rem;
+  min-height: 410px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mspot-stack-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 368px;
+}
+
+.mstack-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  border-radius: 22px;
+  overflow: hidden;
+  transition:
+    top 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.48s ease;
+  will-change: top, height, transform, opacity;
+}
+
+/* Slot Atas: Pil Ringkas */
+.mstack-card.is-slot-prev {
+  top: 0;
+  width: 84%;
+  height: 52px;
+  border-radius: 999px;
+  opacity: 0.92;
+  z-index: 3;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.mstack-card.is-slot-prev:hover {
+  opacity: 1;
+  transform: translateY(2px);
+}
+
+/* Slot Tengah: Kartu Utama Mengembang Penuh */
+.mstack-card.is-slot-active {
+  top: 66px;
+  width: 100%;
+  height: 236px;
+  border-radius: 22px;
+  opacity: 1;
+  z-index: 5;
+  cursor: default;
+  box-shadow:
+    0 20px 44px rgba(15, 23, 42, 0.11),
+    0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+/* Slot Bawah: Pil Ringkas */
+.mstack-card.is-slot-next {
+  top: 316px;
+  width: 84%;
+  height: 52px;
+  border-radius: 999px;
+  opacity: 0.92;
+  z-index: 3;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.mstack-card.is-slot-next:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+/* Slot Tersembunyi (keluar halus ke bawah/atas tanpa pop) */
+.mstack-card.is-slot-hidden {
+  top: 340px;
+  width: 72%;
+  height: 44px;
+  border-radius: 999px;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: scale(0.92);
+}
+
+/* Tipe 1: Kartu Foto (Taman Maya Datar / Jembatan Cisomang) */
+.mstack-photo-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
   isolation: isolate;
 }
 
-.mspot-banner-img {
+.mstack-photo-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   z-index: -2;
-  opacity: 0;
-  transform: scale(1.03);
-  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mspot-banner-img.is-current {
-  opacity: 1;
-  transform: scale(1);
+.mstack-card.is-slot-active .mstack-photo-img {
+  transform: scale(1.02);
 }
 
-.mspot-banner:hover .mspot-banner-img.is-current {
-  transform: scale(1.025);
-}
-
-.mspot-banner-scrim {
+.mstack-photo-scrim {
   position: absolute;
   inset: 0;
   z-index: -1;
-  transition: background 0.45s ease;
-}
-
-.mspot-banner.is-tone-warm .mspot-banner-scrim {
   background: linear-gradient(
     180deg,
-    rgba(15, 23, 42, 0.12) 0%,
-    rgba(15, 23, 42, 0.34) 48%,
-    rgba(15, 23, 42, 0.82) 100%
-  );
-}
-
-.mspot-banner.is-tone-sky .mspot-banner-scrim {
-  background: linear-gradient(
-    180deg,
-    rgba(15, 23, 42, 0.10) 0%,
-    rgba(12, 74, 110, 0.36) 50%,
-    rgba(15, 23, 42, 0.82) 100%
-  );
-}
-
-.mspot-banner.is-tone-emerald .mspot-banner-scrim {
-  background: linear-gradient(
-    180deg,
-    rgba(15, 23, 42, 0.12) 0%,
-    rgba(6, 78, 59, 0.36) 50%,
+    rgba(15, 23, 42, 0.14) 0%,
+    rgba(15, 23, 42, 0.42) 55%,
     rgba(15, 23, 42, 0.84) 100%
   );
 }
 
-/* Kapsul indikator vertikal kiri atas */
-.mspot-vert-dots {
+/* Label ringkas saat kartu foto menyempit jadi pil atas/bawah */
+.mstack-photo-pill-label {
   position: absolute;
-  top: 1.25rem;
-  left: 1.25rem;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.25rem;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.mstack-card.is-slot-active .mstack-photo-pill-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Konten penuh saat kartu foto mengembang di tengah */
+.mstack-photo-expanded {
+  position: absolute;
+  inset: 0;
+  padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.38rem 0.32rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.36s ease 0.12s, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
 }
 
-.mspot-vdot {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  border: none;
-  background: rgba(255, 255, 255, 0.72);
-  cursor: pointer;
-  padding: 0;
-  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+.mstack-card.is-slot-active .mstack-photo-expanded {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.mspot-vdot.is-active {
-  height: 26px;
-  background: #18181b;
-}
-
-.mspot-banner-copy {
-  max-width: 580px;
-  margin-bottom: 1.2rem;
+.mstack-date-badge {
+  width: 48px;
+  padding: 0.35rem 0.3rem;
+  border-radius: 12px;
+  background: rgba(24, 24, 27, 0.72);
+  backdrop-filter: blur(8px);
   color: #ffffff;
-  animation: mspotFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
 }
 
-.mspot-caption-title {
+.mstack-date-badge strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.mstack-date-badge small {
+  font-size: 0.62rem;
+  opacity: 0.84;
+  text-transform: uppercase;
+}
+
+.mstack-photo-text {
+  color: #ffffff;
+}
+
+.mstack-photo-text strong {
   display: block;
-  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+  font-size: 1.18rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.4rem;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
 }
 
-.mspot-caption-desc {
+.mstack-photo-text p {
   margin: 0;
-  font-size: 0.96rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.92);
 }
 
-.mspot-banner-bar {
+/* Tipe 2: Kartu Panel Data Putih Lembut (Kurva & Metrik Batang) */
+.mstack-panel-shell {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #fafafa 0%, #f4f5f7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  display: flex;
+  flex-direction: column;
+}
+
+.mstack-panel-head {
+  height: 52px;
+  padding: 0 1.15rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  flex-shrink: 0;
 }
 
-.mspot-watch-btn {
-  border: none;
-  background: #ffffff;
-  color: #09090b;
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 0.68rem 1.38rem;
-  border-radius: 999px;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
-  transition: transform 0.18s ease, background-color 0.18s ease;
-}
-
-.mspot-watch-btn:hover {
-  transform: translateY(-2px);
-  background: #f8fafc;
-}
-
-.mspot-arrows {
+.mstack-panel-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  min-width: 0;
 }
 
-.mspot-counter {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.52);
-  backdrop-filter: blur(6px);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin-right: 0.15rem;
-}
-
-.mspot-arrow-btn {
-  width: 40px;
-  height: 40px;
+.mstack-panel-icon {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.94);
-  color: #09090b;
-  font-size: 1.28rem;
-  line-height: 1;
+  background: #e5e7eb;
+  color: #18181b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: transform 0.16s ease, background-color 0.16s ease;
+  flex-shrink: 0;
 }
 
-.mspot-arrow-btn:hover {
-  transform: scale(1.06);
-  background: #ffffff;
+.mstack-panel-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mstack-panel-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  flex-shrink: 0;
+}
+
+.mstack-panel-meta strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #18181b;
+}
+
+.mstack-panel-meta small {
+  font-size: 0.7rem;
+  color: #71717a;
+}
+
+.mstack-panel-body {
+  flex: 1;
+  padding: 0.25rem 1.2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.34s ease 0.14s, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+
+.mstack-card.is-slot-active .mstack-panel-body {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Kurva SVG Halus (seperti kartu Heart Check di video) */
+.mstack-wave-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mstack-wave-svg {
+  width: 100%;
+  height: 98px;
+  display: block;
+}
+
+.mstack-wave-path {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+
+.mstack-wave-svg.is-drawn .mstack-wave-path {
+  stroke-dashoffset: 0;
+}
+
+.mstack-ruler {
+  height: 10px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.42) 0 1px,
+    transparent 1px 8px
+  );
+  border-radius: 2px;
+}
+
+.mstack-wave-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.mstack-wave-foot strong {
+  color: #09090b;
+  font-weight: 700;
+}
+
+/* 6 Metrik Batang Hatched Bergradasi (seperti kartu Labs di video) */
+.mstack-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.78rem 1.2rem;
+  padding-top: 0.3rem;
+}
+
+.mstack-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.mstack-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.mstack-bar-name {
+  font-weight: 700;
+  color: #18181b;
+}
+
+.mstack-bar-val {
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
+}
+
+.mstack-bar-val strong {
+  color: #09090b;
+  font-weight: 700;
+}
+
+.mstack-bar-track {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: #e5e7eb;
+  background-image: repeating-linear-gradient(
+    -55deg,
+    rgba(15, 23, 42, 0.08) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+.mstack-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  transition: width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--bar-delay, 0ms);
+}
+
+.mstack-bars-grid.is-filled .mstack-bar-fill {
+  width: var(--bar-pct, 50%);
 }
 
 @keyframes mspotFadeIn {
@@ -3780,107 +4100,59 @@ body.is-master-page .flist-section-hint {
   }
 }
 
-/* Strip Minimalis Logo Instansi (Seleksi dari 00:11 video) */
-.mspot-trust-block {
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+@media (max-width: 960px) {
+  .mspot-split {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
 
-.mspot-trust-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.mspot-trust-title {
-  font-size: 1.12rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: #6b7280;
-}
-
-.mspot-trust-title strong {
-  color: #09090b;
-  font-weight: 700;
-}
-
-.mspot-trust-sub {
-  font-size: 0.88rem;
-  color: #6b7280;
-}
-
-.mspot-trust-strip {
-  position: relative;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  padding: 0.4rem 0;
-}
-
-.mspot-trust-track {
-  display: flex;
-  align-items: center;
-  gap: 2.2rem;
-  width: max-content;
-  animation: mspotLogoScroll 36s linear infinite;
-}
-
-.mspot-trust-strip:hover .mspot-trust-track {
-  animation-play-state: paused;
-}
-
-.mspot-trust-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.58rem;
-  color: #6b7280;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  opacity: 0.82;
-  filter: grayscale(0.55);
-  transition: opacity 0.2s ease, filter 0.2s ease, color 0.2s ease;
-}
-
-.mspot-trust-item:hover {
-  opacity: 1;
-  filter: grayscale(0);
-  color: #09090b;
-}
-
-.mspot-trust-item img {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  object-fit: contain;
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  padding: 2px;
-}
-
-@keyframes mspotLogoScroll {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
+  .mspot-right-stage {
+    min-height: 392px;
+    padding: 1.15rem 0.9rem;
+  }
 }
 
 @media (max-width: 640px) {
-  .mspot-banner {
-    height: 310px;
-    padding: 1.15rem;
+  .mspot-right-stage {
+    min-height: 376px;
+    padding: 1rem 0.75rem;
   }
 
-  .mspot-pill-badge {
-    font-size: 0.78rem;
-    padding: 0.36rem 0.82rem;
+  .mspot-stack-viewport {
+    height: 356px;
   }
 
-  .mspot-caption-desc {
+  .mstack-card.is-slot-prev,
+  .mstack-card.is-slot-next {
+    width: 94%;
+  }
+
+  .mstack-card.is-slot-active {
+    height: 226px;
+  }
+
+  .mstack-card.is-slot-next {
+    top: 304px;
+  }
+
+  .mstack-panel-head {
+    padding: 0 0.85rem;
+    gap: 0.5rem;
+  }
+
+  .mstack-panel-title {
     font-size: 0.86rem;
+  }
+
+  .mstack-panel-body {
+    padding: 0.2rem 0.9rem 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mstack-card,
+  .mstack-wave-path,
+  .mstack-bar-fill {
+    transition: none !important;
   }
 }
