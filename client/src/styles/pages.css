@@ -2866,7 +2866,7 @@ body.is-master-page .flist-section-hint {
 /* Lapisan 4: Kotak Pencarian Hero (Referensi Gambar) + Tombol Aksi */
 .mstage-intro-foot {
   position: absolute;
-  bottom: clamp(2.8rem, 5.2vh, 3.85rem);
+  bottom: clamp(4.2rem, 8.5vh, 5.8rem);
   left: 0;
   right: 0;
   z-index: 6;
@@ -2908,8 +2908,16 @@ body.is-master-page .flist-section-hint {
   gap: 0.5rem;
 }
 
-.mstage-search-input {
+.mstage-search-field {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.mstage-search-input {
+  width: 100%;
   min-width: 0;
   border: none;
   outline: none;
@@ -2917,7 +2925,91 @@ body.is-master-page .flist-section-hint {
   font-size: 0.98rem;
   font-weight: 500;
   color: #09090b;
-  padding: 0.12rem 0;
+  padding: 0.14rem 0;
+}
+
+/* Hapus tombol silang (×) bawaan browser pada input[type=search] agar tidak muncul 2 silang */
+.mstage-search-input::-webkit-search-cancel-button,
+.mstage-search-input::-webkit-search-decoration,
+.nav-search-input::-webkit-search-cancel-button,
+.nav-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.mstage-typed-placeholder {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #71717a;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mstage-typed-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.08em;
+  border-radius: 1px;
+  background: #1d63ed;
+  animation: mstageCaretBlink 0.95s steps(1, end) infinite;
+  flex-shrink: 0;
+}
+
+@keyframes mstageCaretBlink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+
+/* Mode 2 Kolom Ringkas untuk Daftar Data Master Instansi (otomatis seimbang bila jumlah ganjil) */
+.flist-body.is-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.flist-body.is-two-col > .flist-empty {
+  grid-column: 1 / -1;
+}
+
+.flist-card.is-two-col-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.flist-row.is-two-col-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand jenis"
+    "sub aksi";
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  padding: 0.95rem 1.05rem;
+}
+
+.flist-row.is-two-col-row > .flist-cell:nth-child(1) { grid-area: brand; }
+.flist-row.is-two-col-row > .flist-cell:nth-child(2) { grid-area: jenis; justify-self: end; }
+.flist-row.is-two-col-row > .flist-cell:nth-child(3) { grid-area: sub; }
+.flist-row.is-two-col-row > .flist-cell:nth-child(4) { grid-area: aksi; justify-self: end; }
+
+@media (max-width: 900px) {
+  .flist-body.is-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .flist-card.is-two-col-card:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
 }
 
 .mstage-search-input::placeholder {

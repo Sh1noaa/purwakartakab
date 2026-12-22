@@ -67,7 +67,7 @@ export default function DataMasterPage({
   const [jenisFilter, setJenisFilter] = useState('all');
   const [subJenisFilter, setSubJenisFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const tableLimit = useResponsiveLimit(25, 6);
+  const tableLimit = useResponsiveLimit(20, 6);
 
   const [summary, setSummary] = useState({
     counts: { OPD: 0, Kecamatan: 0, Kelurahan: 0, Desa: 0, Puskesmas: 0 },
@@ -430,6 +430,7 @@ export default function DataMasterPage({
             from={tableData.from}
             to={tableData.to}
             loading={tableData.loading}
+            twoColumn={true}
             onPageChange={(p) => setPage(p)}
             emptyTitle="Tidak ada data master yang cocok"
             emptyDescription="Coba ubah filter jenis atau hapus kata kunci pencarian."

@@ -26,6 +26,7 @@ export default function DataTableCard({
   renderExpandedRow,
   getCopyText, // optional: (row) => string untuk tombol Salin kotak ala referensi
   gridTemplate, // optional CSS grid-template-columns untuk desktop
+  twoColumn = false, // optional: tampilkan kartu 2 kolom sejajar agar tidak terlalu panjang ke bawah
 }) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const canPrev = page > 1 && !loading;
@@ -54,25 +55,27 @@ export default function DataTableCard({
 
   return (
     <div className="flist-root">
-      {/* Header Kolom Minimalis (Desktop) */}
-      <div
-        className="flist-head"
-        style={{ gridTemplateColumns: colTemplate }}
-        aria-hidden="true"
-      >
-        {columns.map((col) => (
-          <span
-            key={col.key}
-            className={`flist-th ${col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''}`}
-          >
-            {col.label}
-          </span>
-        ))}
-        {isExpandable && <span className="flist-th is-right">Aksi</span>}
-      </div>
+      {/* Header Kolom Minimalis (Desktop — disembunyikan pada mode 2 kolom) */}
+      {!twoColumn && (
+        <div
+          className="flist-head"
+          style={{ gridTemplateColumns: colTemplate }}
+          aria-hidden="true"
+        >
+          {columns.map((col) => (
+            <span
+              key={col.key}
+              className={`flist-th ${col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''}`}
+            >
+              {col.label}
+            </span>
+          ))}
+          {isExpandable && <span className="flist-th is-right">Aksi</span>}
+        </div>
+      )}
 
       {/* Daftar Kartu Baris Melayang */}
-      <div className="flist-body" role="list">
+      <div className={`flist-body ${twoColumn ? 'is-two-col' : ''}`} role="list">
         {loading && rows.length === 0 ? (
           Array.from({ length: 6 }).map((_, i) => (
             <div key={`sk-${i}`} className="flist-card flist-sk-card" aria-hidden="true">
@@ -101,11 +104,11 @@ export default function DataTableCard({
               <div
                 key={rowKey}
                 role="listitem"
-                className={`flist-card ${isExpandable ? 'is-clickable' : ''} ${isExpanded ? 'is-expanded' : ''}`}
+                className={`flist-card ${twoColumn ? 'is-two-col-card' : ''} ${isExpandable ? 'is-clickable' : ''} ${isExpanded ? 'is-expanded' : ''}`}
               >
                 <div
-                  className="flist-row"
-                  style={{ gridTemplateColumns: colTemplate }}
+                  className={`flist-row ${twoColumn ? 'is-two-col-row' : ''}`}
+                  style={twoColumn ? undefined : { gridTemplateColumns: colTemplate }}
                   onClick={(e) => handleRowMouseClick(e, row)}
                   onKeyDown={(e) => handleRowKeyDown(e, row)}
                   tabIndex={isExpandable ? 0 : undefined}

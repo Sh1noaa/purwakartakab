@@ -85,6 +85,14 @@ const HERO_OPD_CARDS = [
 const HEADLINE_LINE_1 = ['Satu', 'portal', 'untuk', 'data'];
 const HEADLINE_LINE_2 = ['master', 'Purwakarta.'];
 
+const SEARCH_EXAMPLES = [
+  'Cari Dinas Pendidikan (DISDIK)...',
+  'Cari Puskesmas Bojong...',
+  'Cari Kecamatan Jatiluhur...',
+  'Cari Kelurahan Nagri Kaler...',
+  'Cari Badan Pendapatan Daerah...',
+];
+
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
@@ -148,6 +156,50 @@ export default function MasterScrollStage({
     typeof window !== 'undefined' ? window.innerWidth >= 960 : true
   );
   const [entered, setEntered] = useState(false);
+  const [typedPlaceholder, setTypedPlaceholder] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  // Animasi ketik (typewriter) di kolom pencarian agar user langsung paham kolom aktif bisa diketik
+  useEffect(() => {
+    if (searchQuery || searchFocused) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setTypedPlaceholder(SEARCH_EXAMPLES[0]);
+      return undefined;
+    }
+
+    let phraseIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timerId = 0;
+
+    const step = () => {
+      const phrase = SEARCH_EXAMPLES[phraseIdx];
+      if (!deleting) {
+        charIdx += 1;
+        setTypedPlaceholder(phrase.slice(0, charIdx));
+        if (charIdx >= phrase.length) {
+          deleting = true;
+          timerId = window.setTimeout(step, 1500);
+          return;
+        }
+        timerId = window.setTimeout(step, 52);
+      } else {
+        charIdx -= 1;
+        setTypedPlaceholder(phrase.slice(0, charIdx));
+        if (charIdx <= 0) {
+          deleting = false;
+          phraseIdx = (phraseIdx + 1) % SEARCH_EXAMPLES.length;
+          timerId = window.setTimeout(step, 320);
+          return;
+        }
+        timerId = window.setTimeout(step, 28);
+      }
+    };
+
+    timerId = window.setTimeout(step, 450);
+    return () => window.clearTimeout(timerId);
+  }, [searchQuery, searchFocused]);
 
   // Deteksi desktop vs mobile agar animasi sticky scroll khusus desktop
   useEffect(() => {
@@ -436,14 +488,24 @@ export default function MasterScrollStage({
               }}
             >
               <div className="mstage-search-top">
-                <input
-                  type="search"
-                  className="mstage-search-input"
-                  value={searchQuery}
-                  onChange={(e) => onSearchChange?.(e.target.value)}
-                  placeholder="Cari OPD, kecamatan, kelurahan, desa, atau puskesmas..."
-                  aria-label="Cari Data Master Purwakarta"
-                />
+                <div className="mstage-search-field">
+                  <input
+                    type="search"
+                    className="mstage-search-input"
+                    value={searchQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                    onChange={(e) => onSearchChange?.(e.target.value)}
+                    placeholder={searchFocused ? 'Ketik nama OPD, kecamatan, desa, puskesmas...' : ''}
+                    aria-label="Cari Data Master Purwakarta"
+                  />
+                  {!searchQuery && !searchFocused && (
+                    <span className="mstage-typed-placeholder" aria-hidden="true">
+                      <span>{typedPlaceholder}</span>
+                      <span className="mstage-typed-caret" />
+                    </span>
+                  )}
+                </div>
                 {searchQuery && (
                   <button
                     type="button"
@@ -468,15 +530,6 @@ export default function MasterScrollStage({
                 </button>
               </div>
             </form>
-
-            <div className="mstage-cta-row">
-              <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
-                Jelajahi Folder
-              </button>
-              <button type="button" className="mstage-cta-secondary" onClick={onScrollToTable}>
-                Lihat Daftar ↓
-              </button>
-            </div>
           </div>
         </section>
 
@@ -560,7 +613,7 @@ export default function MasterScrollStage({
           ))}
         </div>
 
-        {/* LAPISAN 4: Pencarian Utama (pindah ke navbar saat scroll) + Tombol Aksi */}
+        {/* LAPISAN 4: Pencarian Utama (pindah ke navbar saat scroll) */}
         <div ref={introFootRef} className="mstage-intro-foot">
           <form
             className="mstage-search-box"
@@ -571,14 +624,24 @@ export default function MasterScrollStage({
             }}
           >
             <div className="mstage-search-top">
-              <input
-                type="search"
-                className="mstage-search-input"
-                value={searchQuery}
-                onChange={(e) => onSearchChange?.(e.target.value)}
-                placeholder="Cari OPD, kecamatan, kelurahan, desa, atau puskesmas..."
-                aria-label="Cari Data Master Purwakarta"
-              />
+              <div className="mstage-search-field">
+                <input
+                  type="search"
+                  className="mstage-search-input"
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  onChange={(e) => onSearchChange?.(e.target.value)}
+                  placeholder={searchFocused ? 'Ketik nama OPD, kecamatan, kelurahan, desa, puskesmas...' : ''}
+                  aria-label="Cari Data Master Purwakarta"
+                />
+                {!searchQuery && !searchFocused && (
+                  <span className="mstage-typed-placeholder" aria-hidden="true">
+                    <span>{typedPlaceholder}</span>
+                    <span className="mstage-typed-caret" />
+                  </span>
+                )}
+              </div>
               {searchQuery ? (
                 <button
                   type="button"
@@ -612,15 +675,6 @@ export default function MasterScrollStage({
               </button>
             </div>
           </form>
-
-          <div className="mstage-cta-row">
-            <button type="button" className="mstage-cta-primary" onClick={scrollToFoldersEnd}>
-              Buka Folder Kategori
-            </button>
-            <button type="button" className="mstage-cta-secondary" onClick={onScrollToTable}>
-              Lihat Daftar Lengkap ↓
-            </button>
-          </div>
         </div>
 
         <button
