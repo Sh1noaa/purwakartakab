@@ -66,6 +66,8 @@ export default function DataMasterPage({
 
   const [jenisFilter, setJenisFilter] = useState('all');
   const [subJenisFilter, setSubJenisFilter] = useState('all');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterMenuRef = useRef(null);
   const [page, setPage] = useState(1);
   const tableLimit = useResponsiveLimit(20, 6);
 
@@ -104,6 +106,25 @@ export default function DataMasterPage({
   useEffect(() => {
     setPage(1);
   }, [searchQuery, tableLimit]);
+
+  // Tutup dropdown filter saat klik di luar atau tekan Escape
+  useEffect(() => {
+    if (!filterOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(e.target)) {
+        setFilterOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setFilterOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [filterOpen]);
 
   // Ambil ringkasan jumlah kategori (OPD, Kecamatan, Kelurahan, Desa, Puskesmas)
   useEffect(() => {
@@ -301,9 +322,13 @@ export default function DataMasterPage({
 
   const activeCountLabel = useMemo(() => {
     if (jenisFilter === 'all') return `Semua (${summary.totalMasterCore})`;
+    if (jenisFilter === 'OPD' && subJenisFilter !== 'all') {
+      const found = summary.opdBreakdown.find((b) => b.subJenis === subJenisFilter);
+      return `OPD · ${subJenisFilter} (${found?.count ?? 0})`;
+    }
     const c = summary.counts[jenisFilter] ?? 0;
     return `${jenisFilter} (${c})`;
-  }, [jenisFilter, summary]);
+  }, [jenisFilter, subJenisFilter, summary]);
 
   return (
     <div className="page-stack page-theme-amber">
@@ -378,47 +403,100 @@ export default function DataMasterPage({
               Menampilkan daftar resmi <strong>nama perangkat daerah dan jenisnya</strong> di Kabupaten Purwakarta ({activeCountLabel})
             </p>
 
-            {/* Tab Pilihan Jenis */}
-            <div className="inline-tabs" role="tablist" aria-label="Pilih jenis data master">
-              {JENIS_TABS.map((tab) => {
-                const cnt = tab.id === 'all' ? summary.totalMasterCore : summary.counts[tab.id] ?? 0;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={jenisFilter === tab.id}
-                    className={`inline-tab ${jenisFilter === tab.id ? 'is-active' : ''}`}
-                    onClick={() => handleSelectJenis(tab.id, false)}
-                  >
-                    {tab.label} <span>{cnt}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Sub-filter khusus jenis OPD (Dinas, Badan, Sekretariat, Inspektorat, RSUD, Satpol PP) */}
-            {jenisFilter === 'OPD' && summary.opdBreakdown.length > 0 && (
-              <div className="master-sub-pills" role="group" aria-label="Saring sub-jenis OPD">
-                <button
-                  type="button"
-                  className={`master-sub-pill ${subJenisFilter === 'all' ? 'is-active' : ''}`}
-                  onClick={() => { setSubJenisFilter('all'); setPage(1); }}
+            {/* Satu Tombol Filter Besar dengan Panel Pilihan Keluar Smooth ke Bawah */}
+            <div ref={filterMenuRef} className={`mfilter-wrap ${filterOpen ? 'is-open' : ''}`}>
+              <button
+                type="button"
+                className={`mfilter-trigger ${isFiltered ? 'has-filter' : ''}`}
+                aria-expanded={filterOpen}
+                aria-haspopup="listbox"
+                onClick={() => setFilterOpen((v) => !v)}
+              >
+                <span className="mfilter-trigger-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                    <path d="M3 6h18M6 12h12M10 18h4" strokeLinecap="round" />
+                  </svg>
+                  <span className="mfilter-trigger-label">
+                    Filter Kategori: <strong>{activeCountLabel}</strong>
+                  </span>
+                </span>
+                <svg
+                  className="mfilter-chevron"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  aria-hidden="true"
                 >
-                  Semua OPD ({summary.counts.OPD})
-                </button>
-                {summary.opdBreakdown.map((item) => (
-                  <button
-                    key={item.subJenis}
-                    type="button"
-                    className={`master-sub-pill ${subJenisFilter === item.subJenis ? 'is-active' : ''}`}
-                    onClick={() => { setSubJenisFilter(item.subJenis); setPage(1); }}
-                  >
-                    {item.subJenis} ({item.count})
-                  </button>
-                ))}
+                  <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+
+              <div className="mfilter-dropdown" role="region" aria-label="Pilihan kategori data master">
+                <div className="mfilter-dropdown-inner">
+                  <div className="mfilter-group-title">Pilih Jenis Data Master</div>
+                  <div className="mfilter-options-grid" role="listbox" aria-label="Jenis data master">
+                    {JENIS_TABS.map((tab) => {
+                      const cnt = tab.id === 'all' ? summary.totalMasterCore : summary.counts[tab.id] ?? 0;
+                      const selected = jenisFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          className={`mfilter-option ${selected ? 'is-selected' : ''}`}
+                          onClick={() => {
+                            handleSelectJenis(tab.id, false);
+                            if (tab.id !== 'OPD') {
+                              setFilterOpen(false);
+                            }
+                          }}
+                        >
+                          <span className="mfilter-option-name">{tab.label}</span>
+                          <span className="mfilter-option-count">{cnt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {jenisFilter === 'OPD' && summary.opdBreakdown.length > 0 && (
+                    <div className="mfilter-sub-section">
+                      <div className="mfilter-group-title">Saring Sub-Kategori OPD</div>
+                      <div className="mfilter-sub-grid">
+                        <button
+                          type="button"
+                          className={`mfilter-sub-btn ${subJenisFilter === 'all' ? 'is-selected' : ''}`}
+                          onClick={() => {
+                            setSubJenisFilter('all');
+                            setPage(1);
+                            setFilterOpen(false);
+                          }}
+                        >
+                          Semua OPD ({summary.counts.OPD})
+                        </button>
+                        {summary.opdBreakdown.map((item) => (
+                          <button
+                            key={item.subJenis}
+                            type="button"
+                            className={`mfilter-sub-btn ${subJenisFilter === item.subJenis ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              setSubJenisFilter(item.subJenis);
+                              setPage(1);
+                              setFilterOpen(false);
+                            }}
+                          >
+                            {item.subJenis} ({item.count})
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
           <DataTableCard
