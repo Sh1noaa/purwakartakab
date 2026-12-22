@@ -162,15 +162,12 @@ export default function MasterEditorialSpotlight({
     [totalUnit, opdCount, kecCount, kelCount, desaCount, pkmCount, onSelectJenis, onNavigate]
   );
 
-  // Auto-cycle halus setiap 4.4 detik (otomatis jeda saat user hover/fokus atau reduced-motion)
+  // Auto-cycle halus setiap 3 detik (hanya jeda saat kursor tepat di atas tumpukan kartu)
   useEffect(() => {
     if (paused) return undefined;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return undefined;
-    }
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % cards.length);
-    }, 4400);
+    }, 3000);
     return () => window.clearInterval(timer);
   }, [paused, cards.length]);
 
@@ -189,10 +186,6 @@ export default function MasterEditorialSpotlight({
     <section
       className="bento-card mspot-section"
       aria-label="Gerbang Data Instansi Daerah Kabupaten Purwakarta"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
     >
       <div className="mspot-split">
         {/* KOLOM KIRI: Teks Editorial Sesuai Tema + Kontrol Bersih */}
@@ -253,7 +246,11 @@ export default function MasterEditorialSpotlight({
 
         {/* KOLOM KANAN: Tumpukan Kartu Vertikal 3-Slot Smooth (Mengacu Video Referensi) */}
         <div className="mspot-right-stage" aria-live="polite">
-          <div className="mspot-stack-viewport">
+          <div
+            className="mspot-stack-viewport"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
             {cards.map((card, idx) => {
               const slot = getRelativeSlot(idx);
               const isActive = slot === 'active';
