@@ -2461,6 +2461,39 @@
 .master-jenis-pill.is-green { background: #d1fae5; color: #064e3b; }
 .master-jenis-pill.is-violet { background: #ede9fe; color: #3b0764; }
 
+/* Marker pembeda sub-kategori unit (Dinas, Badan, Sekretariat, Inspektorat, RSUD, Satpol PP, Kec. di Desa, dll.) */
+.master-sub-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.72rem 0.28rem 0.56rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.master-sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.master-sub-marker.is-dinas { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.master-sub-marker.is-badan { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+.master-sub-marker.is-sekretariat { background: #f1f5f9; color: #1e293b; border-color: #cbd5e1; }
+.master-sub-marker.is-inspektorat { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.master-sub-marker.is-rsud { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+.master-sub-marker.is-satpol { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.master-sub-marker.is-kecamatan { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+.master-sub-marker.is-kelurahan { background: #fefce8; color: #a16207; border-color: #fef08a; }
+.master-sub-marker.is-desa-kec { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.master-sub-marker.is-puskesmas { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+
 /* Sub-filter pills untuk OPD (Dinas, Badan, Sekretariat, dll.) */
 .master-sub-pills {
   display: flex;

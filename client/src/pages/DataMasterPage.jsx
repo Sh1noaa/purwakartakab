@@ -27,6 +27,75 @@ const JENIS_BADGE_TONE = {
   Puskesmas: 'is-violet',
 };
 
+function getSubJenisMeta(subJenis = '', jenis = '') {
+  const key = String(subJenis || jenis || '').trim().toLowerCase();
+  if (key.startsWith('kec.')) return { tone: 'is-desa-kec', icon: 'pin' };
+  if (key === 'dinas') return { tone: 'is-dinas', icon: 'building' };
+  if (key === 'badan') return { tone: 'is-badan', icon: 'layers' };
+  if (key === 'sekretariat') return { tone: 'is-sekretariat', icon: 'briefcase' };
+  if (key === 'inspektorat') return { tone: 'is-inspektorat', icon: 'shield' };
+  if (key === 'rsud') return { tone: 'is-rsud', icon: 'cross' };
+  if (key.includes('satpol')) return { tone: 'is-satpol', icon: 'shield' };
+  if (key === 'kecamatan') return { tone: 'is-kecamatan', icon: 'pin' };
+  if (key === 'kelurahan') return { tone: 'is-kelurahan', icon: 'home' };
+  if (key === 'puskesmas') return { tone: 'is-puskesmas', icon: 'cross' };
+  return { tone: 'is-dinas', icon: 'building' };
+}
+
+function SubJenisIcon({ type }) {
+  if (type === 'pin') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+        <path d="M12 21s-6-4.8-6-10a6 6 0 1 1 12 0c0 5.2-6 10-6 10Z" />
+        <circle cx="12" cy="11" r="2.2" />
+      </svg>
+    );
+  }
+  if (type === 'cross') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (type === 'shield') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+        <path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === 'layers') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+        <path d="m12 4 8 4.5-8 4.5-8-4.5L12 4Z" strokeLinejoin="round" />
+        <path d="m4 13.5 8 4.5 8-4.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === 'briefcase') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+        <rect x="3" y="7" width="18" height="13" rx="2.5" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </svg>
+    );
+  }
+  if (type === 'home') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+        <path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="M3 20h18M5 20V8l7-4 7 4v12" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9.5 20v-4.5h5V20" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const OTHER_PAGES = [
   {
     id: 'subdomain',
@@ -254,12 +323,17 @@ export default function DataMasterPage({
         key: 'subJenis',
         label: 'Kategori Unit',
         width: 'minmax(0, 0.72fr)',
-        render: (row) => (
-          <div className="flist-opd-cell">
-            <span className="flist-type-title">{row.subJenis || row.jenis}</span>
-            <span className="flist-sub-line">Kab. Purwakarta</span>
-          </div>
-        ),
+        render: (row) => {
+          const label = row.subJenis || row.jenis;
+          const meta = getSubJenisMeta(label, row.jenis);
+          return (
+            <span className={`master-sub-marker ${meta.tone}`}>
+              <span className="master-sub-dot" aria-hidden="true" />
+              <SubJenisIcon type={meta.icon} />
+              <span>{label}</span>
+            </span>
+          );
+        },
       },
       {
         key: 'aksi',
