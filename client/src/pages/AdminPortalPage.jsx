@@ -15,6 +15,28 @@ const OPD_CATEGORIES = [
   'LAINNYA',
 ];
 
+const MASTER_JENIS_LIST = ['OPD', 'Kecamatan', 'Kelurahan', 'Desa', 'Puskesmas'];
+const MASTER_SUB_JENIS_LIST = [
+  'Dinas',
+  'Badan',
+  'Sekretariat',
+  'Inspektorat',
+  'RSUD',
+  'Satpol PP',
+  'Kecamatan',
+  'Kelurahan',
+  'Desa',
+  'Puskesmas',
+];
+
+const EMPTY_MASTER = {
+  urutan: '',
+  namaInstansi: '',
+  singkatan: '',
+  jenis: 'OPD',
+  subJenis: 'Dinas',
+};
+
 const EMPTY_OPD = {
   namaOpd: '',
   singkatan: '',
@@ -80,10 +102,11 @@ export default function AdminPortalPage() {
   const [loginError, setLoginError] = useState('');
 
   // Active workspace tab
-  const [activeTab, setActiveTab] = useState('subdomains');
+  const [activeTab, setActiveTab] = useState('master');
   const [toast, setToast] = useState({ type: '', text: '' });
 
   // Datasets
+  const [masterRows, setMasterRows] = useState([]);
   const [opdRows, setOpdRows] = useState([]);
   const [subRows, setSubRows] = useState([]);
   const [katRows, setKatRows] = useState([]);
@@ -94,6 +117,7 @@ export default function AdminPortalPage() {
   // Search filters & pagination per tab
   const [searchText, setSearchText] = useState('');
   const [subOpdFilter, setSubOpdFilter] = useState('');
+  const [masterJenisFilter, setMasterJenisFilter] = useState('');
   const [page, setPage] = useState(1);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -160,17 +184,25 @@ export default function AdminPortalPage() {
   }, [toast]);
 
   const loadAllCountsAndTab = useCallback(
-    async (tab = activeTab, q = searchText, opdFilter = subOpdFilter, loadAllTabs = false) => {
+    async (
+      tab = activeTab,
+      q = searchText,
+      opdFilter = subOpdFilter,
+      loadAllTabs = false,
+      jenisFilter = masterJenisFilter
+    ) => {
       if (!admin) return;
       setLoadingTab(true);
       try {
         if (loadAllTabs) {
-          const [opdRes, subRes, katRes, desaRes] = await Promise.all([
+          const [masterRes, opdRes, subRes, katRes, desaRes] = await Promise.all([
+            adminApi.listMaster('', ''),
             adminApi.listOpd(''),
             adminApi.listSubdomains('', ''),
             adminApi.listKatalog(''),
             adminApi.listDesa(''),
           ]);
+          setMasterRows(masterRes.rows || []);
           setOpdRows(opdRes.rows || []);
           setSubRows(subRes.rows || []);
           setKatRows(katRes.rows || []);
@@ -182,7 +214,10 @@ export default function AdminPortalPage() {
         const opdRes = await adminApi.listOpd(tab === 'opd' ? q : '');
         setOpdRows(opdRes.rows || []);
 
-        if (tab === 'subdomains') {
+        if (tab === 'master') {
+          const res = await adminApi.listMaster(q, jenisFilter);
+          setMasterRows(res.rows || []);
+        } else if (tab === 'subdomains') {
           const res = await adminApi.listSubdomains(q, opdFilter);
           setSubRows(res.rows || []);
         } else if (tab === 'katalog') {
@@ -206,7 +241,7 @@ export default function AdminPortalPage() {
         setLoadingTab(false);
       }
     },
-    [admin, activeTab, searchText, subOpdFilter, showToast]
+    [admin, activeTab, searchText, subOpdFilter, masterJenisFilter, showToast]
   );
 
   useEffect(() => {
@@ -219,15 +254,15 @@ export default function AdminPortalPage() {
 
     if (initialLoadedAdminRef.current !== admin.id) {
       initialLoadedAdminRef.current = admin.id;
-      loadAllCountsAndTab(activeTab, '', '', true);
+      loadAllCountsAndTab(activeTab, '', '', true, '');
       return;
     }
 
     const t = setTimeout(() => {
-      loadAllCountsAndTab(activeTab, searchText, subOpdFilter);
+      loadAllCountsAndTab(activeTab, searchText, subOpdFilter, false, masterJenisFilter);
     }, 180);
     return () => clearTimeout(t);
-  }, [admin, activeTab, searchText, subOpdFilter, loadAllCountsAndTab]);
+  }, [admin, activeTab, searchText, subOpdFilter, masterJenisFilter, loadAllCountsAndTab]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -259,6 +294,7 @@ export default function AdminPortalPage() {
     setActiveTab(nextTab);
     setSearchText('');
     setSubOpdFilter('');
+    setMasterJenisFilter('');
     setEditorMode(null);
     setEditingId(null);
     setConfirmDeleteId(null);
@@ -268,7 +304,8 @@ export default function AdminPortalPage() {
   const openCreateForm = () => {
     setEditorMode('create');
     setEditingId(null);
-    if (activeTab === 'opd') setFormState({ ...EMPTY_OPD });
+    if (activeTab === 'master') setFormState({ ...EMPTY_MASTER });
+    else if (activeTab === 'opd') setFormState({ ...EMPTY_OPD });
     else if (activeTab === 'subdomains') setFormState({ ...EMPTY_SUBDOMAIN, opdId: opdRows[0]?.id || '' });
     else if (activeTab === 'katalog') setFormState({ ...EMPTY_KATALOG, opdId: opdRows[0]?.id || '', namaAplikasi: opdRows[0]?.namaOpd || '' });
     else if (activeTab === 'desa') setFormState({ ...EMPTY_DESA });
@@ -277,7 +314,15 @@ export default function AdminPortalPage() {
   const openEditForm = (row) => {
     setEditorMode('edit');
     setEditingId(row.id);
-    if (activeTab === 'opd') {
+    if (activeTab === 'master') {
+      setFormState({
+        urutan: row.urutan ?? '',
+        namaInstansi: row.namaInstansi || '',
+        singkatan: row.singkatan || '',
+        jenis: row.jenis || 'OPD',
+        subJenis: row.subJenis || 'Dinas',
+      });
+    } else if (activeTab === 'opd') {
       setFormState({
         namaOpd: row.namaOpd || '',
         singkatan: row.singkatan || '',
@@ -339,7 +384,12 @@ export default function AdminPortalPage() {
     setSaving(true);
     try {
       let res;
-      if (activeTab === 'opd') {
+      if (activeTab === 'master') {
+        res =
+          editorMode === 'create'
+            ? await adminApi.createMaster(formState)
+            : await adminApi.updateMaster(editingId, formState);
+      } else if (activeTab === 'opd') {
         res =
           editorMode === 'create'
             ? await adminApi.createOpd(formState)
@@ -375,7 +425,8 @@ export default function AdminPortalPage() {
     setDeletingId(row.id);
     try {
       let res;
-      if (activeTab === 'opd') res = await adminApi.deleteOpd(row.id);
+      if (activeTab === 'master') res = await adminApi.deleteMaster(row.id);
+      else if (activeTab === 'opd') res = await adminApi.deleteOpd(row.id);
       else if (activeTab === 'subdomains') res = await adminApi.deleteSubdomain(row.id);
       else if (activeTab === 'katalog') res = await adminApi.deleteKatalog(row.id);
       else if (activeTab === 'desa') res = await adminApi.deleteDesa(row.id);
@@ -429,7 +480,9 @@ export default function AdminPortalPage() {
   );
 
   const currentList =
-    activeTab === 'opd'
+    activeTab === 'master'
+      ? masterRows
+      : activeTab === 'opd'
       ? opdRows
       : activeTab === 'subdomains'
       ? subRows
@@ -500,6 +553,32 @@ export default function AdminPortalPage() {
     []
   );
 
+  const masterJenisOptions = useMemo(
+    () =>
+      MASTER_JENIS_LIST.map((j) => ({
+        value: j,
+        label: j,
+      })),
+    []
+  );
+
+  const masterJenisFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'Semua Jenis Master', sublabel: 'OPD, Kecamatan, Kelurahan, Desa, Puskesmas' },
+      ...masterJenisOptions,
+    ],
+    [masterJenisOptions]
+  );
+
+  const masterSubJenisOptions = useMemo(
+    () =>
+      MASTER_SUB_JENIS_LIST.map((s) => ({
+        value: s,
+        label: s,
+      })),
+    []
+  );
+
   const subdomainTypeOptions = useMemo(
     () => [
       { value: 'WEBSITE', label: 'Website Utama', sublabel: 'Portal profil resmi instansi', dotColor: '#24A46B' },
@@ -536,9 +615,9 @@ export default function AdminPortalPage() {
     );
   }
 
-  // =========================================================
+  // 
   // TAMPILAN LOGIN ADMIN
-  // =========================================================
+  // 
   if (!admin) {
     return (
       <div className="adm-shell">
@@ -646,6 +725,14 @@ export default function AdminPortalPage() {
         <nav className="adm-tabs" aria-label="Menu Kelola Data">
           <button
             type="button"
+            className={`adm-tab-btn ${activeTab === 'master' ? 'is-active' : ''}`}
+            onClick={() => switchTab('master')}
+          >
+            Data Master
+            {masterRows.length > 0 && <span className="adm-tab-count">{masterRows.length}</span>}
+          </button>
+          <button
+            type="button"
             className={`adm-tab-btn ${activeTab === 'subdomains' ? 'is-active' : ''}`}
             onClick={() => switchTab('subdomains')}
           >
@@ -703,7 +790,9 @@ export default function AdminPortalPage() {
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder={
-                    activeTab === 'opd'
+                    activeTab === 'master'
+                      ? 'Cari nama OPD, kecamatan, kelurahan, puskesmas...'
+                      : activeTab === 'opd'
                       ? 'Cari nama dinas, singkatan, atau PIC...'
                       : activeTab === 'subdomains'
                       ? 'Cari domain, dinas, atau PIC...'
@@ -712,6 +801,16 @@ export default function AdminPortalPage() {
                       : 'Cari kecamatan, desa, domain desa, atau PIC...'
                   }
                 />
+
+                {activeTab === 'master' && (
+                  <CustomSelect
+                    className="adm-opd-filter-select"
+                    value={masterJenisFilter}
+                    onChange={(val) => setMasterJenisFilter(val)}
+                    options={masterJenisFilterOptions}
+                    placeholder="Semua Jenis Master"
+                  />
+                )}
 
                 {activeTab === 'subdomains' && (
                   <CustomSelect
@@ -738,7 +837,9 @@ export default function AdminPortalPage() {
                 </button>
                 <button type="button" className="btn-pill-dark btn-sm" onClick={openCreateForm}>
                   + Tambah{' '}
-                  {activeTab === 'opd'
+                  {activeTab === 'master'
+                    ? 'Data Master'
+                    : activeTab === 'opd'
                     ? 'Dinas / OPD'
                     : activeTab === 'subdomains'
                     ? 'Subdomain Baru'
@@ -755,7 +856,9 @@ export default function AdminPortalPage() {
                 <div className="adm-editor-head">
                   <h2 className="adm-editor-title">
                     {editorMode === 'create' ? 'Tambah Data Baru' : 'Edit Data'} —{' '}
-                    {activeTab === 'opd'
+                    {activeTab === 'master'
+                      ? 'Data Master Instansi & Wilayah'
+                      : activeTab === 'opd'
                       ? 'Dinas / Instansi (OPD)'
                       : activeTab === 'subdomains'
                       ? 'Subdomain / Website'
@@ -774,6 +877,65 @@ export default function AdminPortalPage() {
                 </div>
 
                 {/* Form fields spesifik per tab */}
+                {activeTab === 'master' && (
+                  <div className="adm-grid-3">
+                    <div className="adm-field" style={{ gridColumn: 'span 2' }}>
+                      <label>Nama Instansi / Unit *</label>
+                      <input
+                        className="adm-input"
+                        required
+                        value={formState.namaInstansi || ''}
+                        onChange={(e) => setField('namaInstansi', e.target.value)}
+                        placeholder="Mis. Dinas Komunikasi dan Informatika / Puskesmas Purwakarta"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Singkatan (opsional)</label>
+                      <input
+                        className="adm-input"
+                        value={formState.singkatan || ''}
+                        onChange={(e) => setField('singkatan', e.target.value)}
+                        placeholder="Mis. DISKOMINFO"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Jenis Utama *</label>
+                      <CustomSelect
+                        value={formState.jenis || 'OPD'}
+                        onChange={(val) => {
+                          setFormState((prev) => ({
+                            ...prev,
+                            jenis: val,
+                            subJenis: val === 'OPD' ? (prev.subJenis || 'Dinas') : val,
+                          }));
+                        }}
+                        options={masterJenisOptions}
+                        placeholder="Pilih jenis utama"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Sub-Kategori Unit</label>
+                      <CustomSelect
+                        value={formState.subJenis || 'Dinas'}
+                        onChange={(val) => setField('subJenis', val)}
+                        options={masterSubJenisOptions}
+                        placeholder="Pilih sub-kategori"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Nomor Urut (kosongkan = otomatis)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="adm-input"
+                        value={formState.urutan ?? ''}
+                        onChange={(e) => setField('urutan', e.target.value)}
+                        placeholder="Otomatis di akhir"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {activeTab === 'opd' && (
                   <div className="adm-grid-3">
                     <div className="adm-field">
@@ -1028,49 +1190,53 @@ export default function AdminPortalPage() {
                   </>
                 )}
 
-                {/* Bagian PIC (Penanggung Jawab) — Tersedia di SEMUA entitas */}
-                <div className="adm-section-divider">
-                  Data PIC (Penanggung Jawab) — Kosongkan jika ingin mewarisi PIC OPD / data default
-                </div>
-                <div className="adm-grid-4">
-                  <div className="adm-field">
-                    <label>Nama PIC</label>
-                    <input
-                      className="adm-input"
-                      value={formState.picNama || ''}
-                      onChange={(e) => setField('picNama', e.target.value)}
-                      placeholder="Nama lengkap PIC"
-                    />
-                  </div>
-                  <div className="adm-field">
-                    <label>Jabatan / Peran PIC</label>
-                    <input
-                      className="adm-input"
-                      value={formState.picJabatan || ''}
-                      onChange={(e) => setField('picJabatan', e.target.value)}
-                      placeholder="Pranata Komputer / Operator"
-                    />
-                  </div>
-                  <div className="adm-field">
-                    <label>Kontak / WA PIC</label>
-                    <input
-                      className="adm-input"
-                      value={formState.picKontak || ''}
-                      onChange={(e) => setField('picKontak', e.target.value)}
-                      placeholder="0812-xxxx-xxxx"
-                    />
-                  </div>
-                  <div className="adm-field">
-                    <label>Email PIC</label>
-                    <input
-                      className="adm-input"
-                      type="email"
-                      value={formState.picEmail || ''}
-                      onChange={(e) => setField('picEmail', e.target.value)}
-                      placeholder="pic@purwakartakab.go.id"
-                    />
-                  </div>
-                </div>
+                {/* Bagian PIC (Penanggung Jawab) — Tersedia untuk OPD, Subdomain, Katalog, Desa */}
+                {activeTab !== 'master' && (
+                  <>
+                    <div className="adm-section-divider">
+                      Data PIC (Penanggung Jawab) — Kosongkan jika ingin mewarisi PIC OPD / data default
+                    </div>
+                    <div className="adm-grid-4">
+                      <div className="adm-field">
+                        <label>Nama PIC</label>
+                        <input
+                          className="adm-input"
+                          value={formState.picNama || ''}
+                          onChange={(e) => setField('picNama', e.target.value)}
+                          placeholder="Nama lengkap PIC"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Jabatan / Peran PIC</label>
+                        <input
+                          className="adm-input"
+                          value={formState.picJabatan || ''}
+                          onChange={(e) => setField('picJabatan', e.target.value)}
+                          placeholder="Pranata Komputer / Operator"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Kontak / WA PIC</label>
+                        <input
+                          className="adm-input"
+                          value={formState.picKontak || ''}
+                          onChange={(e) => setField('picKontak', e.target.value)}
+                          placeholder="0812-xxxx-xxxx"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label>Email PIC</label>
+                        <input
+                          className="adm-input"
+                          type="email"
+                          value={formState.picEmail || ''}
+                          onChange={(e) => setField('picEmail', e.target.value)}
+                          placeholder="pic@purwakartakab.go.id"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="adm-editor-actions">
                   <button
@@ -1093,6 +1259,31 @@ export default function AdminPortalPage() {
                 <div className="panel-empty">Memuat data...</div>
               ) : pagedRows.length === 0 ? (
                 <div className="panel-empty">Tidak ada data yang cocok dengan pencarian Anda.</div>
+              ) : activeTab === 'master' ? (
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>Nama Instansi / Unit</th>
+                      <th>Singkatan</th>
+                      <th>Jenis</th>
+                      <th>Sub-Kategori</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedRows.map((r) => (
+                      <tr key={r.id}>
+                        <td>{r.urutan || '-'}</td>
+                        <td><strong>{r.namaInstansi}</strong></td>
+                        <td>{r.singkatan || '-'}</td>
+                        <td><span className="badge-soft">{r.jenis}</span></td>
+                        <td>{r.subJenis || '-'}</td>
+                        <td>{renderRowActions(r)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               ) : activeTab === 'opd' ? (
                 <table className="adm-table">
                   <thead>

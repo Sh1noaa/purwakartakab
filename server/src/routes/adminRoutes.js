@@ -31,6 +31,10 @@ import {
   adminCreateDesa,
   adminUpdateDesa,
   adminDeleteDesa,
+  adminListMaster,
+  adminCreateMaster,
+  adminUpdateMaster,
+  adminDeleteMaster,
 } from '../controllers/adminDataController.js';
 
 const router = Router();
@@ -70,5 +74,11 @@ router.get('/desa', requireAdminAuth, adminListDesa);
 router.post('/desa', requireAdminAuth, adminCreateDesa);
 router.put('/desa/:id', requireAdminAuth, adminUpdateDesa);
 router.delete('/desa/:id', requireAdminAuth, adminDeleteDesa);
+
+// Data Master Instansi & Wilayah CRUD
+router.get('/master', requireAdminAuth, adminListMaster);
+router.post('/master', requireAdminAuth, adminCreateMaster);
+router.put('/master/:id', requireAdminAuth, adminUpdateMaster);
+router.delete('/master/:id', requireAdminAuth, adminDeleteMaster);
 
 export default router;

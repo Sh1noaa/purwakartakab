@@ -11,9 +11,9 @@ const WATER_R = 1.95;
 const PHOTO_R = 2.45;
 
 // Parameter fisika repulsion titik yang kuat namun tetap halus & ringan di laptop kentang
-const REPEL_RADIUS = 78; // Radius pengaruh kursor (~11 titik)
+const REPEL_RADIUS = 150; // Radius pengaruh kursor (~11 titik)
 const REPEL_RADIUS_SQ = REPEL_RADIUS * REPEL_RADIUS;
-const MAX_PUSH = 30; // Jarak dorong maksimum titik menjauh dari kursor (lebih terasa kuat)
+const MAX_PUSH = 50; // Jarak dorong maksimum titik menjauh dari kursor (lebih terasa kuat)
 const LERP_SPEED = 0.2; // Kehalusan gerak menjauh & kembali ke posisi asal
 
 function smoothstep(edge0, edge1, x) {
@@ -21,12 +21,7 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Hero editorial Kabupaten Purwakarta:
- * - Peta dot-matrix Purwakarta berbasis Canvas 2D berkinerja tinggi (ringan di laptop kentang, 0% CPU saat diam)
- * - Foto Taman Air Mancur Sri Baduga terpadu halus dari kanan ke kiri pada titik-titik peta
- * - Saat di-hover, titik-titik di sekitar kursor menjauh secara smooth dan kembali lembut saat kursor pergi
- */
+/* kssx */
 export default function PurwakartaHero({
   headlinePrefix = 'Portal',
   headlineHighlight = 'Data Subdomain',

@@ -1,6 +1,11 @@
   import React from 'react';
 
 const GUIDE_TEXT = {
+  master: [
+    ['1. Pilih Folder Kategori', 'Klik folder OPD, Kecamatan, Kelurahan, Desa, atau Puskesmas untuk menyaring daftar'],
+    ['2. Cari Instansi', 'Ketik nama dinas, kecamatan, atau kelurahan pada kolom pencarian di atas'],
+    ['3. Jelajahi Halaman Lain', 'Gunakan menu atas untuk membuka Data Subdomain, Katalog Aplikasi, atau Website Desa.id'],
+  ],
   subdomain: [
     ['1. Pilih Menu', 'Gunakan menu di atas untuk melihat Website Dinas, Katalog Aplikasi, atau Website Desa'],
     ['2. Saring Daftar', 'Pilih jenis website, dinas tertentu, atau klik batang grafik'],

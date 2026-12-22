@@ -153,3 +153,19 @@ CREATE TABLE IF NOT EXISTS `admin_audit_logs` (
   KEY `idx_audit_created` (`created_at`),
   KEY `idx_audit_admin` (`admin_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tabel Data Master Perangkat Daerah & Wilayah (OPD, Kecamatan, Kelurahan, Desa, Puskesmas)
+CREATE TABLE IF NOT EXISTS `master_instansi` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `urutan` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `nama_instansi` VARCHAR(200) NOT NULL,
+  `singkatan` VARCHAR(60) DEFAULT NULL,
+  `jenis` ENUM('OPD','Kecamatan','Kelurahan','Desa','Puskesmas') NOT NULL DEFAULT 'OPD',
+  `sub_jenis` VARCHAR(60) NOT NULL DEFAULT 'Dinas',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_master_nama_jenis` (`nama_instansi`, `jenis`),
+  KEY `idx_master_jenis` (`jenis`),
+  KEY `idx_master_urutan` (`urutan`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

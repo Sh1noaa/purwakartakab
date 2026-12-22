@@ -749,3 +749,166 @@ export async function adminDeleteDesa(req, res, next) {
     next(err);
   }
 }
+
+// =========================================================
+// 5. DATA MASTER INSTANSI & WILAYAH (OPD, Kecamatan, Kelurahan, Desa, Puskesmas)
+// =========================================================
+const MASTER_JENIS_VALID = new Set(['OPD', 'Kecamatan', 'Kelurahan', 'Desa', 'Puskesmas']);
+
+export async function adminListMaster(req, res, next) {
+  try {
+    const search = cleanStr(req.query.search, 120);
+    const jenis = cleanStr(req.query.jenis, 32);
+    const conditions = [];
+    const params = [];
+
+    if (jenis && MASTER_JENIS_VALID.has(jenis)) {
+      conditions.push('jenis = ?');
+      params.push(jenis);
+    }
+    if (search) {
+      conditions.push('(nama_instansi LIKE ? OR singkatan LIKE ? OR jenis LIKE ? OR sub_jenis LIKE ?)');
+      const like = `%${escapeLike(search)}%`;
+      params.push(like, like, like, like);
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [rows] = await pool.query(
+      `SELECT
+        id,
+        urutan,
+        nama_instansi AS namaInstansi,
+        singkatan,
+        jenis,
+        sub_jenis AS subJenis
+       FROM master_instansi
+       ${whereSql}
+       ORDER BY urutan ASC, id ASC
+       LIMIT 500`,
+      params
+    );
+    res.json({ ok: true, rows });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminCreateMaster(req, res, next) {
+  try {
+    const namaInstansi = cleanStr(req.body?.namaInstansi, 200);
+    const singkatan = cleanStr(req.body?.singkatan, 60) || null;
+    const rawJenis = cleanStr(req.body?.jenis, 32);
+    const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
+    const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
+    const urutanInput = Number.parseInt(req.body?.urutan, 10);
+
+    if (!namaInstansi) {
+      return res.status(400).json({ ok: false, message: 'Nama instansi/unit wajib diisi.' });
+    }
+
+    let urutan = Number.isFinite(urutanInput) && urutanInput >= 0 ? urutanInput : 0;
+    if (urutan === 0) {
+      const [[maxRow]] = await pool.query('SELECT COALESCE(MAX(urutan), 0) AS maxU FROM master_instansi');
+      urutan = Number(maxRow?.maxU || 0) + 1;
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis)
+       VALUES (?, ?, ?, ?, ?)`,
+      [urutan, namaInstansi, singkatan, jenis, subJenis]
+    );
+
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'CREATE_MASTER',
+      entity: 'master_instansi',
+      entityId: result.insertId,
+      detail: `Menambah data master (${jenis}): ${namaInstansi}`,
+      ip: getClientIp(req),
+    });
+
+    res.status(201).json({ ok: true, id: result.insertId, message: 'Data master berhasil ditambahkan.' });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ ok: false, message: 'Nama instansi pada jenis tersebut sudah terdaftar.' });
+    }
+    next(err);
+  }
+}
+
+export async function adminUpdateMaster(req, res, next) {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ ok: false, message: 'ID data master tidak valid.' });
+
+    const namaInstansi = cleanStr(req.body?.namaInstansi, 200);
+    const singkatan = cleanStr(req.body?.singkatan, 60) || null;
+    const rawJenis = cleanStr(req.body?.jenis, 32);
+    const jenis = MASTER_JENIS_VALID.has(rawJenis) ? rawJenis : 'OPD';
+    const subJenis = cleanStr(req.body?.subJenis, 60) || (jenis === 'OPD' ? 'Dinas' : jenis);
+    const urutanInput = Number.parseInt(req.body?.urutan, 10);
+    const urutan = Number.isFinite(urutanInput) && urutanInput >= 0 ? urutanInput : 0;
+
+    if (!namaInstansi) {
+      return res.status(400).json({ ok: false, message: 'Nama instansi/unit wajib diisi.' });
+    }
+
+    const [result] = await pool.execute(
+      `UPDATE master_instansi
+       SET urutan = ?, nama_instansi = ?, singkatan = ?, jenis = ?, sub_jenis = ?
+       WHERE id = ?`,
+      [urutan, namaInstansi, singkatan, jenis, subJenis, id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ ok: false, message: 'Data master tidak ditemukan.' });
+    }
+
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'UPDATE_MASTER',
+      entity: 'master_instansi',
+      entityId: id,
+      detail: `Memperbarui data master (${jenis}): ${namaInstansi}`,
+      ip: getClientIp(req),
+    });
+
+    res.json({ ok: true, message: 'Data master berhasil diperbarui.' });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ ok: false, message: 'Nama instansi pada jenis tersebut sudah terdaftar.' });
+    }
+    next(err);
+  }
+}
+
+export async function adminDeleteMaster(req, res, next) {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ ok: false, message: 'ID data master tidak valid.' });
+
+    const [[existing]] = await pool.query(
+      'SELECT nama_instansi AS nama, jenis FROM master_instansi WHERE id = ?',
+      [id]
+    );
+    if (!existing) return res.status(404).json({ ok: false, message: 'Data master tidak ditemukan.' });
+
+    await pool.execute('DELETE FROM master_instansi WHERE id = ?', [id]);
+
+    await writeAuditLog({
+      adminId: req.admin.id,
+      username: req.admin.username,
+      action: 'DELETE_MASTER',
+      entity: 'master_instansi',
+      entityId: id,
+      detail: `Menghapus data master (${existing.jenis}): ${existing.nama}`,
+      ip: getClientIp(req),
+    });
+
+    res.json({ ok: true, message: 'Data master berhasil dihapus.' });
+  } catch (err) {
+    next(err);
+  }
+}

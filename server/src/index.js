@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import { testConnection } from './config/db.js';
 import { ensureSchemaAndAdmin } from './config/ensureSchema.js';
 import { isOriginAllowed, publicApiRateLimiter } from './middleware/adminSecurity.js';
+import masterRoutes from './routes/masterRoutes.js';
 import subdomainRoutes from './routes/subdomainRoutes.js';
 import katalogRoutes from './routes/katalogRoutes.js';
 import desaRoutes from './routes/desaRoutes.js';
@@ -69,7 +70,8 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Routes utama untuk 3 halaman dashboard publik (dengan rate-limit anti-abuse)
+// Routes utama untuk halaman dashboard publik (dengan rate-limit anti-abuse)
+app.use('/api/master', publicApiRateLimiter, masterRoutes);
 app.use('/api/subdomains', publicApiRateLimiter, subdomainRoutes);
 app.use('/api/katalog', publicApiRateLimiter, katalogRoutes);
 app.use('/api/desa', publicApiRateLimiter, desaRoutes);

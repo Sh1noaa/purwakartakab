@@ -47,12 +47,16 @@ export default function ClosingLogoMarquee({
   }, []);
 
   const primaryAction =
-    activePage === 'katalog'
+    activePage === 'master'
+      ? { label: 'Lihat Data Subdomain', target: 'subdomain' }
+      : activePage === 'katalog'
       ? { label: 'Data Subdomain', target: 'subdomain' }
       : { label: 'Lihat Katalog Aplikasi', target: 'katalog' };
 
   const secondaryAction =
-    activePage === 'desa'
+    activePage === 'master'
+      ? { label: 'Katalog Aplikasi →', target: 'katalog' }
+      : activePage === 'desa'
       ? { label: 'Data Subdomain →', target: 'subdomain' }
       : { label: 'Direktori Desa.id →', target: 'desa' };
 

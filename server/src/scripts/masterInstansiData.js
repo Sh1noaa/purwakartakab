@@ -1,0 +1,68 @@
+/**
+ * Data Master Resmi Perangkat Daerah Kabupaten Purwakarta
+ * Sumber: DAFTAR NAMA-NAMA OPERATOR TEKNOLOGI INFORMASI DAN KOMUNIKASI (TIK) TAHUN ANGGARAN 2025
+ * Total: 56 baris (30 OPD, 17 Kecamatan, 9 Kelurahan)
+ */
+export const MASTER_INSTANSI_SEED = [
+  // 1-30: OPD (Sekretariat, Inspektorat, Badan, Dinas, RSUD, Satpol PP)
+  { urutan: 1, nama: 'Sekretariat Daerah', singkatan: 'SETDA', jenis: 'OPD', subJenis: 'Sekretariat' },
+  { urutan: 2, nama: 'Sekretariat DPRD', singkatan: 'SETWAN', jenis: 'OPD', subJenis: 'Sekretariat' },
+  { urutan: 3, nama: 'Inspektorat', singkatan: 'INSPEKTORAT', jenis: 'OPD', subJenis: 'Inspektorat' },
+  { urutan: 4, nama: 'Badan Pendapatan Daerah', singkatan: 'BAPENDA', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 5, nama: 'Badan Keuangan dan Aset Daerah', singkatan: 'BKAD', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 6, nama: 'Badan Kepegawaian dan Pengembangan Sumber Daya Manusia', singkatan: 'BKPSDM', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 7, nama: 'Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah', singkatan: 'BAPPERIDA', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 8, nama: 'Badan Penanggulangan Bencana Daerah', singkatan: 'BPBD', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 9, nama: 'Dinas Pemadam Kebakaran dan Penyelamatan', singkatan: 'DAMKAR', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 10, nama: 'Dinas Perumahan dan Kawasan Permukiman', singkatan: 'DISPERKIM', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 11, nama: 'Dinas Perikanan dan Peternakan', singkatan: 'DISKANAK', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 12, nama: 'Dinas Ketenagakerjaan, dan Transmigrasi', singkatan: 'DISNAKERTRANS', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 13, nama: 'Dinas Pekerjaan Umum dan Tata Ruang', singkatan: 'DPUTR', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 14, nama: 'Dinas Koperasi, Usaha Kecil Menengah, Perdagangan dan Perindustrian', singkatan: 'DKUPP', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 15, nama: 'Dinas Kepemudaan, Olahraga, Pariwisata dan Kebudayaan', singkatan: 'DISPORAPARBUD', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 16, nama: 'Dinas Sosial Pemberdayaan Perempuan dan Perlindungan Anak', singkatan: 'DINSOS P3A', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 17, nama: 'Dinas Pendidikan', singkatan: 'DISDIK', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 18, nama: 'Dinas Perhubungan', singkatan: 'DISHUB', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 19, nama: 'Dinas Komunikasi dan Informatika', singkatan: 'DISKOMINFO', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 20, nama: 'Dinas Pangan dan Pertanian', singkatan: 'DISPANGTAN', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 21, nama: 'Dinas Kependudukan dan Pencatatan Sipil', singkatan: 'DISDUKCAPIL', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 22, nama: 'Dinas Kesehatan', singkatan: 'DINKES', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 23, nama: 'Dinas Arsip dan Perpustakaan', singkatan: 'DISARPUS', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 24, nama: 'Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu', singkatan: 'DPMPTSP', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 25, nama: 'Dinas Pemberdayaan Masyarakat dan Desa', singkatan: 'DPMD', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 26, nama: 'Dinas Pengendalian Penduduk dan Keluarga Berencana', singkatan: 'DPPKB', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 27, nama: 'Dinas Lingkungan Hidup', singkatan: 'DLH', jenis: 'OPD', subJenis: 'Dinas' },
+  { urutan: 28, nama: 'Badan Kesatuan Bangsa dan Politik', singkatan: 'BAKESBANGPOL', jenis: 'OPD', subJenis: 'Badan' },
+  { urutan: 29, nama: 'Rumah Sakit Umum Daerah Bayu Asih', singkatan: 'RSUD BAYU ASIH', jenis: 'OPD', subJenis: 'RSUD' },
+  { urutan: 30, nama: 'Satuan Polisi Pamong Praja', singkatan: 'SATPOL PP', jenis: 'OPD', subJenis: 'Satpol PP' },
+
+  // 31-47: 17 Kecamatan
+  { urutan: 31, nama: 'Kecamatan Campaka', singkatan: 'KEC. CAMPAKA', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 32, nama: 'Kecamatan Cibatu', singkatan: 'KEC. CIBATU', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 33, nama: 'Kecamatan Babakan Cikao', singkatan: 'KEC. BABAKANCIKAO', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 34, nama: 'Kecamatan Pasawahan', singkatan: 'KEC. PASAWAHAN', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 35, nama: 'Kecamatan Pondoksalam', singkatan: 'KEC. PONDOKSALAM', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 36, nama: 'Kecamatan Wanayasa', singkatan: 'KEC. WANAYASA', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 37, nama: 'Kecamatan Kiarapedes', singkatan: 'KEC. KIARAPEDES', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 38, nama: 'Kecamatan Bojong', singkatan: 'KEC. BOJONG', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 39, nama: 'Kecamatan Darangdan', singkatan: 'KEC. DARANGDAN', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 40, nama: 'Kecamatan Tegalwaru', singkatan: 'KEC. TEGALWARU', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 41, nama: 'Kecamatan Maniis', singkatan: 'KEC. MANIIS', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 42, nama: 'Kecamatan Plered', singkatan: 'KEC. PLERED', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 43, nama: 'Kecamatan Sukatani', singkatan: 'KEC. SUKATANI', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 44, nama: 'Kecamatan Jatiluhur', singkatan: 'KEC. JATILUHUR', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 45, nama: 'Kecamatan Sukasari', singkatan: 'KEC. SUKASARI', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 46, nama: 'Kecamatan Bungursari', singkatan: 'KEC. BUNGURSARI', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+  { urutan: 47, nama: 'Kecamatan Purwakarta', singkatan: 'KEC. PURWAKARTA', jenis: 'Kecamatan', subJenis: 'Kecamatan' },
+
+  // 48-56: 9 Kelurahan
+  { urutan: 48, nama: 'Kelurahan Purwamekar', singkatan: 'KEL. PURWAMEKAR', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 49, nama: 'Kelurahan Munjul Jaya', singkatan: 'KEL. MUNJUL JAYA', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 50, nama: 'Kelurahan Tegalmunjul', singkatan: 'KEL. TEGALMUNJUL', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 51, nama: 'Kelurahan Nagri Kaler', singkatan: 'KEL. NAGRI KALER', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 52, nama: 'Kelurahan Ciseureuh', singkatan: 'KEL. CISEUREUH', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 53, nama: 'Kelurahan Nagri Tengah', singkatan: 'KEL. NAGRI TENGAH', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 54, nama: 'Kelurahan Cipaisan', singkatan: 'KEL. CIPAISAN', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 55, nama: 'Kelurahan Sindangkasih', singkatan: 'KEL. SINDANGKASIH', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+  { urutan: 56, nama: 'Kelurahan Nagri Kidul', singkatan: 'KEL. NAGRI KIDUL', jenis: 'Kelurahan', subJenis: 'Kelurahan' },
+];

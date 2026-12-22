@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import TopNavBar, { PAGES } from './components/TopNavBar.jsx';
 import GuideBanner from './components/GuideBanner.jsx';
-import SubdomainPage from './pages/SubdomainPage.jsx';
+import DataMasterPage from './pages/DataMasterPage.jsx';
 
+const SubdomainPage = lazy(() => import('./pages/SubdomainPage.jsx'));
 const KatalogAplikasiPage = lazy(() => import('./pages/KatalogAplikasiPage.jsx'));
 const DesaPage = lazy(() => import('./pages/DesaPage.jsx'));
 const AdminPortalPage = lazy(() => import('./pages/AdminPortalPage.jsx'));
@@ -13,9 +14,10 @@ const HIDDEN_ADMIN_PATH = '/gerbang-kelola-pwk';
 function resolvePageFromPath(pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === HIDDEN_ADMIN_PATH) return 'admin';
+  if (clean === '/subdomain') return 'subdomain';
   if (clean === '/katalog') return 'katalog';
   if (clean === '/desa') return 'desa';
-  return 'subdomain';
+  return 'master';
 }
 
 export default function App() {
@@ -148,6 +150,15 @@ export default function App() {
 
           <div key={activePage} className="page-transition-stage">
             <Suspense fallback={<div className="bento-card panel-empty">Memuat halaman...</div>}>
+              {activePage === 'master' && (
+                <DataMasterPage
+                  searchQuery={debouncedSearch}
+                  onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
+                  resetSignal={resetSignal}
+                  onRequestReset={handleReset}
+                  onNavigate={handleNavigate}
+                />
+              )}
               {activePage === 'subdomain' && (
                 <SubdomainPage
                   searchQuery={debouncedSearch}

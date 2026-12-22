@@ -1,9 +1,9 @@
-/* =========================================================
+/* 
    PAGE-SPECIFIC BENTO GRIDS & WIDGETS
    Harmoni Biru Diskominfo dengan variasi unik tiap halaman
-   ========================================================= */
+   */
 
-/* ---------- KPI Grids & Cards (dengan ikon & penjelasan singkat) ---------- */
+/*  KPI Grids & Cards (dengan ikon & penjelasan singkat)*/
 .kpi-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1418,10 +1418,20 @@
 
 /* =========================================================
    PAGE THEME TEXT HIGHLIGHT TOKENS (SESUAI PALET KARTU KPI)
+   - Data Master: Amber/Emas (#fef0c7 / #f3b848 / #78350f)
    - Data Subdomain: Biru (#dbeafe / #7ab3f8 / #083363)
    - Katalog Aplikasi: Ungu (#ede9fe / #b196f8 / #3b0764)
    - Website Desa.id: Hijau (#d1fae5 / #5fdba8 / #064e3b)
    ========================================================= */
+.page-theme-amber {
+  --page-hl-bg: #fef0c7;
+  --page-hl-border: #f3b848;
+  --page-hl-fg: #78350f;
+  --page-accent: #d97706;
+  --page-accent-hover: #b45309;
+  --page-accent-shadow: rgba(217, 119, 6, 0.26);
+}
+
 .page-theme-blue {
   --page-hl-bg: #dbeafe;
   --page-hl-border: #7ab3f8;
@@ -1450,9 +1460,11 @@
 }
 
 /* Tinted Text Background Pembeda pada Judul Tiap Panel / Halaman */
+.page-theme-amber .filter-hub-title,
 .page-theme-blue .filter-hub-title,
 .page-theme-violet .filter-hub-title,
 .page-theme-green .filter-hub-title,
+.page-theme-amber .card-title,
 .page-theme-blue .card-title,
 .page-theme-violet .card-title,
 .page-theme-green .card-title {
@@ -1466,6 +1478,7 @@
   line-height: 1.3;
 }
 
+.page-theme-amber .closing-marquee-title span:last-child,
 .page-theme-blue .closing-marquee-title span:last-child,
 .page-theme-violet .closing-marquee-title span:last-child,
 .page-theme-green .closing-marquee-title span:last-child {
@@ -1971,5 +1984,539 @@
 
   .closing-brand-name {
     font-size: 0.94rem;
+  }
+}
+
+
+/* =========================================================
+   DATA MASTER — ANIMATED 3D FROSTED-GLASS FOLDER CARDS
+   Acuan desain: @ilyamiskov frosted folder + stiker die-cut
+   ========================================================= */
+.mfolder-section {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) clamp(1.1rem, 3vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+.mfolder-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+}
+
+.mfolder-grid {
+  width: 100%;
+  max-width: 1180px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem 1.15rem;
+}
+
+.mfolder-card {
+  position: relative;
+  border: 1.5px solid transparent;
+  background: transparent;
+  padding: 0.9rem 0.85rem 1rem;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  cursor: pointer;
+  width: 204px;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: folderFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--folder-delay, 0ms);
+}
+
+@keyframes folderFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mfolder-card:hover {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  transform: translateY(-4px);
+}
+
+.mfolder-card.is-active {
+  background: #f8fafc;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+  transform: translateY(-4px);
+}
+
+.mfolder-card.is-tone-blue.is-active { border-color: #7ab3f8; background: #f0f7ff; }
+.mfolder-card.is-tone-cyan.is-active { border-color: #5cd7eb; background: #ecfeff; }
+.mfolder-card.is-tone-amber.is-active { border-color: #f3b848; background: #fffbeb; }
+.mfolder-card.is-tone-green.is-active { border-color: #5fdba8; background: #ecfdf5; }
+.mfolder-card.is-tone-violet.is-active { border-color: #b196f8; background: #f5f3ff; }
+
+.mfolder-card.is-empty {
+  opacity: 0.84;
+}
+
+.mfolder-card.is-empty:hover,
+.mfolder-card.is-empty.is-active {
+  opacity: 1;
+}
+
+/* Wadah 3D Folder */
+.mfolder-stage {
+  position: relative;
+  width: 168px;
+  height: 144px;
+  perspective: 760px;
+  margin-top: 12px;
+}
+
+/* Lapisan Belakang Folder + Tab Atas-Kiri */
+.mfolder-back {
+  position: absolute;
+  inset: 24px 4px 2px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #eff2f6 0%, #dde3ec 100%);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mfolder-tab {
+  position: absolute;
+  top: -13px;
+  left: 0;
+  width: 66px;
+  height: 18px;
+  border-radius: 11px 14px 0 0;
+  background: linear-gradient(180deg, #f3f5f8 0%, #eef1f5 100%);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-bottom: none;
+}
+
+.mfolder-card:hover .mfolder-back,
+.mfolder-card.is-active .mfolder-back {
+  transform: translateY(-2px);
+}
+
+/* 3 Kartu Mini Mengintip dari Dalam Folder (Animasi Spring Mekar saat Hover/Aktif) */
+.mfolder-peeks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mfolder-peek {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 60px;
+  height: 68px;
+  margin-left: -30px;
+  border-radius: 12px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.mfolder-peek.has-tile {
+  align-items: flex-start;
+  padding-top: 7px;
+  box-shadow:
+    0 6px 14px rgba(15, 23, 42, 0.14),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.mfolder-peek-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0 5px;
+}
+
+.mfolder-peek img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+
+.mfolder-peek-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.mfolder-peek-bar {
+  width: 68%;
+  height: 4px;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+/* Posisi istirahat: jelas mengintip di atas & sisi flap kaca buram */
+.mfolder-peek-0 {
+  transform: translate3d(-37px, 7px, 0) rotate(-13deg);
+  z-index: 1;
+}
+
+.mfolder-peek-1 {
+  transform: translate3d(0, -5px, 0) rotate(0deg);
+  z-index: 2;
+}
+
+.mfolder-peek-2 {
+  transform: translate3d(37px, 7px, 0) rotate(13deg);
+  z-index: 1;
+}
+
+/* Posisi Hover / Aktif: kartu mini mencuat ke atas & mekar seperti kipas */
+.mfolder-card:hover .mfolder-peek-0,
+.mfolder-card.is-active .mfolder-peek-0 {
+  transform: translate3d(-47px, -15px, 0) rotate(-19deg) scale(1.05);
+  box-shadow: 0 12px 20px rgba(15, 23, 42, 0.18);
+}
+
+.mfolder-card:hover .mfolder-peek-1,
+.mfolder-card.is-active .mfolder-peek-1 {
+  transform: translate3d(0, -23px, 0) rotate(0deg) scale(1.08);
+  box-shadow: 0 14px 24px rgba(15, 23, 42, 0.2);
+}
+
+.mfolder-card:hover .mfolder-peek-2,
+.mfolder-card.is-active .mfolder-peek-2 {
+  transform: translate3d(47px, -15px, 0) rotate(19deg) scale(1.05);
+  box-shadow: 0 12px 20px rgba(15, 23, 42, 0.18);
+}
+
+/* Penutup Depan Kaca Buram (Frosted Glass Flap) */
+.mfolder-front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 104px;
+  border-radius: 17px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(241, 245, 249, 0.88) 58%,
+    rgba(232, 238, 246, 0.94) 100%
+  );
+  backdrop-filter: blur(11px);
+  -webkit-backdrop-filter: blur(11px);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 12px 26px rgba(15, 23, 42, 0.085),
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    inset 0 2px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.28);
+  z-index: 4;
+  transform-origin: center bottom;
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.mfolder-card:hover .mfolder-front,
+.mfolder-card.is-active .mfolder-front {
+  transform: rotateX(-18deg) translateY(3px);
+  box-shadow:
+    0 18px 34px rgba(15, 23, 42, 0.12),
+    0 4px 10px rgba(15, 23, 42, 0.06),
+    inset 0 2px 2px rgba(255, 255, 255, 0.98);
+}
+
+.mfolder-gloss {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 7px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.1));
+}
+
+/* 2 Stiker Die-Cut Berpinggir Putih Tebal di Atas Flap Kaca */
+.mfolder-sticker {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow:
+    0 5px 14px rgba(15, 23, 42, 0.15),
+    0 1px 3px rgba(15, 23, 42, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mfolder-sticker-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mfolder-sticker-left {
+  left: 24px;
+  top: 22px;
+  transform: rotate(-8deg);
+}
+
+.mfolder-sticker-right {
+  right: 22px;
+  bottom: 16px;
+  transform: rotate(9deg);
+}
+
+.mfolder-card:hover .mfolder-sticker-left,
+.mfolder-card.is-active .mfolder-sticker-left {
+  transform: rotate(-12deg) translateY(-3px) scale(1.07);
+}
+
+.mfolder-card:hover .mfolder-sticker-right,
+.mfolder-card.is-active .mfolder-sticker-right {
+  transform: rotate(13deg) translateY(-2px) scale(1.07);
+}
+
+/* Teks Judul & Pil Jumlah Persis Referensi */
+.mfolder-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.mfolder-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111827;
+}
+
+.mfolder-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.72rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.77rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.mfolder-card.is-tone-blue.is-active .mfolder-count-pill { background: #dbeafe; color: #083363; }
+.mfolder-card.is-tone-cyan.is-active .mfolder-count-pill { background: #cffafe; color: #164e63; }
+.mfolder-card.is-tone-amber.is-active .mfolder-count-pill { background: #fef0c7; color: #78350f; }
+.mfolder-card.is-tone-green.is-active .mfolder-count-pill { background: #d1fae5; color: #064e3b; }
+.mfolder-card.is-tone-violet.is-active .mfolder-count-pill { background: #ede9fe; color: #3b0764; }
+
+/* Badge Jenis di Daftar Data Master */
+.master-jenis-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.master-jenis-pill.is-blue { background: #dbeafe; color: #083363; }
+.master-jenis-pill.is-cyan { background: #cffafe; color: #164e63; }
+.master-jenis-pill.is-amber { background: #fef0c7; color: #78350f; }
+.master-jenis-pill.is-green { background: #d1fae5; color: #064e3b; }
+.master-jenis-pill.is-violet { background: #ede9fe; color: #3b0764; }
+
+/* Sub-filter pills untuk OPD (Dinas, Badan, Sekretariat, dll.) */
+.master-sub-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.master-sub-pill {
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.master-sub-pill:hover {
+  background: #fef9e7;
+  border-color: #f3b848;
+  color: #78350f;
+}
+
+.master-sub-pill.is-active {
+  background: #fef0c7;
+  border-color: #d97706;
+  color: #78350f;
+  font-weight: 700;
+}
+
+/* Hub Navigasi Halaman Direktori Lainnya */
+.master-pages-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem 1.75rem;
+}
+
+.master-hub-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.master-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.master-hub-card {
+  border: 1.5px solid var(--border-subtle);
+  background: #fafbfc;
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.master-hub-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.master-hub-card.is-tone-blue { background: #eff6ff; border-color: #93c5fd; }
+.master-hub-card.is-tone-violet { background: #f5f3ff; border-color: #c4b5fd; }
+.master-hub-card.is-tone-green { background: #ecfdf5; border-color: #6ee7b7; }
+
+.master-hub-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.18rem 0.56rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #334155;
+}
+
+.master-hub-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #09090b;
+}
+
+.master-hub-desc {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.master-hub-cta {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (max-width: 820px) {
+  .mfolder-grid {
+    gap: 1rem;
+  }
+
+  .mfolder-card {
+    width: calc(50% - 0.5rem);
+    min-width: 150px;
+    padding: 0.75rem 0.5rem 0.85rem;
+  }
+
+  .mfolder-stage {
+    width: 144px;
+    height: 122px;
+  }
+
+  .mfolder-front {
+    height: 86px;
+  }
+
+  .mfolder-peek {
+    width: 50px;
+    height: 54px;
+    margin-left: -25px;
+  }
+
+  .mfolder-peek-0 { transform: translate3d(-26px, 6px, 0) rotate(-10deg); }
+  .mfolder-peek-2 { transform: translate3d(26px, 6px, 0) rotate(10deg); }
+
+  .mfolder-sticker {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mfolder-sticker-left { left: 16px; top: 18px; }
+  .mfolder-sticker-right { right: 16px; bottom: 12px; }
+
+  .master-hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mfolder-card,
+  .mfolder-peek,
+  .mfolder-front,
+  .mfolder-sticker {
+    animation: none;
+    transition: none;
   }
 }

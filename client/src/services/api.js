@@ -139,6 +139,24 @@ export function getKatalogList(
 }
 
 // =========================================================
+// Halaman Utama: Data Master Instansi & Wilayah
+// =========================================================
+export function getMasterSummary({ search = '' } = {}, signal) {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  return fetchJson(`${API_BASE}/master/summary${qs}`, signal);
+}
+
+export function getMasterList({ jenis = 'all', subJenis = 'all', page = 1, limit = 25, search = '' } = {}, signal) {
+  const sp = new URLSearchParams();
+  if (jenis && jenis !== 'all') sp.set('jenis', jenis);
+  if (subJenis && subJenis !== 'all') sp.set('subJenis', subJenis);
+  if (search) sp.set('search', search);
+  sp.set('page', String(page));
+  sp.set('limit', String(limit));
+  return fetchJson(`${API_BASE}/master/list?${sp.toString()}`, signal);
+}
+
+// =========================================================
 // Halaman 3: Domain Desa.id
 // =========================================================
 export function getDesaFilters(signal) {
@@ -198,4 +216,15 @@ export const adminApi = {
   createDesa: (payload) => adminFetchJson('/desa', { method: 'POST', body: payload }),
   updateDesa: (id, payload) => adminFetchJson(`/desa/${id}`, { method: 'PUT', body: payload }),
   deleteDesa: (id) => adminFetchJson(`/desa/${id}`, { method: 'DELETE' }),
+
+  listMaster: (search = '', jenis = '') => {
+    const sp = new URLSearchParams();
+    if (search) sp.set('search', search);
+    if (jenis) sp.set('jenis', jenis);
+    const qs = sp.toString();
+    return adminFetchJson(`/master${qs ? `?${qs}` : ''}`);
+  },
+  createMaster: (payload) => adminFetchJson('/master', { method: 'POST', body: payload }),
+  updateMaster: (id, payload) => adminFetchJson(`/master/${id}`, { method: 'PUT', body: payload }),
+  deleteMaster: (id) => adminFetchJson(`/master/${id}`, { method: 'DELETE' }),
 };

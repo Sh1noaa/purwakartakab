@@ -1,5 +1,6 @@
 import pool from './db.js';
 import { hashPassword } from '../utils/authCrypto.js';
+import { MASTER_INSTANSI_SEED } from '../scripts/masterInstansiData.js';
 
 async function columnExists(tableName, colName) {
   const [rows] = await pool.query(
@@ -98,6 +99,38 @@ export async function ensureSchemaAndAdmin() {
       KEY \`idx_audit_admin\` (\`admin_id\`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`master_instansi\` (
+      \`id\` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`urutan\` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+      \`nama_instansi\` VARCHAR(200) NOT NULL,
+      \`singkatan\` VARCHAR(60) DEFAULT NULL,
+      \`jenis\` ENUM('OPD','Kecamatan','Kelurahan','Desa','Puskesmas') NOT NULL DEFAULT 'OPD',
+      \`sub_jenis\` VARCHAR(60) NOT NULL DEFAULT 'Dinas',
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_master_nama_jenis\` (\`nama_instansi\`, \`jenis\`),
+      KEY \`idx_master_jenis\` (\`jenis\`),
+      KEY \`idx_master_urutan\` (\`urutan\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  // Auto-seed 56 Data Master Perangkat Daerah (30 OPD, 17 Kecamatan, 9 Kelurahan) bila tabel masih kosong
+  const [[masterCountRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM master_instansi');
+  if (Number(masterCountRow?.cnt || 0) === 0 && MASTER_INSTANSI_SEED.length > 0) {
+    const placeholders = MASTER_INSTANSI_SEED.map(() => '(?, ?, ?, ?, ?)').join(', ');
+    const values = [];
+    for (const item of MASTER_INSTANSI_SEED) {
+      values.push(item.urutan, item.nama, item.singkatan || null, item.jenis, item.subJenis);
+    }
+    await pool.query(
+      `INSERT IGNORE INTO master_instansi (urutan, nama_instansi, singkatan, jenis, sub_jenis)
+       VALUES ${placeholders}`,
+      values
+    );
+  }
 
   // Bersihkan sesi kedaluwarsa
   await pool.query('DELETE FROM admin_sessions WHERE expires_at < NOW()');

@@ -2,8 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 
 export const PAGES = [
   {
-    id: 'subdomain',
+    id: 'master',
     path: '/',
+    label: 'Data Master',
+    fullLabel: 'Data Master Purwakarta',
+    searchHint: 'Cari OPD, kecamatan, kelurahan, desa...',
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M3 7a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.6.8l1.2 1.6a2 2 0 0 0 1.6.8H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    id: 'subdomain',
+    path: '/subdomain',
     label: 'Data Subdomain',
     fullLabel: 'Data Subdomain Purwakarta',
     searchHint: 'Cari website, layanan, atau dinas...',
@@ -103,8 +115,8 @@ export default function TopNavBar({
         <button
           type="button"
           className="nav-brand"
-          onClick={() => onNavigate('subdomain')}
-          title="Kembali ke halaman Data Subdomain"
+          onClick={() => onNavigate('master')}
+          title="Kembali ke halaman utama Data Master"
         >
           <span className="nav-brand-badge">
             <img

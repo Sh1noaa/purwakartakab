@@ -11,6 +11,73 @@ import React, { useId } from 'react';
 export default function HeroBackdropArt({ themeTone = 'blue' }) {
   const uid = useId().replace(/:/g, '');
 
+  if (themeTone === 'amber') {
+    const ringGrad = `masterRing-${uid}`;
+    const lineGrad = `masterLine-${uid}`;
+    return (
+      <svg
+        className="hero-backdrop-art is-amber"
+        viewBox="0 0 1200 520"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={ringGrad} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#d97706" stopOpacity="0.38" />
+            <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={lineGrad} x1="100%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stopColor="#d97706" stopOpacity="0.4" />
+            <stop offset="58%" stopColor="#f59e0b" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Kiri-atas: Lengkung arsip konsentris asimetris */}
+        <g fill="none" stroke={`url(#${ringGrad})`} strokeLinecap="round">
+          <path d="M -25 220 C 42 182, 118 134, 168 48 C 186 16, 198 -10, 206 -24" strokeWidth="1.5" />
+          <path d="M -25 268 C 58 222, 146 164, 206 64 C 228 28, 242 -4, 252 -24" strokeWidth="1.2" strokeDasharray="4 7" />
+        </g>
+
+        {/* Kanan-bawah: Siluet bertumpuk lapisan arsip folder minimalis (outline tipis) */}
+        <g transform="translate(950, 268) rotate(5)" fill="none">
+          <path
+            d="M 14 28 H 74 L 90 12 H 192 Q 208 12 208 28 V 136 Q 208 152 192 152 H 14 Q -2 152 -2 136 V 44 Q -2 28 14 28 Z"
+            stroke="#f3b848"
+            strokeWidth="1.45"
+            fill="#fef9e7"
+            fillOpacity="0.48"
+          />
+          <rect
+            x="16"
+            y="44"
+            width="176"
+            height="92"
+            rx="12"
+            stroke="#f59e0b"
+            strokeOpacity="0.48"
+            strokeWidth="1.2"
+            strokeDasharray="4 6"
+          />
+        </g>
+
+        {/* Garis aksen tipis kanan-bawah */}
+        <path
+          d="M 880 486 C 986 440, 1086 392, 1230 374"
+          fill="none"
+          stroke={`url(#${lineGrad})`}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <g transform="translate(154, 124)">
+          <circle r="7.5" fill="#fef0c7" stroke="#f59e0b" strokeWidth="1.35" opacity="0.9" />
+          <circle r="2.8" fill="#b45309" />
+        </g>
+      </svg>
+    );
+  }
+
   if (themeTone === 'violet') {
     const fadeL = `flowFadeL-${uid}`;
     const fadeR = `flowFadeR-${uid}`;
