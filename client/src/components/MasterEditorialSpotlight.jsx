@@ -108,8 +108,8 @@ export default function MasterEditorialSpotlight({
         photoSubtitle: `${opdCount} OPD, ${kecCount} Kecamatan, ${kelCount} Kelurahan, ${desaCount} Desa & ${pkmCount} Puskesmas.`,
       },
       {
-        id: 'wave-wilayah',
-        kind: 'wave',
+        id: 'photo-wilayah',
+        kind: 'photo',
         shortTitle: 'Sebaran Wilayah',
         rightMeta: `${kecCount} Kecamatan`,
         rightSub: `${desaCount} Desa · ${kelCount} Kel.`,
@@ -119,10 +119,12 @@ export default function MasterEditorialSpotlight({
         desc: `Seluruh ${kecCount} kecamatan, ${kelCount} kelurahan, dan ${desaCount} desa di Kabupaten Purwakarta terpetakan rapi dan saling terhubung ke direktori website desa resmi.`,
         ctaLabel: 'Lihat Direktori Desa.id',
         action: () => onNavigate?.('desa'),
-        waveLeftLabel: 'Total Wilayah',
-        waveLeftVal: `${kecCount + kelCount + desaCount} Unit`,
-        waveRightLabel: 'Cakupan Desa',
-        waveRightVal: `${desaCount} Desa`,
+        photoSrc: '/assets/spotlight/sri-baduga-hd.webp',
+        photoAlt: 'Taman Air Mancur Sri Baduga Kabupaten Purwakarta',
+        photoTagTop: `${kecCount + kelCount + desaCount}`,
+        photoTagSub: 'Unit',
+        photoTitle: 'Sebaran Wilayah Purwakarta',
+        photoSubtitle: `${kecCount} Kecamatan, ${kelCount} Kelurahan & ${desaCount} Desa terhubung ke direktori resmi.`,
       },
       {
         id: 'bars-opd',
@@ -319,44 +321,8 @@ export default function MasterEditorialSpotlight({
                         </div>
                       </div>
 
-                      {/* Isi Panel Mengembang (Kurva SVG atau 6 Bar Hatched Bergradasi) */}
+                      {/* Isi Panel Mengembang (6 Bar Hatched Bergradasi) */}
                       <div className="mstack-panel-body">
-                        {card.kind === 'wave' && (
-                          <div className="mstack-wave-wrap">
-                            <svg
-                              className={`mstack-wave-svg ${isActive ? 'is-drawn' : ''}`}
-                              viewBox="0 0 380 112"
-                              fill="none"
-                              aria-hidden="true"
-                            >
-                              <defs>
-                                <linearGradient id="pwkWaveStroke" x1="0" y1="0" x2="380" y2="0" gradientUnits="userSpaceOnUse">
-                                  <stop offset="0%" stopColor="#94a3b8" />
-                                  <stop offset="46%" stopColor="#ef4444" />
-                                  <stop offset="76%" stopColor="#94a3b8" />
-                                  <stop offset="100%" stopColor="#dc2626" />
-                                </linearGradient>
-                              </defs>
-                              <path
-                                className="mstack-wave-path"
-                                d="M8 82 C 42 78, 64 56, 98 54 C 132 52, 154 22, 194 24 C 234 26, 256 76, 294 80 C 324 83, 344 30, 372 44"
-                                stroke="url(#pwkWaveStroke)"
-                                strokeWidth="2.4"
-                                strokeLinecap="round"
-                              />
-                            </svg>
-                            <div className="mstack-ruler" aria-hidden="true" />
-                            <div className="mstack-wave-foot">
-                              <span>
-                                {card.waveLeftLabel}: <strong>{card.waveLeftVal}</strong>
-                              </span>
-                              <span>
-                                {card.waveRightLabel}: <strong>{card.waveRightVal}</strong>
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
                         {card.kind === 'bars' && (
                           <div className={`mstack-bars-grid ${isActive ? 'is-filled' : ''}`}>
                             {opdBars.map((bar, bIdx) => (
