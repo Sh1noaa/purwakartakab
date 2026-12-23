@@ -144,78 +144,28 @@ const OTHER_PAGES = [
   {
     id: 'subdomain',
     tone: 'blue',
-    kickerLine: 'Jelajahi data',
-    title: 'Subdomain',
+    title: 'Data Subdomain',
     desc: 'Alamat website resmi instansi & subdomain perangkat daerah beserta kontak PIC.',
     cta: 'Buka Subdomain',
-    photo: '/assets/spotlight/taman-maya-datar.jpg',
-    cardLabel: 'purwakartakab.go.id',
-    cardSub: 'Website & Layanan OPD',
+    artwork: '/assets/direktori/subdomain-art.jpg',
   },
   {
     id: 'katalog',
     tone: 'violet',
-    kickerLine: 'Temukan layanan',
-    title: 'Aplikasi',
+    title: 'Katalog Aplikasi',
     desc: 'Katalog aplikasi layanan publik dan administrasi pemerintahan per instansi.',
     cta: 'Buka Katalog',
-    photo: '/assets/spotlight/jembatan-cisomang.webp',
-    cardLabel: 'Layanan Publik',
-    cardSub: 'Portal & Sistem Digital',
+    artwork: '/assets/direktori/katalog-art.jpg',
   },
   {
     id: 'desa',
     tone: 'green',
-    kickerLine: 'Akses portal',
-    title: 'Desa.id',
+    title: 'Website Desa.id',
     desc: 'Direktori website resmi desa (*.desa.id) tersebar di 17 kecamatan Purwakarta.',
     cta: 'Buka Desa.id',
-    photo: '/assets/spotlight/sri-baduga-hd.webp',
-    cardLabel: '*.desa.id',
-    cardSub: '17 Kecamatan Purwakarta',
+    artwork: '/assets/direktori/desa-art.jpg',
   },
 ];
-
-function DirCardArtwork({ item }) {
-  return (
-    <div className={`mhub-art is-tone-${item.tone}`} aria-hidden="true">
-      {/* Mini foto lokal Purwakarta di kiri belakang */}
-      <div className="mhub-art-photo">
-        <img src={item.photo} alt="" loading="lazy" decoding="async" />
-      </div>
-
-      {/* Mini kartu pratinjau data di kanan depan */}
-      <div className="mhub-art-mini-card">
-        <span className="mhub-art-mini-bar" />
-        <strong className="mhub-art-mini-title">{item.cardLabel}</strong>
-        <span className="mhub-art-mini-sub">{item.cardSub}</span>
-      </div>
-
-      {/* Ikon aksen bulat melayang sesuai tema panel */}
-      <span className="mhub-art-badge-icon">
-        {item.tone === 'blue' && (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-          </svg>
-        )}
-        {item.tone === 'violet' && (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-          </svg>
-        )}
-        {item.tone === 'green' && (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
-    </div>
-  );
-}
 
 export default function DataMasterPage({
   searchQuery,
@@ -734,12 +684,15 @@ export default function DataMasterPage({
         <div className="master-hub-grid">
           {OTHER_PAGES.map((item) => (
             <article key={item.id} className="master-hub-card">
-              <div className="master-hub-card-head">
-                <span className="master-hub-kicker">{item.kickerLine}</span>
-                <strong className="master-hub-title">{item.title}</strong>
+              <div className="mhub-graphic-wrap">
+                <img
+                  src={item.artwork}
+                  alt={item.title}
+                  className="mhub-graphic-img"
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
-
-              <DirCardArtwork item={item} />
 
               <p className="master-hub-desc">{item.desc}</p>
 
