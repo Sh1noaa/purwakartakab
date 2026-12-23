@@ -537,13 +537,31 @@ export default function MasterScrollStage({
                   <span>Data Master Purwakarta</span>
                 </span>
                 <button type="submit" className="mstage-search-submit" aria-label="Cari sekarang">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-3.5-3.5" strokeLinecap="round" />
                   </svg>
+                  <span>Cari</span>
                 </button>
               </div>
             </form>
+            {searchQuery.trim() ? (
+              <button
+                type="button"
+                className="mstage-search-preview-btn"
+                onClick={() => onSearchSubmit?.()}
+              >
+                {searchLoading
+                  ? 'Mencari data yang cocok...'
+                  : searchResultCount === 0
+                  ? `Tidak ada data cocok untuk "${searchQuery.trim()}"`
+                  : `Ditemukan ${searchResultCount ?? 0} data cocok — Lihat daftar ↓`}
+              </button>
+            ) : (
+              <p className="mstage-search-hint">
+                Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
+              </p>
+            )}
           </div>
         </section>
 

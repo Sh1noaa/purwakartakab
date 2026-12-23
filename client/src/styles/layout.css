@@ -857,7 +857,7 @@
 
 @media (max-width: 580px) {
   .app-frame {
-    padding: 0 0.85rem 1.5rem;
+    padding: 0 0.85rem 5.5rem;
   }
 
   .nav-inner,

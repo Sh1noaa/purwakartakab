@@ -1999,7 +1999,7 @@
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 260px;
 }
 
 .inline-detail-badges {
@@ -2014,7 +2014,8 @@
   font-size: 1.02rem;
   font-weight: 700;
   color: var(--text-primary);
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .inline-detail-sub {
@@ -2262,12 +2263,91 @@
 }
 
 @media (max-width: 820px) {
+  .opd-inline-card {
+    padding: 1.05rem 0.95rem;
+  }
+
+  .inline-detail-panel {
+    padding: 0.95rem 0.9rem;
+  }
+
+  .inline-detail-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.75rem;
+  }
+
+  .inline-detail-heading {
+    flex: none;
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .inline-detail-badges {
+    justify-content: center;
+  }
+
+  .inline-detail-title {
+    font-size: 1.08rem;
+    line-height: 1.28;
+    width: 100%;
+  }
+
+  .inline-detail-sub {
+    width: 100%;
+  }
+
+  .inline-detail-actions {
+    width: 100%;
+    justify-content: center;
+  }
+
   .inline-detail-body {
     grid-template-columns: 1fr;
   }
 
+  .inline-detail-info {
+    align-items: center;
+    text-align: center;
+  }
+
   .inline-meta-grid {
     grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .inline-meta-item {
+    align-items: center;
+    text-align: center;
+  }
+
+  .inline-pic-box {
+    text-align: center;
+  }
+
+  .inline-pic-head {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .inline-pic-person {
+    justify-content: center;
+    text-align: left;
+  }
+
+  .inline-pic-contact-row {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+  }
+
+  .inline-pic-contact-val {
+    justify-content: center;
   }
 }
 
