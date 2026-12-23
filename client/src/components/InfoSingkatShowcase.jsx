@@ -95,6 +95,7 @@ export default function InfoSingkatShowcase({
 }) {
   const [tickerQuery, setTickerQuery] = useState('');
   const [isPaused, setIsPaused] = useState(false);
+  const [isInView, setIsInView] = useState(true);
   const [isMobileSmile, setIsMobileSmile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 900 : false
   );
@@ -108,13 +109,34 @@ export default function InfoSingkatShowcase({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  const sectionRef = useRef(null);
   const scrollerRef = useRef(null);
   const itemRefs = useRef([]);
+  const itemCentersRef = useRef([]);
   const resumeTimerRef = useRef(null);
   const bigGearRef = useRef(null);
   const smallGearRef = useRef(null);
   const gearAngleRef = useRef(0);
   const lastScrollTopRef = useRef(null);
+
+  // Jeda animasi otomatis saat section di luar viewport atau tab tidak aktif (0% CPU di laptop low-spec)
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => setIsInView(Boolean(entries[0]?.isIntersecting)),
+      { rootMargin: '120px 0px' }
+    );
+    io.observe(el);
+    const onVis = () => {
+      if (document.hidden) setIsInView(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   const rotateGearsByDelta = useCallback((scrollDelta) => {
     // Abaikan lompatan wrap-around infinite loop agar putaran roda gigi tetap mulus
@@ -189,7 +211,21 @@ export default function InfoSingkatShowcase({
     [tickerItems, shouldLoop]
   );
 
-  // Hitung lengkungan arc:
+  // Cache posisi pusat item sekali saat mount/resize agar tidak memicu layout reflow di setiap frame (60fps)
+  const measureItemCenters = useCallback(() => {
+    const nodes = itemRefs.current;
+    const centers = new Float32Array(renderedItems.length);
+    for (let i = 0; i < renderedItems.length; i++) {
+      const node = nodes[i];
+      if (!node) continue;
+      centers[i] = isMobileSmile
+        ? node.offsetLeft + node.offsetWidth * 0.5
+        : node.offsetTop + node.offsetHeight * 0.5;
+    }
+    itemCentersRef.current = centers;
+  }, [renderedItems.length, isMobileSmile]);
+
+  // Hitung lengkungan arc tanpa layout thrashing:
   // - Desktop (> 900px): vertikal, melengkung ke kiri di tengah (translateX)
   // - Mobile (<= 900px): horizontal, melengkung ke bawah seperti huruf U tersenyum (translateY)
   const applyArcTransforms = useCallback(() => {
@@ -197,23 +233,32 @@ export default function InfoSingkatShowcase({
     if (!el) return;
 
     const nodes = itemRefs.current;
+    let centers = itemCentersRef.current;
+    if (!centers || centers.length !== renderedItems.length) {
+      measureItemCenters();
+      centers = itemCentersRef.current;
+    }
 
     if (isMobileSmile) {
       const viewW = el.clientWidth;
       if (viewW <= 0) return;
-      const centerX = el.scrollLeft + viewW / 2;
-      const halfW = viewW / 2;
+      const centerX = el.scrollLeft + viewW * 0.5;
+      const halfW = viewW * 0.5;
       const maxDipY = 44;
 
       for (let i = 0; i < renderedItems.length; i++) {
         const node = nodes[i];
         if (!node) continue;
-        const itemCenterX = node.offsetLeft + node.offsetWidth / 2;
-        const dist = (itemCenterX - centerX) / halfW; // -1 (kiri) .. 0 (tengah) .. +1 (kanan)
+        const dist = (centers[i] - centerX) / halfW;
         const absD = Math.abs(dist);
+        if (absD > 1.55) {
+          if (node.style.opacity !== '0.18') {
+            node.style.opacity = '0.18';
+          }
+          continue;
+        }
         const clamped = Math.min(1.12, absD);
 
-        // Bentuk huruf U tersenyum (⌣): tengah paling menonjol ke bawah (+maxDipY), ujung kiri & kanan naik ke atas (0)
         const arcY = Math.round(Math.max(0, 1 - clamped * clamped) * maxDipY * 10) / 10;
         const opacity = Math.max(0.18, 1 - Math.pow(Math.min(1.08, absD), 1.75) * 0.82);
         const scale = 1.04 - Math.min(1, absD) * 0.16;
@@ -228,18 +273,22 @@ export default function InfoSingkatShowcase({
     if (viewH <= 0) return;
 
     const maxCurvePx = 96;
-    const centerY = el.scrollTop + viewH / 2;
-    const halfH = viewH / 2;
+    const centerY = el.scrollTop + viewH * 0.5;
+    const halfH = viewH * 0.5;
 
     for (let i = 0; i < renderedItems.length; i++) {
       const node = nodes[i];
       if (!node) continue;
-      const itemCenter = node.offsetTop + node.offsetHeight / 2;
-      const dist = (itemCenter - centerY) / halfH; // -1 (atas) .. 0 (tengah) .. +1 (bawah)
+      const dist = (centers[i] - centerY) / halfH;
       const absD = Math.abs(dist);
+      if (absD > 1.48) {
+        if (node.style.opacity !== '0.05') {
+          node.style.opacity = '0.05';
+        }
+        continue;
+      }
       const clamped = Math.min(1.25, absD);
 
-      // Lengkungan halus ke kanan di ujung atas & bawah, paling menonjol ke kiri di tengah
       const arcX = Math.round(clamped * clamped * maxCurvePx * 10) / 10;
       const opacity = Math.max(0.05, 1 - Math.pow(Math.min(1.08, absD), 1.65) * 0.94);
       const scale = 1 - Math.min(1, absD) * 0.055;
@@ -247,7 +296,7 @@ export default function InfoSingkatShowcase({
       node.style.transform = `translate3d(${arcX}px, 0, 0) scale(${scale.toFixed(3)})`;
       node.style.opacity = opacity.toFixed(3);
     }
-  }, [renderedItems.length, isMobileSmile]);
+  }, [renderedItems.length, isMobileSmile, measureItemCenters]);
 
   // Set posisi awal di salinan tengah & hitung arc awal
   useEffect(() => {
@@ -255,6 +304,7 @@ export default function InfoSingkatShowcase({
     if (!el) return undefined;
 
     const init = () => {
+      measureItemCenters();
       if (isMobileSmile) {
         el.scrollTop = 0;
         if (shouldLoop) {
@@ -280,13 +330,18 @@ export default function InfoSingkatShowcase({
       applyArcTransforms();
     };
 
+    const onResize = () => {
+      measureItemCenters();
+      applyArcTransforms();
+    };
+
     const raf = requestAnimationFrame(init);
-    window.addEventListener('resize', applyArcTransforms, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', applyArcTransforms);
+      window.removeEventListener('resize', onResize);
     };
-  }, [shouldLoop, renderedItems.length, isMobileSmile, applyArcTransforms]);
+  }, [shouldLoop, renderedItems.length, isMobileSmile, applyArcTransforms, measureItemCenters]);
 
   const pauseTemporarily = useCallback(() => {
     setIsPaused(true);
@@ -297,7 +352,7 @@ export default function InfoSingkatShowcase({
   // Animasi otomatis: Desktop (atas -> bawah + roda gigi) | Mobile (horizontal mengikuti kurva U tersenyum)
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !shouldLoop || isPaused) return undefined;
+    if (!el || !shouldLoop || isPaused || !isInView) return undefined;
 
     let rafId = 0;
     let lastTs = 0;
@@ -346,7 +401,7 @@ export default function InfoSingkatShowcase({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [shouldLoop, isPaused, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
+  }, [shouldLoop, isPaused, isInView, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
 
   // Saat user scroll/geser manual, tetap bungkus infinite loop + perbarui kurva arc real-time
   const handleContainerScroll = useCallback(() => {
@@ -405,7 +460,7 @@ export default function InfoSingkatShowcase({
     : 'Satu portal.';
 
   return (
-    <section aria-label="Jelajah instansi dan layanan digital Purwakarta">
+    <section ref={sectionRef} aria-label="Jelajah instansi dan layanan digital Purwakarta">
       <article className="bento-card info-showcase-card">
         <div className="info-showcase-grid">
           {/* Kolom Kiri: Headline Besar + Deskripsi Ringkas + Search Pill + Aksi & Kebutuhan */}
@@ -577,7 +632,7 @@ export default function InfoSingkatShowcase({
                               src={item.logo}
                               alt=""
                               className="dinas-arc-logo"
-                              loading="eager"
+                              loading="lazy"
                               decoding="async"
                               onError={(e) => {
                                 if (!e.currentTarget.src.endsWith('purwakarta.png')) {

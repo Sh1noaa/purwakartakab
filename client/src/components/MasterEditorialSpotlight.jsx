@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 const BAR_GRADIENTS = [
   'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
@@ -54,10 +54,23 @@ export default function MasterEditorialSpotlight({
   onSelectJenis,
   onNavigate,
 }) {
+  const sectionRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const paused = hoverPaused || userPaused;
+  const [inView, setInView] = useState(true);
+  const paused = hoverPaused || userPaused || !inView;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => setInView(Boolean(entries[0]?.isIntersecting)),
+      { rootMargin: '100px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const opdCount = Number(counts.OPD ?? 30);
   const kecCount = Number(counts.Kecamatan ?? 17);
@@ -186,6 +199,7 @@ export default function MasterEditorialSpotlight({
 
   return (
     <section
+      ref={sectionRef}
       className="bento-card mspot-section"
       aria-label="Gerbang Data Instansi Daerah Kabupaten Purwakarta"
     >
@@ -193,7 +207,6 @@ export default function MasterEditorialSpotlight({
         {/* KOLOM KIRI: Teks Editorial Sesuai Tema + Kontrol Bersih */}
         <div className="mspot-left">
           <div className="mspot-left-copy" key={activeCard.id}>
-            <span className="mspot-eyebrow">{activeCard.eyebrow}</span>
             <h2 className="mspot-heading">
               <span className="mspot-heading-dark">{activeCard.titleMain}</span>{' '}
               <span className="mspot-heading-muted">{activeCard.titleMuted}</span>

@@ -570,7 +570,6 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
               <span className="kpi-label">Total Alamat Web</span>
               <InfoTip text="Total gabungan alamat website unik yang sesuai filter aktif (tanpa menghitung alamat yang sama dua kali)." />
             </span>
-            <span className="badge-blue">Unik</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalKeseluruhan)}</span>
@@ -840,6 +839,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
       {/* Tombol Reset Filter Melayang di Kanan Bawah agar Pemula Langsung Notice */}
       <FloatingResetButton
         visible={isFiltered}
+        theme="blue"
         label={
           singleOpdItem
             ? singleOpdItem.singkatan || toReadableName(singleOpdItem.label)

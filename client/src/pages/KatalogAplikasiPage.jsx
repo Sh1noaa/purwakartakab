@@ -476,7 +476,6 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
               <span className="kpi-label">Total Aplikasi</span>
               <InfoTip text="Jumlah seluruh aplikasi dan layanan web digital yang tersedia sesuai filter aktif." />
             </span>
-            <span className="badge-violet-soft">Terdata</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalUrl)}</span>
@@ -785,6 +784,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
 
       <FloatingResetButton
         visible={isFiltered}
+        theme="violet"
         label={singleSelectedName ? toReadableName(singleSelectedName) : 'Tampilkan semua katalog'}
         onReset={onRequestReset}
       />

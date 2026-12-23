@@ -334,7 +334,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               </span>
               <span className="kpi-label">Kecamatan</span>
             </span>
-            <span className="badge-blue">Wilayah</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalKecamatan)}</span>
@@ -353,7 +352,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               </span>
               <span className="kpi-label">Total Website Desa</span>
             </span>
-            <span className="badge-green-soft">*.desa.id</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(kpi.totalDesa)}</span>
@@ -372,7 +370,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               </span>
               <span className="kpi-label">Rata-rata / Kec.</span>
             </span>
-            <span className="badge-cyan">Sebaran</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">{formatNumber(avgPerKec)}</span>
@@ -392,7 +389,6 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
               </span>
               <span className="kpi-label">Cakupan Wilayah</span>
             </span>
-            <span className="badge-amber-soft">Purwakarta</span>
           </div>
           <div className="kpi-bottom">
             <span className="kpi-value">
@@ -529,6 +525,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
 
       <FloatingResetButton
         visible={isFiltered}
+        theme="green"
         label={singleKec ? `Kec. ${toReadableName(singleKec)}` : 'Tampilkan semua desa'}
         onReset={onRequestReset}
       />

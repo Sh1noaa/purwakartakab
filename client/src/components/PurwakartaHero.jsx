@@ -201,9 +201,24 @@ export default function PurwakartaHero({
       drawFrame();
     };
 
-    // 2. Fisika titik menjauh dari kursor (hanya aktif saat hover atau saat titik kembali ke asal -> 0% CPU saat diam)
+    // 2. Fisika titik menjauh dari kursor (hanya aktif saat hover & terlihat di layar -> 0% CPU saat diam/offscreen)
     const pointer = { x: -9999, y: -9999, active: false };
     let rafId = 0;
+    let isHeroVisible = true;
+    let io = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          isHeroVisible = Boolean(entries[0]?.isIntersecting);
+          if (!isHeroVisible && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        },
+        { rootMargin: '80px 0px' }
+      );
+      io.observe(hero);
+    }
 
     const tick = () => {
       rafId = 0;
@@ -252,7 +267,7 @@ export default function PurwakartaHero({
     };
 
     const startLoop = () => {
-      if (!rafId && !reducedMotion) {
+      if (!rafId && !reducedMotion && isHeroVisible) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -281,6 +296,7 @@ export default function PurwakartaHero({
 
     return () => {
       disposed = true;
+      if (io) io.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
       hero.removeEventListener('pointermove', handlePointerMove);
       hero.removeEventListener('pointerenter', handlePointerMove);
@@ -303,8 +319,6 @@ export default function PurwakartaHero({
           <canvas
             ref={canvasRef}
             className="pwk-dot-map-svg"
-            role="img"
-            aria-label="Peta interaktif dot-matrix wilayah Kabupaten Purwakarta"
           />
         </div>
       </div>

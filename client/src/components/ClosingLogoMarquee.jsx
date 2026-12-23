@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { getOpdLogo } from '../utils/opdLogos.js';
 
 const MARQUEE_DINAS = [
@@ -35,6 +35,21 @@ export default function ClosingLogoMarquee({
   onNavigate,
   onSelectSingkatan,
 }) {
+  const sectionRef = useRef(null);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { rootMargin: '120px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const rows = useMemo(() => {
     const withLogo = MARQUEE_DINAS.map((item) => ({
       ...item,
@@ -61,19 +76,11 @@ export default function ClosingLogoMarquee({
       : { label: 'Direktori Desa.id →', target: 'desa' };
 
   return (
-    <section className="closing-marquee-card" aria-label="Akses seluruh layanan digital Purwakarta">
-      <img
-        src="/assets/deco-3d/vault.png"
-        alt=""
-        aria-hidden="true"
-        className="deco-3d deco-marquee-left"
-      />
-      <img
-        src="/assets/deco-3d/certificate.png"
-        alt=""
-        aria-hidden="true"
-        className="deco-3d deco-marquee-right"
-      />
+    <section
+      ref={sectionRef}
+      className={`closing-marquee-card ${inView ? '' : 'is-offscreen'}`}
+      aria-label="Akses seluruh layanan digital Purwakarta"
+    >
       <div className="closing-marquee-head">
         <h2 className="closing-marquee-title">
           <span>Akses seluruh layanan</span>

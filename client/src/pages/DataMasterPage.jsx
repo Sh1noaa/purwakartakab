@@ -143,26 +143,79 @@ function SubJenisIcon({ type }) {
 const OTHER_PAGES = [
   {
     id: 'subdomain',
-    badge: 'Direktori Web',
     tone: 'blue',
-    title: 'Data Subdomain',
-    desc: '101 alamat website resmi & subdomain instansi Purwakarta beserta kontak PIC.',
+    kickerLine: 'Jelajahi data',
+    title: 'Subdomain',
+    desc: 'Alamat website resmi instansi & subdomain perangkat daerah beserta kontak PIC.',
+    cta: 'Buka Subdomain',
+    photo: '/assets/spotlight/taman-maya-datar.jpg',
+    cardLabel: 'purwakartakab.go.id',
+    cardSub: 'Website & Layanan OPD',
   },
   {
     id: 'katalog',
-    badge: 'Layanan Digital',
     tone: 'violet',
-    title: 'Katalog Aplikasi',
-    desc: 'Daftar aplikasi layanan publik dan administrasi pemerintahan per instansi.',
+    kickerLine: 'Temukan layanan',
+    title: 'Aplikasi',
+    desc: 'Katalog aplikasi layanan publik dan administrasi pemerintahan per instansi.',
+    cta: 'Buka Katalog',
+    photo: '/assets/spotlight/jembatan-cisomang.webp',
+    cardLabel: 'Layanan Publik',
+    cardSub: 'Portal & Sistem Digital',
   },
   {
     id: 'desa',
-    badge: 'Wilayah Desa',
     tone: 'green',
-    title: 'Website Desa.id',
-    desc: '133 website resmi desa (*.desa.id) tersebar di 17 kecamatan Purwakarta.',
+    kickerLine: 'Akses portal',
+    title: 'Desa.id',
+    desc: 'Direktori website resmi desa (*.desa.id) tersebar di 17 kecamatan Purwakarta.',
+    cta: 'Buka Desa.id',
+    photo: '/assets/spotlight/sri-baduga-hd.webp',
+    cardLabel: '*.desa.id',
+    cardSub: '17 Kecamatan Purwakarta',
   },
 ];
+
+function DirCardArtwork({ item }) {
+  return (
+    <div className={`mhub-art is-tone-${item.tone}`} aria-hidden="true">
+      {/* Mini foto lokal Purwakarta di kiri belakang */}
+      <div className="mhub-art-photo">
+        <img src={item.photo} alt="" loading="lazy" decoding="async" />
+      </div>
+
+      {/* Mini kartu pratinjau data di kanan depan */}
+      <div className="mhub-art-mini-card">
+        <span className="mhub-art-mini-bar" />
+        <strong className="mhub-art-mini-title">{item.cardLabel}</strong>
+        <span className="mhub-art-mini-sub">{item.cardSub}</span>
+      </div>
+
+      {/* Ikon aksen bulat melayang sesuai tema panel */}
+      <span className="mhub-art-badge-icon">
+        {item.tone === 'blue' && (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+        )}
+        {item.tone === 'violet' && (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        )}
+        {item.tone === 'green' && (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+    </div>
+  );
+}
 
 export default function DataMasterPage({
   searchQuery,
@@ -312,16 +365,30 @@ export default function DataMasterPage({
     return () => controller.abort();
   }, [jenisFilter, subJenisFilter, searchQuery, page, tableLimit]);
 
-  const handleSelectJenis = useCallback((nextJenis, shouldScroll = false) => {
-    setJenisFilter(nextJenis);
-    setSubJenisFilter('all');
-    setPage(1);
-    if (shouldScroll) {
-      setTimeout(() => {
-        tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
-    }
+  const scrollToTableSmooth = useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = tableRef.current;
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      });
+    });
   }, []);
+
+  const handleSelectJenis = useCallback(
+    (nextJenis, shouldScroll = false) => {
+      setJenisFilter(nextJenis);
+      setSubJenisFilter('all');
+      setPage(1);
+      setFilterOpen(false);
+      const rectTop = tableRef.current?.getBoundingClientRect().top ?? 0;
+      if (shouldScroll || (nextJenis !== 'all' && rectTop > 220)) {
+        scrollToTableSmooth();
+      }
+    },
+    [scrollToTableSmooth]
+  );
 
   const isFiltered = jenisFilter !== 'all' || subJenisFilter !== 'all' || Boolean(searchQuery);
 
@@ -399,7 +466,6 @@ export default function DataMasterPage({
           const meta = getSubJenisMeta(label, row.jenis);
           return (
             <span className={`master-sub-marker ${meta.tone}`} style={meta.style}>
-              <span className="master-sub-dot" aria-hidden="true" />
               <SubJenisIcon type={meta.icon} />
               <span>{label}</span>
             </span>
@@ -488,7 +554,7 @@ export default function DataMasterPage({
         onSearchChange={onSearchChange}
         onSearchSubmit={onSearchSubmit}
         onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
-        onScrollToTable={() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onScrollToTable={scrollToTableSmooth}
         foldersAnchorRef={folderRef}
       />
 
@@ -506,44 +572,8 @@ export default function DataMasterPage({
         onNavigate={onNavigate}
       />
 
-      {/* Bar Status Filter Aktif */}
-      {isFiltered && (
-        <div className="active-filter-bar" role="status">
-          <div className="active-filter-left">
-            <span className="active-filter-label">Filter sedang aktif:</span>
-            {jenisFilter !== 'all' && (
-              <span className="filter-chip">
-                Jenis: {jenisFilter}
-                <button type="button" onClick={() => handleSelectJenis('all')} aria-label="Hapus filter jenis">
-                  ×
-                </button>
-              </span>
-            )}
-            {jenisFilter === 'OPD' && subJenisFilter !== 'all' && (
-              <span className="filter-chip">
-                Kategori: {subJenisFilter}
-                <button type="button" onClick={() => { setSubJenisFilter('all'); setPage(1); }} aria-label="Hapus filter kategori">
-                  ×
-                </button>
-              </span>
-            )}
-            {searchQuery && (
-              <span className="filter-chip">
-                Kata kunci: “{searchQuery}”
-                <button type="button" onClick={onClearSearch} aria-label="Hapus kata kunci">
-                  ×
-                </button>
-              </span>
-            )}
-          </div>
-          <button type="button" className="filter-reset-btn" onClick={onRequestReset}>
-            Tampilkan Semua Data
-          </button>
-        </div>
-      )}
-
       {/* DAFTAR NAMA & JENIS DATA MASTER (Gaya Kartu Baris Mengambang) */}
-      <section ref={tableRef} style={{ scrollMarginTop: '92px' }} aria-label="Daftar data master instansi dan wilayah">
+      <section ref={tableRef} style={{ scrollMarginTop: '96px' }} aria-label="Daftar data master instansi dan wilayah">
         <article className="bento-card table-card">
           <div className="flist-section-head">
             <h2 className="flist-section-title">Daftar Data Master Instansi</h2>
@@ -596,12 +626,7 @@ export default function DataMasterPage({
                           role="option"
                           aria-selected={selected}
                           className={`mfilter-option ${selected ? 'is-selected' : ''}`}
-                          onClick={() => {
-                            handleSelectJenis(tab.id, false);
-                            if (tab.id !== 'OPD') {
-                              setFilterOpen(false);
-                            }
-                          }}
+                          onClick={() => handleSelectJenis(tab.id, false)}
                         >
                           <span className="mfilter-option-name">{tab.label}</span>
                           <span className="mfilter-option-count">{cnt}</span>
@@ -609,42 +634,74 @@ export default function DataMasterPage({
                       );
                     })}
                   </div>
-
-                  {jenisFilter === 'OPD' && summary.opdBreakdown.length > 0 && (
-                    <div className="mfilter-sub-section">
-                      <div className="mfilter-group-title">Saring Sub-Kategori OPD</div>
-                      <div className="mfilter-sub-grid">
-                        <button
-                          type="button"
-                          className={`mfilter-sub-btn ${subJenisFilter === 'all' ? 'is-selected' : ''}`}
-                          onClick={() => {
-                            setSubJenisFilter('all');
-                            setPage(1);
-                            setFilterOpen(false);
-                          }}
-                        >
-                          Semua OPD ({summary.counts.OPD})
-                        </button>
-                        {summary.opdBreakdown.map((item) => (
-                          <button
-                            key={item.subJenis}
-                            type="button"
-                            className={`mfilter-sub-btn ${subJenisFilter === item.subJenis ? 'is-selected' : ''}`}
-                            onClick={() => {
-                              setSubJenisFilter(item.subJenis);
-                              setPage(1);
-                              setFilterOpen(false);
-                            }}
-                          >
-                            {item.subJenis} ({item.count})
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
+
+            {/* Sub-Kategori OPD tampil langsung di bawah tombol filter saat OPD dipilih (tidak tersembunyi/lompat kamera) */}
+            {jenisFilter === 'OPD' && summary.opdBreakdown.length > 0 && (
+              <div className="mfilter-inline-sub" role="group" aria-label="Saring sub-kategori OPD">
+                <button
+                  type="button"
+                  className={`mfilter-sub-btn ${subJenisFilter === 'all' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setSubJenisFilter('all');
+                    setPage(1);
+                  }}
+                >
+                  Semua OPD ({summary.counts.OPD})
+                </button>
+                {summary.opdBreakdown.map((item) => (
+                  <button
+                    key={item.subJenis}
+                    type="button"
+                    className={`mfilter-sub-btn ${subJenisFilter === item.subJenis ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      setSubJenisFilter(item.subJenis);
+                      setPage(1);
+                    }}
+                  >
+                    {item.subJenis} ({item.count})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Bar Status Filter Aktif di dalam header tabel agar tidak menggeser kamera ke bawah saat klik filter */}
+            {isFiltered && (
+              <div className="active-filter-bar is-inline-table" role="status">
+                <div className="active-filter-left">
+                  <span className="active-filter-label">Filter aktif:</span>
+                  {jenisFilter !== 'all' && (
+                    <span className="filter-chip">
+                      Jenis: {jenisFilter}
+                      <button type="button" onClick={() => handleSelectJenis('all')} aria-label="Hapus filter jenis">
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  {jenisFilter === 'OPD' && subJenisFilter !== 'all' && (
+                    <span className="filter-chip">
+                      Kategori: {subJenisFilter}
+                      <button type="button" onClick={() => { setSubJenisFilter('all'); setPage(1); }} aria-label="Hapus filter kategori">
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  {searchQuery && (
+                    <span className="filter-chip">
+                      Kata kunci: “{searchQuery}”
+                      <button type="button" onClick={onClearSearch} aria-label="Hapus kata kunci">
+                        ×
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <button type="button" className="filter-reset-btn" onClick={onRequestReset}>
+                  Reset Filter
+                </button>
+              </div>
+            )}
           </div>
 
           <DataTableCard
@@ -665,28 +722,38 @@ export default function DataMasterPage({
         </article>
       </section>
 
-      {/* JELAJAHI HALAMAN LAINNYA (Subdomain, Katalog Aplikasi, Website Desa.id) */}
-      <section className="bento-card master-pages-hub" aria-label="Halaman direktori lainnya">
+      {/* JELAJAHI HALAMAN LAINNYA (Kartu Putih Netral Bersih ala Referensi + Tombol Berwarna Sesuai Tema) */}
+      <section className="master-pages-hub" aria-label="Halaman direktori lainnya">
         <div className="master-hub-head">
-          <h2 className="card-title">Halaman Direktori Lainnya</h2>
-          <p className="card-hint">
-            Lanjutkan penelusuran ke halaman alamat website dinas, katalog aplikasi publik, dan direktori website desa
+          <h2 className="master-hub-heading">Halaman Direktori Lainnya</h2>
+          <p className="master-hub-sub">
+            Lanjutkan penelusuran ke website resmi instansi, katalog aplikasi publik, dan portal website desa Purwakarta
           </p>
         </div>
 
         <div className="master-hub-grid">
           {OTHER_PAGES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`master-hub-card is-tone-${item.tone}`}
-              onClick={() => onNavigate?.(item.id)}
-            >
-              <span className="master-hub-badge">{item.badge}</span>
-              <strong className="master-hub-title">{item.title}</strong>
-              <span className="master-hub-desc">{item.desc}</span>
-              <span className="master-hub-cta">Buka Halaman →</span>
-            </button>
+            <article key={item.id} className="master-hub-card">
+              <div className="master-hub-card-head">
+                <span className="master-hub-kicker">{item.kickerLine}</span>
+                <strong className="master-hub-title">{item.title}</strong>
+              </div>
+
+              <DirCardArtwork item={item} />
+
+              <p className="master-hub-desc">{item.desc}</p>
+
+              <button
+                type="button"
+                className={`master-hub-cta is-tone-${item.tone}`}
+                onClick={() => onNavigate?.(item.id)}
+              >
+                <span>{item.cta}</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </article>
           ))}
         </div>
       </section>
@@ -695,6 +762,7 @@ export default function DataMasterPage({
 
       <FloatingResetButton
         visible={isFiltered}
+        theme="amber"
         label={jenisFilter !== 'all' ? jenisFilter : 'Tampilkan semua data'}
         onReset={onRequestReset}
       />
