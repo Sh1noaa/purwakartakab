@@ -4278,501 +4278,190 @@ body.is-master-page .flist-section-hint {
 
 
 /* =========================================================
-   KPI BOOKSHELF 3D EDITORIAL — TERTUTUP -> TERBUKA KE KERTAS ISI
-   Gaya studio 3D video [the corner]:
-   1. Buku hardcover 3D tertutup meluncur dari kiri & kanan saat scroll
-   2. Sampul depan otomatis berputar membuka (-174deg) memperlihatkan
-      halaman kertas krim berlapis di kanan & endpaper berwarna di kiri
+   KPI BOOKSHELF 3D WEBGL (Three.js) — SATU BARIS RINGKAS
+   Panggung studio cerah gaya video [the corner]:
+   4 buku 3D hardcover berdiri rapat -> berpisah kiri/kanan -> sampul 3D terbuka ke kertas
    ========================================================= */
-.kpi-bookshelf-stage {
+.kpi-bookshelf-studio {
   position: relative;
-  padding: clamp(1.75rem, 3.2vw, 2.5rem) clamp(1.1rem, 2.6vw, 2.25rem) clamp(2rem, 3.4vw, 2.6rem);
-  border-radius: 28px;
-  background: linear-gradient(180deg, #f9fafb 0%, #eff1f5 74%, #e5e7ee 100%);
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #f8f9fb 0%, #eff1f5 74%, #e5e8ef 100%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.kpi-bookshelf-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.35rem, 2.6vw, 2.15rem);
-  align-items: end;
-}
-
-.kpi-book-slot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.4rem 0.25rem 0;
-  perspective: 1400px;
-  opacity: 0;
-  transition:
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms),
-    opacity 0.52s ease var(--enter-delay, 0ms);
-}
-
-/* Fase 1: Masuk tertutup dari kiri (kolom 1) dan kanan (kolom 2) */
-.kpi-book-slot.from-left {
-  transform: translate3d(-56px, 0, 0);
-}
-
-.kpi-book-slot.from-right {
-  transform: translate3d(56px, 0, 0);
-}
-
-.kpi-bookshelf-stage.is-entered .kpi-book-slot {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-/* Kontainer 3D Buku (lebar = setengah bentangan buku terbuka; bergeser +50% ke kanan saat sampul terbuka ke kiri) */
-.kpi-book-3d {
-  position: relative;
-  width: 48%;
-  min-width: 190px;
-  max-width: 276px;
-  min-height: 232px;
-  transform-style: preserve-3d;
-  transform: translate3d(0, 0, 0) rotateX(6deg) rotateY(-14deg);
-  transition: transform 0.96s cubic-bezier(0.22, 1, 0.36, 1) var(--open-delay, 0ms);
-}
-
-/* Fase 2: Saat terbuka, buku bergeser halus ke kanan agar bentangan 2 halaman pas di tengah */
-.kpi-bookshelf-stage.is-opened .kpi-book-3d {
-  transform: translate3d(50%, 0, 0) rotateX(4deg) rotateY(0deg);
-}
-
-.kpi-bookshelf-stage.is-opened .kpi-book-slot:hover .kpi-book-3d {
-  transform: translate3d(50%, -6px, 0) rotateX(2deg) rotateY(-2deg);
-}
-
-/* Palet Warna Hardcover Editorial (sesuai warna pekat di video referensi) */
-.kpi-book-3d.is-tone-amber {
-  --book-cover-bg: linear-gradient(155deg, #f97316 0%, #c2410c 100%);
-  --book-spine-bg: #9a3412;
-  --book-accent: #c2410c;
-  --book-tint-bg: #fff7ed;
-  --book-tint-border: #fdba74;
-}
-
-.kpi-book-3d.is-tone-blue {
-  --book-cover-bg: linear-gradient(155deg, #2563eb 0%, #1d4ed8 100%);
-  --book-spine-bg: #1e3a8a;
-  --book-accent: #1d4ed8;
-  --book-tint-bg: #eff6ff;
-  --book-tint-border: #93c5fd;
-}
-
-.kpi-book-3d.is-tone-green {
-  --book-cover-bg: linear-gradient(155deg, #16a34a 0%, #15803d 100%);
-  --book-spine-bg: #14532d;
-  --book-accent: #15803d;
-  --book-tint-bg: #f0fdf4;
-  --book-tint-border: #86efac;
-}
-
-.kpi-book-3d.is-tone-violet {
-  --book-cover-bg: linear-gradient(155deg, #7c3aed 0%, #5b21b6 100%);
-  --book-spine-bg: #4c1d95;
-  --book-accent: #6d28d9;
-  --book-tint-bg: #f5f3ff;
-  --book-tint-border: #c4b5fd;
-}
-
-.kpi-book-3d.is-tone-cyan {
-  --book-cover-bg: linear-gradient(155deg, #0284c7 0%, #0369a1 100%);
-  --book-spine-bg: #0c4a6e;
-  --book-accent: #0369a1;
-  --book-tint-bg: #f0f9ff;
-  --book-tint-border: #7dd3fc;
-}
-
-/* =========================================================
-   BLOK KERTAS ISI BUKU (Sisi Kanan — Kertas Krim Asli)
-   ========================================================= */
-.kpi-book-paper-block {
+.kpi-bookshelf-3d-wrap {
   position: relative;
   width: 100%;
-  min-height: 232px;
-  border-radius: 3px 11px 11px 3px;
-  background: #ebe4d4;
-  padding: 0 7px 6px 0;
-  box-shadow:
-    12px 18px 32px -12px rgba(15, 23, 42, 0.24),
-    2px 5px 10px rgba(15, 23, 42, 0.08);
+  height: clamp(295px, 28vw, 355px);
 }
 
-/* Garis tumpukan helai halaman kertas di pinggir kanan & bawah */
-.kpi-book-page-edges {
-  position: absolute;
-  inset: 4px 1px 1px 4px;
-  border-radius: 2px 9px 9px 2px;
-  background-color: #f3ede0;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(15, 23, 42, 0.07) 0 1px,
-    transparent 1px 3px
-  );
-  border-right: 1px solid rgba(15, 23, 42, 0.14);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.14);
-  pointer-events: none;
+.kpi-bookshelf-canvas-host {
+  width: 100%;
+  height: 100%;
 }
 
-/* Halaman Kertas Krim Utama yang Memuat Data KPI */
-.kpi-book-paper-sheet {
-  position: relative;
-  z-index: 2;
-  min-height: 226px;
-  padding: 1rem 1.05rem 0.9rem 1.25rem;
-  border-radius: 2px 9px 9px 2px;
-  background: linear-gradient(90deg, #f3ede1 0%, #fdfbf5 14%, #fffef9 100%);
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-  color: #09090b;
-}
-
-/* Bayangan lipatan jilid tengah (Center Gutter Shadow) */
-.kpi-book-gutter {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 16px;
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.03) 55%, transparent 100%);
-  pointer-events: none;
-}
-
-.kpi-paper-top {
+.kpi-bookshelf-loading {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
-.kpi-paper-chapter {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--book-accent);
-  text-transform: uppercase;
-}
-
-.kpi-paper-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.kpi-paper-pct {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.14rem 0.48rem;
-  border-radius: 999px;
-  background: var(--book-tint-bg);
-  color: var(--book-accent);
-  border: 1px solid var(--book-tint-border);
-  font-variant-numeric: tabular-nums;
-}
-
-.kpi-paper-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #18181b;
-  margin-top: 0.15rem;
-}
-
-.kpi-paper-metric {
-  display: flex;
-  align-items: baseline;
-  gap: 0.38rem;
-  line-height: 1;
-  margin: 0.2rem 0 0.1rem;
-}
-
-.kpi-paper-value {
-  font-size: clamp(2rem, 2.9vw, 2.55rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  color: #09090b;
-}
-
-.kpi-paper-unit {
-  font-size: 0.84rem;
+  justify-content: center;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: #52525b;
-}
-
-.kpi-paper-helper {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.44;
-  color: #52525b;
-  flex: 1;
-}
-
-.kpi-paper-folio {
-  margin-top: 0.35rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.kpi-paper-rule {
-  flex: 1;
-  height: 1px;
-  background: rgba(15, 23, 42, 0.12);
-}
-
-.kpi-paper-folio small {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
   color: #64748b;
 }
 
-/* =========================================================
-   SAMPUL DEPAN HARDCOVER 3D BERENGSEL (TERTUTUP -> TERBUKA KE KIRI)
-   ========================================================= */
-.kpi-book-cover-hinge {
+.kpi-bookshelf-studio-foot {
   position: absolute;
-  inset: 0;
-  z-index: 6;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  transform: rotateY(0deg);
-  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--open-delay, 0ms);
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   pointer-events: none;
 }
 
-.kpi-bookshelf-stage.is-opened .kpi-book-cover-hinge {
-  transform: rotateY(-174deg);
+.kpi-studio-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #52525b;
 }
 
-/* Wajah Luar Sampul Hardcover (tampak saat buku masih tertutup sebelum terbuka) */
-.kpi-book-cover-front,
-.kpi-book-cover-inside {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  border-radius: 4px 11px 11px 4px;
+.kpi-studio-replay {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.82);
+  color: #18181b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.kpi-studio-replay:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Mode Mobile (< 720px): Grid ringkas 2x2 kertas isi buku */
+.kpi-book-mobile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.kpi-book-mob-card {
+  display: flex;
+  border-radius: 6px 12px 12px 6px;
+  background: #ebe4d4;
+  padding: 0 4px 4px 0;
+  box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.18);
   overflow: hidden;
 }
 
-.kpi-book-cover-front {
-  display: flex;
-  background: var(--book-cover-bg);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset -2px 0 6px rgba(0, 0, 0, 0.16),
-    4px 10px 22px rgba(15, 23, 42, 0.22);
-}
-
-.kpi-book-cover-spine {
-  width: 20px;
+.kpi-book-mob-spine {
+  width: 10px;
   flex-shrink: 0;
-  background: var(--book-spine-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.24);
 }
 
-.kpi-book-cover-spine span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.78);
-}
+.kpi-book-mob-card.is-tone-amber .kpi-book-mob-spine { background: #c2410c; }
+.kpi-book-mob-card.is-tone-blue .kpi-book-mob-spine { background: #1d4ed8; }
+.kpi-book-mob-card.is-tone-green .kpi-book-mob-spine { background: #15803d; }
+.kpi-book-mob-card.is-tone-violet .kpi-book-mob-spine { background: #6d28d9; }
+.kpi-book-mob-card.is-tone-cyan .kpi-book-mob-spine { background: #0369a1; }
 
-.kpi-book-cover-face {
+.kpi-book-mob-card.is-tone-amber { --mob-accent: #c2410c; }
+.kpi-book-mob-card.is-tone-blue { --mob-accent: #1d4ed8; }
+.kpi-book-mob-card.is-tone-green { --mob-accent: #15803d; }
+.kpi-book-mob-card.is-tone-violet { --mob-accent: #6d28d9; }
+.kpi-book-mob-card.is-tone-cyan { --mob-accent: #0369a1; }
+
+.kpi-book-mob-paper {
   flex: 1;
-  padding: 1.15rem 1rem;
+  min-width: 0;
+  padding: 0.75rem 0.72rem;
+  background: linear-gradient(90deg, #f1eadc 0%, #fdfbf5 16%, #fffef9 100%);
+  border-radius: 0 9px 9px 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  box-shadow: inset 3px 0 6px rgba(0, 0, 0, 0.16);
+  gap: 0.26rem;
 }
 
-.kpi-cover-edition {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  opacity: 0.82;
-}
-
-.kpi-cover-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
-  display: inline-flex;
+.kpi-book-mob-top {
+  display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.kpi-cover-title {
-  font-size: 1.18rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-}
-
-.kpi-cover-brand {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  opacity: 0.78;
-}
-
-/* Wajah Dalam Sampul Kiri (Endpaper berwarna khas buku editorial saat buku terbuka) */
-.kpi-book-cover-inside {
-  transform: rotateY(180deg);
-  background: var(--book-cover-bg);
-  padding: 10px;
-  border-radius: 11px 3px 3px 11px;
-  box-shadow:
-    -10px 18px 30px -12px rgba(15, 23, 42, 0.22),
-    inset -12px 0 18px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
-}
-
-.kpi-inside-frame {
-  width: 100%;
-  height: 100%;
-  border-radius: 6px 2px 2px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  padding: 0.95rem 0.9rem;
-  display: flex;
-  flex-direction: column;
   justify-content: space-between;
-  align-items: flex-start;
-  color: #ffffff;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.08) 100%);
+  gap: 0.25rem;
 }
 
-.kpi-inside-kicker {
+.kpi-book-mob-code {
   font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  opacity: 0.85;
+  color: var(--mob-accent);
 }
 
-.kpi-inside-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+.kpi-book-mob-right {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.25rem;
 }
 
-.kpi-inside-title {
-  font-size: 1.08rem;
+.kpi-book-mob-pct {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--mob-accent);
+}
+
+.kpi-book-mob-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #18181b;
+  line-height: 1.25;
+}
+
+.kpi-book-mob-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  line-height: 1.05;
+  margin: 0.1rem 0;
+}
+
+.kpi-book-mob-val-row strong {
+  font-size: 1.55rem;
   font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.18;
-  color: #ffffff;
+  letter-spacing: -0.035em;
+  color: #09090b;
+  font-variant-numeric: tabular-nums;
 }
 
-.kpi-inside-rule {
-  width: 36px;
-  height: 2px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.kpi-inside-sub {
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.82);
+.kpi-book-mob-val-row span {
+  font-size: 0.72rem;
   font-weight: 600;
+  color: #52525b;
 }
 
-/* Bayangan Lantai Rak Studio */
-.kpi-book-floor-shadow {
-  width: 72%;
-  height: 14px;
-  margin-top: 10px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.18) 0%, transparent 72%);
-  transition: width 0.96s cubic-bezier(0.22, 1, 0.36, 1) var(--open-delay, 0ms), opacity 0.3s ease;
+.kpi-book-mob-helper {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.38;
+  color: #52525b;
 }
 
-.kpi-bookshelf-stage.is-opened .kpi-book-floor-shadow {
-  width: 92%;
-}
-
-@media (max-width: 980px) {
-  .kpi-bookshelf-grid {
+@media (max-width: 440px) {
+  .kpi-book-mobile-grid {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  .kpi-book-3d {
-    max-width: 260px;
-  }
-}
-
-@media (max-width: 600px) {
-  .kpi-bookshelf-stage {
-    padding: 1.15rem 0.65rem 1.4rem;
-    border-radius: 22px;
-  }
-
-  .kpi-book-3d {
-    width: 49%;
-    min-width: 146px;
-    min-height: 204px;
-  }
-
-  .kpi-book-paper-block {
-    min-height: 204px;
-  }
-
-  .kpi-book-paper-sheet {
-    min-height: 198px;
-    padding: 0.78rem 0.72rem 0.75rem 0.95rem;
-  }
-
-  .kpi-paper-value {
-    font-size: 1.7rem;
-  }
-
-  .kpi-paper-helper {
-    font-size: 0.72rem;
-  }
-
-  .kpi-inside-frame {
-    padding: 0.7rem 0.65rem;
-  }
-
-  .kpi-inside-title {
-    font-size: 0.92rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kpi-book-slot,
-  .kpi-book-3d,
-  .kpi-book-cover-hinge,
-  .kpi-book-floor-shadow {
-    transition: none !important;
   }
 }
