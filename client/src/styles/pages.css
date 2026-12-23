@@ -4278,190 +4278,220 @@ body.is-master-page .flist-section-hint {
 
 
 /* =========================================================
-   KPI BOOKSHELF 3D WEBGL (Three.js) — SATU BARIS RINGKAS
-   Panggung studio cerah gaya video [the corner]:
-   4 buku 3D hardcover berdiri rapat -> berpisah kiri/kanan -> sampul 3D terbuka ke kertas
+   KPI SWISS INDEX + FILE-TAB CARDS (Subdomain, Katalog, Desa.id)
+   1 baris ringkas, nol 3D, nol animasi berat — menyatu dengan gaya folder Purwakarta
    ========================================================= */
-.kpi-bookshelf-studio {
-  position: relative;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #f8f9fb 0%, #eff1f5 74%, #e5e8ef 100%);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+.kpi-index-tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
 }
 
-.kpi-bookshelf-3d-wrap {
-  position: relative;
-  width: 100%;
-  height: clamp(295px, 28vw, 355px);
-}
-
-.kpi-bookshelf-canvas-host {
-  width: 100%;
-  height: 100%;
-}
-
-.kpi-bookshelf-loading {
-  width: 100%;
-  height: 100%;
+.kpi-ftab-card {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: transform 0.18s ease;
+}
+
+.kpi-ftab-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Palet Aksen Tegas & Terbaca (WCAG AA+) per Metrik */
+.kpi-ftab-card.is-tone-amber {
+  --ftab-accent: #c2410c;
+  --ftab-soft: #fff7ed;
+  --ftab-border: rgba(194, 65, 12, 0.24);
+}
+
+.kpi-ftab-card.is-tone-blue {
+  --ftab-accent: #1d4ed8;
+  --ftab-soft: #eff6ff;
+  --ftab-border: rgba(29, 78, 216, 0.24);
+}
+
+.kpi-ftab-card.is-tone-green {
+  --ftab-accent: #15803d;
+  --ftab-soft: #f0fdf4;
+  --ftab-border: rgba(21, 128, 61, 0.24);
+}
+
+.kpi-ftab-card.is-tone-violet {
+  --ftab-accent: #6d28d9;
+  --ftab-soft: #f5f3ff;
+  --ftab-border: rgba(109, 40, 217, 0.24);
+}
+
+.kpi-ftab-card.is-tone-cyan {
+  --ftab-accent: #0369a1;
+  --ftab-soft: #f0f9ff;
+  --ftab-border: rgba(3, 105, 161, 0.24);
+}
+
+/* Tab Map Kiri Atas + Kode Indeks Swiss (01-04) */
+.kpi-ftab-ear {
+  align-self: flex-start;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  font-weight: 600;
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem 0.22rem;
+  margin-left: 14px;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 2;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-top: 2.5px solid var(--ftab-accent);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+
+.kpi-ftab-index {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ftab-accent);
+}
+
+.kpi-ftab-code {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   color: #64748b;
 }
 
-.kpi-bookshelf-studio-foot {
-  position: absolute;
-  left: 1.25rem;
-  right: 1.25rem;
-  bottom: 0.72rem;
+/* Badan Kartu Putih Bersih + Garis Puncak Swiss */
+.kpi-ftab-body {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-top: 2.5px solid var(--ftab-accent);
+  border-radius: 16px;
+  padding: 1rem 1.1rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  box-shadow:
+    0 10px 26px -16px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-ftab-card:hover .kpi-ftab-body {
+  border-color: var(--ftab-border);
+  border-top-color: var(--ftab-accent);
+  box-shadow:
+    0 16px 32px -16px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-ftab-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  pointer-events: none;
+  gap: 0.45rem;
 }
 
-.kpi-studio-hint {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: #52525b;
-}
-
-.kpi-studio-replay {
-  pointer-events: auto;
+.kpi-ftab-label-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: rgba(255, 255, 255, 0.82);
-  color: #18181b;
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+  gap: 0.45rem;
+  min-width: 0;
 }
 
-.kpi-studio-replay:hover {
-  background: #ffffff;
-  transform: translateY(-1px);
-}
-
-/* Mode Mobile (< 720px): Grid ringkas 2x2 kertas isi buku */
-.kpi-book-mobile-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  padding: 0.9rem;
-}
-
-.kpi-book-mob-card {
-  display: flex;
-  border-radius: 6px 12px 12px 6px;
-  background: #ebe4d4;
-  padding: 0 4px 4px 0;
-  box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.18);
-  overflow: hidden;
-}
-
-.kpi-book-mob-spine {
-  width: 10px;
+.kpi-ftab-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ftab-soft);
+  color: var(--ftab-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-.kpi-book-mob-card.is-tone-amber .kpi-book-mob-spine { background: #c2410c; }
-.kpi-book-mob-card.is-tone-blue .kpi-book-mob-spine { background: #1d4ed8; }
-.kpi-book-mob-card.is-tone-green .kpi-book-mob-spine { background: #15803d; }
-.kpi-book-mob-card.is-tone-violet .kpi-book-mob-spine { background: #6d28d9; }
-.kpi-book-mob-card.is-tone-cyan .kpi-book-mob-spine { background: #0369a1; }
-
-.kpi-book-mob-card.is-tone-amber { --mob-accent: #c2410c; }
-.kpi-book-mob-card.is-tone-blue { --mob-accent: #1d4ed8; }
-.kpi-book-mob-card.is-tone-green { --mob-accent: #15803d; }
-.kpi-book-mob-card.is-tone-violet { --mob-accent: #6d28d9; }
-.kpi-book-mob-card.is-tone-cyan { --mob-accent: #0369a1; }
-
-.kpi-book-mob-paper {
-  flex: 1;
-  min-width: 0;
-  padding: 0.75rem 0.72rem;
-  background: linear-gradient(90deg, #f1eadc 0%, #fdfbf5 16%, #fffef9 100%);
-  border-radius: 0 9px 9px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.26rem;
-}
-
-.kpi-book-mob-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
-.kpi-book-mob-code {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+.kpi-ftab-label {
+  font-size: 0.84rem;
   font-weight: 700;
-  color: var(--mob-accent);
-}
-
-.kpi-book-mob-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.kpi-book-mob-pct {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--mob-accent);
-}
-
-.kpi-book-mob-label {
-  font-size: 0.8rem;
-  font-weight: 700;
+  letter-spacing: -0.015em;
   color: #18181b;
-  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.kpi-book-mob-val-row {
+.kpi-ftab-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ftab-accent);
+  background: var(--ftab-soft);
+  padding: 0.15rem 0.48rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-ftab-metric {
   display: flex;
   align-items: baseline;
-  gap: 0.28rem;
-  line-height: 1.05;
-  margin: 0.1rem 0;
+  gap: 0.4rem;
+  line-height: 1;
+  margin-top: 0.2rem;
 }
 
-.kpi-book-mob-val-row strong {
-  font-size: 1.55rem;
+.kpi-ftab-value {
+  font-size: clamp(2rem, 2.9vw, 2.55rem);
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
   color: #09090b;
   font-variant-numeric: tabular-nums;
 }
 
-.kpi-book-mob-val-row span {
-  font-size: 0.72rem;
+.kpi-ftab-unit {
+  font-size: 0.84rem;
   font-weight: 600;
   color: #52525b;
 }
 
-.kpi-book-mob-helper {
+/* Garis Proporsi Tipis Minimalis ala Swiss Editorial */
+.kpi-ftab-meter {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: #eceef2;
+  overflow: hidden;
+  margin: 0.1rem 0 0.05rem;
+}
+
+.kpi-ftab-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ftab-accent);
+}
+
+.kpi-ftab-helper {
   margin: 0;
-  font-size: 0.7rem;
-  line-height: 1.38;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: #52525b;
 }
 
-@media (max-width: 440px) {
-  .kpi-book-mobile-grid {
+@media (max-width: 1080px) {
+  .kpi-index-tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-index-tabs-grid {
     grid-template-columns: 1fr;
+    gap: 0.85rem;
   }
 }
