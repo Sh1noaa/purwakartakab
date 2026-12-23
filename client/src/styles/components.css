@@ -2887,16 +2887,17 @@
   .seg-control {
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.28rem;
     border-radius: 16px;
   }
 
   .seg-btn {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 44px;
-    padding: 0.5rem 0.55rem;
-    font-size: 0.86rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.85rem;
     border-radius: 12px;
     display: inline-flex;
     align-items: center;
@@ -2907,15 +2908,18 @@
   .inline-tabs {
     width: 100%;
     display: flex;
-    gap: 0.24rem;
-    padding: 0.26rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    gap: 0.3rem;
+    padding: 0.3rem;
     border-radius: 16px;
   }
 
   .inline-tab {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 42px;
-    padding: 0.45rem 0.55rem;
+    padding: 0.45rem 0.72rem;
     font-size: 0.84rem;
     border-radius: 12px;
     justify-content: center;
