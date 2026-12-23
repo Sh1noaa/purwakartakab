@@ -61,7 +61,6 @@ export default function CappedBarChart({
   const railRef = useRef(null);
   const dragStateRef = useRef(null);
   const startIndexRef = useRef(startIndex);
-  const wheelAccumRef = useRef({ delta: 0, timer: null });
 
   useEffect(() => {
     startIndexRef.current = startIndex;
@@ -222,49 +221,6 @@ export default function CappedBarChart({
     },
     [needsSlider, handleStep, effectiveVisible, maxStart]
   );
-
-  // Native non-passive wheel listener: scroll down -> geser kanan, scroll up -> geser kiri
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el || !needsSlider) return undefined;
-
-    const onWheel = (e) => {
-      const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (Math.abs(rawDelta) < 2) return;
-
-      const cur = startIndexRef.current;
-      const goingRight = rawDelta > 0;
-      const canSlide = goingRight ? cur < maxStart : cur > 0;
-      if (!canSlide) {
-        wheelAccumRef.current.delta = 0;
-        return;
-      }
-
-      e.preventDefault();
-
-      // Akumulasi delta agar mouse wheel maupun touchpad terasa halus & responsif
-      const acc = wheelAccumRef.current;
-      if (acc.timer) clearTimeout(acc.timer);
-      acc.delta += rawDelta;
-      acc.timer = setTimeout(() => {
-        acc.delta = 0;
-      }, 150);
-
-      const threshold = 32;
-      if (Math.abs(acc.delta) >= threshold) {
-        const steps = Math.max(1, Math.min(3, Math.floor(Math.abs(acc.delta) / 60) || 1));
-        const dir = acc.delta > 0 ? 1 : -1;
-        acc.delta = 0;
-        setStartIndex((prev) => clampStart(prev + dir * steps));
-      }
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-      if (wheelAccumRef.current.timer) clearTimeout(wheelAccumRef.current.timer);
-    };
-  }, [needsSlider, maxStart, clampStart]);
 
   if (!data || data.length === 0) {
     return (
