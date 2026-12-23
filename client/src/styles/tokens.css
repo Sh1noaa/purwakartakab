@@ -155,3 +155,12 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+/* Skala tipografi root khusus mobile (<= 768px): naik dari 14px -> 16px agar nyaman dibaca tanpa mengubah desktop */
+@media (max-width: 768px) {
+  html,
+  body {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+}

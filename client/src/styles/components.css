@@ -2812,21 +2812,378 @@
   .flist-row {
     grid-template-columns: 1fr !important;
     gap: 0.75rem;
-    padding: 1rem 1.05rem;
+    padding: 1.05rem;
   }
 
   .flist-actions {
     justify-content: flex-start;
-    padding-top: 0.35rem;
+    padding-top: 0.45rem;
     border-top: 1px solid #f1f5f9;
   }
 
   .flist-detail-btn {
     flex: 1;
+    height: 44px;
+    font-size: 0.9rem;
+    border-radius: 12px;
+  }
+
+  .flist-copy-square {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
   }
 
   .floating-reset-wrap {
     right: 16px;
     bottom: 16px;
+  }
+}
+
+/* =========================================================
+   MOBILE COMFORT OVERHAUL (<= 768px)
+   Tipografi nyaman dibaca (>= 13px-16px), tombol thumb-friendly (>= 42-44px),
+   dan hilangkan elemen mikro/petunjuk desktop yang tidak perlu di layar HP.
+   ========================================================= */
+@media (max-width: 768px) {
+  /* Sembunyikan tooltip mikro (?) & teks hover mouse desktop di layar sentuh */
+  .infotip-wrap,
+  .cbc-focus-sub {
+    display: none !important;
+  }
+
+  .card-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 1.05rem;
+    line-height: 1.32;
+  }
+
+  .card-hint {
+    font-size: 0.84rem;
+    line-height: 1.48;
+  }
+
+  .link-subtle {
+    min-height: 40px;
+    padding: 0.42rem 0.9rem;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .alert-banner {
+    font-size: 0.88rem;
+    padding: 0.8rem 1rem;
+  }
+
+  /* Segmented controls & inline tabs nyaman disentuh jempol */
+  .seg-control {
+    width: 100%;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.28rem;
+    border-radius: 16px;
+  }
+
+  .seg-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0.5rem 0.55rem;
+    font-size: 0.86rem;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .inline-tabs {
+    width: 100%;
+    display: flex;
+    gap: 0.24rem;
+    padding: 0.26rem;
+    border-radius: 16px;
+  }
+
+  .inline-tab {
+    flex: 1;
+    min-height: 42px;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.84rem;
+    border-radius: 12px;
+    justify-content: center;
+  }
+
+  .inline-tab span {
+    font-size: 0.8rem;
+  }
+
+  .mini-seg {
+    width: 100%;
+    display: flex;
+    padding: 0.22rem;
+    border-radius: 14px;
+  }
+
+  .mini-seg-btn {
+    flex: 1;
+    min-height: 42px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.85rem;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-pill-white,
+  .btn-pill-dark {
+    min-height: 46px;
+    font-size: 0.92rem;
+    padding: 0 1.15rem;
+  }
+
+  .filter-reset-btn {
+    min-height: 42px;
+    padding: 0.48rem 1rem;
+    font-size: 0.88rem;
+  }
+
+  .filter-chip {
+    min-height: 36px;
+    padding: 0.36rem 0.82rem;
+    font-size: 0.84rem;
+  }
+
+  .filter-chip button {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+
+  /* Badges terbaca jelas */
+  .badge-lime,
+  .badge-blue,
+  .badge-cyan,
+  .badge-soft,
+  .badge-coral-soft,
+  .badge-amber-soft,
+  .badge-green-soft,
+  .badge-violet-soft,
+  .badge-cat,
+  .badge-status,
+  .badge-loc {
+    font-size: 0.8rem;
+    padding: 0.26rem 0.68rem;
+  }
+
+  /* Floating list rows (daftar website / aplikasi / desa / master) */
+  .flist-section-title {
+    font-size: clamp(1.5rem, 6.2vw, 1.85rem);
+  }
+
+  .flist-section-hint {
+    font-size: 0.94rem;
+  }
+
+  .flist-brand-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .flist-primary-btn {
+    font-size: 0.94rem;
+    line-height: 1.35;
+    min-height: 40px;
+    padding: 0.25rem 0;
+    display: inline-flex;
+    align-items: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .flist-opd-main {
+    font-size: 0.92rem;
+    white-space: normal;
+  }
+
+  .flist-type-title {
+    font-size: 0.88rem;
+  }
+
+  .flist-sub-line,
+  .flist-sub-line.tbl-mono {
+    font-size: 0.83rem;
+    line-height: 1.42;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* Pagination & footer tabel */
+  .tbl-footer {
+    padding-top: 0.95rem;
+    font-size: 0.84rem;
+  }
+
+  .tbl-range,
+  .tbl-page-info {
+    font-size: 0.84rem;
+  }
+
+  .tbl-page-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .tbl-empty-title {
+    font-size: 1rem;
+  }
+
+  .tbl-empty-desc {
+    font-size: 0.88rem;
+  }
+
+  /* Inline Detail Panel mobile */
+  .inline-detail-title {
+    font-size: 1.1rem;
+  }
+
+  .inline-detail-sub,
+  .inline-detail-desc {
+    font-size: 0.9rem;
+  }
+
+  .inline-detail-open {
+    height: 42px;
+    padding: 0 1.05rem;
+    font-size: 0.88rem;
+  }
+
+  .inline-detail-close {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+
+  .inline-meta-item dt {
+    font-size: 0.78rem;
+  }
+
+  .inline-meta-item dd {
+    font-size: 0.9rem;
+  }
+
+  .inline-pic-eyebrow {
+    font-size: 0.8rem;
+  }
+
+  .inline-pic-tag {
+    font-size: 0.78rem;
+    padding: 0.2rem 0.6rem;
+  }
+
+  .inline-pic-name {
+    font-size: 0.95rem;
+  }
+
+  .inline-pic-role {
+    font-size: 0.84rem;
+  }
+
+  .inline-pic-contact-row {
+    font-size: 0.86rem;
+  }
+
+  .inline-pic-email {
+    font-size: 0.84rem;
+  }
+
+  .inline-pic-wa-link {
+    min-height: 36px;
+    padding: 0.32rem 0.78rem;
+    font-size: 0.82rem;
+  }
+
+  /* Bar chart & minimap scrubber mobile */
+  .cbc-focus-strip {
+    padding: 0.55rem 0.85rem;
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+
+  .cbc-focus-val {
+    font-size: 0.84rem;
+    padding: 0.2rem 0.6rem;
+  }
+
+  .cbc-stage {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .cbc-yaxis {
+    font-size: 0.78rem;
+  }
+
+  .cbc-val-num {
+    font-size: 0.82rem;
+  }
+
+  .cbc-label {
+    font-size: 0.78rem;
+    height: 2.05rem;
+  }
+
+  .cbc-slider-dock {
+    padding: 0.65rem 0.75rem 0.75rem;
+    gap: 0.55rem;
+  }
+
+  .cbc-slider-meta {
+    font-size: 0.82rem;
+    flex-wrap: wrap;
+  }
+
+  .cbc-slider-jump {
+    min-height: 38px;
+    padding: 0.3rem 0.78rem;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .cbc-nav-btn {
+    width: 42px;
+    height: 42px;
+  }
+
+  .cbc-minimap-rail {
+    height: 42px;
+  }
+
+  /* Floating reset FAB nyaman di HP */
+  .floating-reset-btn {
+    min-height: 48px;
+    padding: 0.52rem 1.05rem 0.52rem 0.56rem;
+  }
+
+  .floating-reset-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .floating-reset-copy strong {
+    font-size: 0.9rem;
+  }
+
+  .floating-reset-copy small {
+    font-size: 0.8rem;
   }
 }
