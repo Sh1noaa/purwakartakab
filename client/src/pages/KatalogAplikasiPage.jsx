@@ -7,6 +7,7 @@ import InfoTip from '../components/InfoTip.jsx';
 import PurwakartaHero from '../components/PurwakartaHero.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
+import KpiBookShelf from '../components/KpiBookShelf.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
 import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
@@ -440,93 +441,78 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         </div>
       )}
 
-      {/* Row 1: 4 Kartu KPI Berwarna Lembut Berbeda */}
-      <section className="kpi-grid-4" aria-label="Ringkasan katalog aplikasi">
-        <article className="bento-card kpi-card kpi-tone-blue">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-blue" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span className="kpi-label">Dinas / Instansi</span>
-              <InfoTip text="Jumlah dinas, badan, atau kecamatan yang menyediakan layanan aplikasi pada pilihan saat ini." />
-            </span>
-            <span className="badge-blue">{formatPercent(kpi.totalAplikasi, filterItems.length || 25, 0)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalAplikasi)}</span>
-            <span className="kpi-unit">instansi</span>
-          </div>
-          <p className="kpi-helper">Instansi penyedia layanan digital resmi</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-violet">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-violet" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                </svg>
-              </span>
-              <span className="kpi-label">Total Aplikasi</span>
-              <InfoTip text="Jumlah seluruh aplikasi dan layanan web digital yang tersedia sesuai filter aktif." />
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalUrl)}</span>
-            <span className="kpi-unit">layanan</span>
-          </div>
-          <p className="kpi-helper">Gabungan layanan publik & administrasi</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-green">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-green" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </span>
-              <span className="kpi-label">Layanan Publik</span>
-              <InfoTip text="Aplikasi dan portal informasi yang dapat langsung dimanfaatkan oleh masyarakat umum." />
-            </span>
-            <span className="badge-green-soft">{formatPercent(kpi.totalPublik, kpi.totalUrl)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalPublik)}</span>
-            <span className="kpi-unit">layanan</span>
-          </div>
-          <p className="kpi-helper">Layanan langsung bagi masyarakat umum</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-amber">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-amber" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <path d="M14 2v6h6M8 13h8M8 17h5" />
-                </svg>
-              </span>
-              <span className="kpi-label">Administrasi</span>
-              <InfoTip text="Sistem informasi pendukung tata kelola dan operasional administrasi pemerintahan." />
-            </span>
-            <span className="badge-amber-soft">{formatPercent(kpi.totalAdministrasi, kpi.totalUrl)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalAdministrasi)}</span>
-            <span className="kpi-unit">layanan</span>
-          </div>
-          <p className="kpi-helper">Sistem pendukung administrasi pemerintahan</p>
-        </article>
-      </section>
+      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      <KpiBookShelf
+        ariaLabel="Ringkasan katalog aplikasi"
+        editionPrefix="APP"
+        items={[
+          {
+            id: 'instansi',
+            tone: 'blue',
+            label: 'Dinas / Instansi',
+            value: formatNumber(kpi.totalAplikasi),
+            unit: 'instansi',
+            percent: formatPercent(kpi.totalAplikasi, filterItems.length || 25, 0),
+            helper: 'Instansi penyedia layanan digital resmi',
+            tip: 'Jumlah dinas, badan, atau kecamatan yang menyediakan layanan aplikasi pada pilihan saat ini.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5" strokeLinejoin="round" />
+              </svg>
+            ),
+          },
+          {
+            id: 'total-app',
+            tone: 'violet',
+            label: 'Total Aplikasi',
+            value: formatNumber(kpi.totalUrl),
+            unit: 'layanan',
+            helper: 'Gabungan layanan publik & administrasi',
+            tip: 'Jumlah seluruh aplikasi dan layanan web digital yang tersedia sesuai filter aktif.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            ),
+          },
+          {
+            id: 'publik',
+            tone: 'green',
+            label: 'Layanan Publik',
+            value: formatNumber(kpi.totalPublik),
+            unit: 'layanan',
+            percent: formatPercent(kpi.totalPublik, kpi.totalUrl),
+            helper: 'Layanan langsung bagi masyarakat umum',
+            tip: 'Aplikasi dan portal informasi yang dapat langsung dimanfaatkan oleh masyarakat umum.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            ),
+          },
+          {
+            id: 'admin',
+            tone: 'amber',
+            label: 'Administrasi',
+            value: formatNumber(kpi.totalAdministrasi),
+            unit: 'layanan',
+            percent: formatPercent(kpi.totalAdministrasi, kpi.totalUrl),
+            helper: 'Sistem pendukung administrasi pemerintahan',
+            tip: 'Sistem informasi pendukung tata kelola dan operasional administrasi pemerintahan.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
       {/* Row 2: Panel Khusus Sektor Layanan & Kategori Instansi (Netral, Lega) */}
       <section aria-label="Sektor layanan dan kategori instansi">

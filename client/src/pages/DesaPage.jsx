@@ -7,6 +7,7 @@ import InfoTip from '../components/InfoTip.jsx';
 import PurwakartaHero from '../components/PurwakartaHero.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
+import KpiBookShelf from '../components/KpiBookShelf.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
 import { DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
@@ -321,84 +322,67 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         </div>
       )}
 
-      {/* Row 1: 4 Kartu Metrik KPI (Full Width, Serasi & Lega) */}
-      <section className="kpi-grid-4" aria-label="Ringkasan direktori domain desa">
-        <article className="bento-card kpi-card kpi-tone-blue">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-blue" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z" />
-                  <circle cx="12" cy="10" r="2.2" />
-                </svg>
-              </span>
-              <span className="kpi-label">Kecamatan</span>
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalKecamatan)}</span>
-            <span className="kpi-unit">kecamatan</span>
-          </div>
-          <p className="kpi-helper">Wilayah kecamatan yang terdata di Purwakarta</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-green">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-green" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z" />
-                </svg>
-              </span>
-              <span className="kpi-label">Total Website Desa</span>
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalDesa)}</span>
-            <span className="kpi-unit">desa</span>
-          </div>
-          <p className="kpi-helper">Website resmi desa yang dapat diakses publik</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-cyan">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-cyan" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M4 19h16M7 15V9m5 6V5m5 10v-4" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span className="kpi-label">Rata-rata / Kec.</span>
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(avgPerKec)}</span>
-            <span className="kpi-unit">desa</span>
-          </div>
-          <p className="kpi-helper">Rata-rata jumlah website desa tiap kecamatan</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-amber">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-amber" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-                </svg>
-              </span>
-              <span className="kpi-label">Cakupan Wilayah</span>
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">
-              {filterItems.length > 0 ? Math.round((kpi.totalKecamatan / filterItems.length) * 100) : 100}%
-            </span>
-            <span className="kpi-unit">wilayah</span>
-          </div>
-          <p className="kpi-helper">Proporsi kecamatan yang ditampilkan pada filter saat ini</p>
-        </article>
-      </section>
+      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      <KpiBookShelf
+        ariaLabel="Ringkasan direktori domain desa"
+        editionPrefix="DSA"
+        items={[
+          {
+            id: 'kecamatan',
+            tone: 'blue',
+            label: 'Kecamatan',
+            value: formatNumber(kpi.totalKecamatan),
+            unit: 'kecamatan',
+            helper: 'Wilayah kecamatan yang terdata di Purwakarta',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z" />
+                <circle cx="12" cy="10" r="2.2" />
+              </svg>
+            ),
+          },
+          {
+            id: 'total-desa',
+            tone: 'green',
+            label: 'Total Website Desa',
+            value: formatNumber(kpi.totalDesa),
+            unit: 'desa',
+            helper: 'Website resmi desa yang dapat diakses publik',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z" />
+              </svg>
+            ),
+          },
+          {
+            id: 'rata-desa',
+            tone: 'cyan',
+            label: 'Rata-rata / Kec.',
+            value: formatNumber(avgPerKec),
+            unit: 'desa',
+            helper: 'Rata-rata jumlah website desa tiap kecamatan',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M4 19h16M7 15V9m5 6V5m5 10v-4" strokeLinecap="round" />
+              </svg>
+            ),
+          },
+          {
+            id: 'cakupan',
+            tone: 'amber',
+            label: 'Cakupan Wilayah',
+            value: `${filterItems.length > 0 ? Math.round((kpi.totalKecamatan / filterItems.length) * 100) : 100}%`,
+            unit: 'wilayah',
+            helper: 'Proporsi kecamatan yang ditampilkan pada filter saat ini',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
       {/* Row 2: Panel Khusus Grafik Sebaran Website Desa per Kecamatan (Full Width, Lega) */}
       <section aria-label="Grafik sebaran website desa per kecamatan">

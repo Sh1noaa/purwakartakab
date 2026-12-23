@@ -4275,3 +4275,364 @@ body.is-master-page .flist-section-hint {
     transition: none !important;
   }
 }
+
+
+/* =========================================================
+   KPI BOOKSHELF 3D EDITORIAL (Subdomain, Katalog, Desa.id)
+   Mengacu gaya buku hardcover berdiri di video referensi:
+   masuk dari kiri & kanan saat scroll, lalu otomatis membuka sampulnya
+   ========================================================= */
+.kpi-bookshelf-stage {
+  position: relative;
+  padding: clamp(1.35rem, 2.6vw, 2rem) clamp(1rem, 2.2vw, 1.75rem) clamp(1.7rem, 3vw, 2.2rem);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #f8f9fb 0%, #eff1f5 76%, #e7eaf0 100%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+  perspective: 1300px;
+}
+
+.kpi-bookshelf-stage::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.1), transparent);
+  pointer-events: none;
+}
+
+.kpi-bookshelf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.95rem, 1.8vw, 1.45rem);
+  align-items: end;
+}
+
+.kpi-book-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  perspective: 1000px;
+  opacity: 0;
+  transition:
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--book-delay, 0ms),
+    opacity 0.56s ease var(--book-delay, 0ms);
+}
+
+/* Sebelum mencapai panel: buku 1-2 menunggu di sisi kiri, buku 3-4 di sisi kanan */
+.kpi-book-slot.from-left {
+  transform: translate3d(-44px, 10px, 0);
+}
+
+.kpi-book-slot.from-right {
+  transform: translate3d(44px, 10px, 0);
+}
+
+.kpi-bookshelf-stage.is-opened .kpi-book-slot {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Bentuk Buku Hardcover 3D (Punggung Kiri + Sampul Depan + Blok Halaman Kertas Kanan) */
+.kpi-book-card {
+  position: relative;
+  display: flex;
+  min-height: 224px;
+  border-radius: 5px 12px 12px 5px;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  box-shadow:
+    -2px 10px 24px -8px rgba(15, 23, 42, 0.24),
+    0 2px 6px rgba(15, 23, 42, 0.08);
+  transition:
+    transform 0.88s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--book-delay, 0ms) + 90ms),
+    box-shadow 0.3s ease;
+}
+
+/* Buku awalnya menyamping (punggung menghadap) lalu otomatis berputar terbuka ke depan! */
+.kpi-book-slot.from-left .kpi-book-card {
+  transform: rotateY(-64deg) scale(0.95);
+}
+
+.kpi-book-slot.from-right .kpi-book-card {
+  transform: rotateY(64deg) scale(0.95);
+  transform-origin: right center;
+}
+
+.kpi-bookshelf-stage.is-opened .kpi-book-card {
+  transform: rotateY(0deg) scale(1);
+}
+
+.kpi-bookshelf-stage.is-opened .kpi-book-card:hover {
+  transform: translateY(-6px) rotateY(-4deg);
+  box-shadow:
+    -6px 20px 34px -10px rgba(15, 23, 42, 0.3),
+    0 4px 10px rgba(15, 23, 42, 0.1);
+}
+
+/* Palet Warna Hardcover Editorial yang Pekat, Tegas, & Kontras Tinggi (WCAG AA+) */
+.kpi-book-card.is-tone-amber {
+  --book-bg: linear-gradient(155deg, #ea580c 0%, #c2410c 100%);
+  --book-spine: #9a3412;
+  --book-ink: #ffffff;
+  --book-muted: rgba(255, 247, 237, 0.88);
+  --book-chip-bg: rgba(255, 255, 255, 0.18);
+}
+
+.kpi-book-card.is-tone-blue {
+  --book-bg: linear-gradient(155deg, #2563eb 0%, #1e40af 100%);
+  --book-spine: #1e3a8a;
+  --book-ink: #ffffff;
+  --book-muted: rgba(239, 246, 255, 0.88);
+  --book-chip-bg: rgba(255, 255, 255, 0.18);
+}
+
+.kpi-book-card.is-tone-green {
+  --book-bg: linear-gradient(155deg, #16a34a 0%, #15803d 100%);
+  --book-spine: #166534;
+  --book-ink: #ffffff;
+  --book-muted: rgba(240, 253, 244, 0.88);
+  --book-chip-bg: rgba(255, 255, 255, 0.18);
+}
+
+.kpi-book-card.is-tone-violet {
+  --book-bg: linear-gradient(155deg, #7c3aed 0%, #5b21b6 100%);
+  --book-spine: #4c1d95;
+  --book-ink: #ffffff;
+  --book-muted: rgba(245, 243, 255, 0.88);
+  --book-chip-bg: rgba(255, 255, 255, 0.18);
+}
+
+.kpi-book-card.is-tone-cyan {
+  --book-bg: linear-gradient(155deg, #0284c7 0%, #0369a1 100%);
+  --book-spine: #075985;
+  --book-ink: #ffffff;
+  --book-muted: rgba(240, 249, 255, 0.88);
+  --book-chip-bg: rgba(255, 255, 255, 0.18);
+}
+
+/* Punggung Jilid Kiri (Spine) */
+.kpi-book-spine {
+  width: 18px;
+  flex-shrink: 0;
+  background: var(--book-spine);
+  border-radius: 5px 0 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.22);
+}
+
+.kpi-book-spine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.kpi-book-spine-code {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.72);
+  user-select: none;
+}
+
+/* Sampul Depan Buku (Hardcover Face) */
+.kpi-book-cover {
+  flex: 1;
+  min-width: 0;
+  padding: 1.05rem 1rem 0.95rem 1.05rem;
+  background: var(--book-bg);
+  color: var(--book-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+  position: relative;
+  border-radius: 0 7px 7px 0;
+  box-shadow:
+    inset 3px 0 6px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.kpi-book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.kpi-book-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--book-chip-bg);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-book-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kpi-book-pct {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: var(--book-chip-bg);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-book-cover .infotip-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+.kpi-book-cover .infotip-btn:hover,
+.kpi-book-cover .infotip-btn:focus-visible {
+  background: #ffffff;
+  color: #09090b;
+}
+
+.kpi-book-title-row {
+  margin-top: 0.15rem;
+}
+
+.kpi-book-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.kpi-book-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  line-height: 1;
+  margin: 0.15rem 0;
+}
+
+.kpi-book-value {
+  font-size: clamp(2rem, 2.8vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.kpi-book-unit {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--book-muted);
+}
+
+.kpi-book-helper {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: var(--book-muted);
+  flex: 1;
+}
+
+.kpi-book-foot-rule {
+  margin-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kpi-book-foot-rule span {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.kpi-book-foot-rule small {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+/* Sisi Blok Halaman Kertas Krim di Kanan Buku */
+.kpi-book-pages {
+  width: 9px;
+  flex-shrink: 0;
+  margin: 4px 0;
+  border-radius: 0 4px 4px 0;
+  background-color: #f8f5ec;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.08) 0 1px,
+    transparent 1px 3px
+  );
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-right: 1px solid rgba(15, 23, 42, 0.12);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: inset 2px 0 3px rgba(15, 23, 42, 0.09);
+}
+
+/* Bayangan Lantai Rak Studio */
+.kpi-book-shadow {
+  height: 12px;
+  margin: 6px 10px 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.2) 0%, transparent 72%);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.kpi-book-slot:hover .kpi-book-shadow {
+  transform: scaleX(0.92);
+  opacity: 0.75;
+}
+
+@media (max-width: 1080px) {
+  .kpi-bookshelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .kpi-bookshelf-stage {
+    padding: 1rem 0.85rem 1.2rem;
+    border-radius: 20px;
+  }
+
+  .kpi-bookshelf-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .kpi-book-card {
+    min-height: 178px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-book-slot,
+  .kpi-book-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

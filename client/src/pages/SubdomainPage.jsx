@@ -8,6 +8,7 @@ import PurwakartaHero from '../components/PurwakartaHero.jsx';
 import InfoSingkatShowcase from '../components/InfoSingkatShowcase.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
+import KpiBookShelf from '../components/KpiBookShelf.jsx';
 import { InlineWebsiteDetail, InlineOpdProfileCard } from '../components/InlineDetailPanel.jsx';
 import { getOpdLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
@@ -537,89 +538,75 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
       )}
 
       {/* Row 1: 4 Kartu Ringkasan KPI dengan sentuhan warna lembut yang berbeda */}
-      <section className="kpi-grid-4" aria-label="Ringkasan jumlah domain dan subdomain">
-        <article className="bento-card kpi-card kpi-tone-amber">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-amber" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span className="kpi-label">Dinas / Instansi</span>
-              <InfoTip text="Jumlah dinas, badan, sekretariat, RSUD, dan kecamatan di Kabupaten Purwakarta yang tersedia pada pilihan saat ini." />
-            </span>
-            <span className="badge-amber-soft">{formatPercent(kpi.totalOpd, filterItems.length || 25, 0)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalOpd)}</span>
-            <span className="kpi-unit">instansi</span>
-          </div>
-          <p className="kpi-helper">Dinas, badan, & kecamatan yang tersedia</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-blue">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-blue" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-                </svg>
-              </span>
-              <span className="kpi-label">Total Alamat Web</span>
-              <InfoTip text="Total gabungan alamat website unik yang sesuai filter aktif (tanpa menghitung alamat yang sama dua kali)." />
-            </span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalKeseluruhan)}</span>
-            <span className="kpi-unit">alamat</span>
-          </div>
-          <p className="kpi-helper">Seluruh alamat web resmi yang dapat diakses</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-green">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-green" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <rect x="3" y="4" width="18" height="15" rx="2.5" />
-                  <path d="M3 9h18" />
-                </svg>
-              </span>
-              <span className="kpi-label">Website Utama</span>
-              <InfoTip text="Website profil resmi milik masing-masing instansi, contohnya diskominfo.purwakartakab.go.id." />
-            </span>
-            <span className="badge-green-soft">{formatPercent(kpi.totalDomain, totalCombined)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalDomain)}</span>
-            <span className="kpi-unit">website</span>
-          </div>
-          <p className="kpi-helper">Portal profil resmi tiap dinas & kecamatan</p>
-        </article>
-
-        <article className="bento-card kpi-card kpi-tone-violet">
-          <div className="kpi-top">
-            <span className="kpi-title-wrap">
-              <span className="kpi-icon-box is-violet" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <rect x="2" y="4" width="14" height="11" rx="2" />
-                  <rect x="14" y="10" width="8" height="11" rx="2" />
-                </svg>
-              </span>
-              <span className="kpi-label">Subdomain Aplikasi</span>
-              <InfoTip text="Alamat web khusus untuk layanan online atau sistem informasi, contohnya ppdb.purwakartakab.go.id." />
-            </span>
-            <span className="badge-violet-soft">{formatPercent(kpi.totalSubdomain, totalCombined)}</span>
-          </div>
-          <div className="kpi-bottom">
-            <span className="kpi-value">{formatNumber(kpi.totalSubdomain)}</span>
-            <span className="kpi-unit">aplikasi</span>
-          </div>
-          <p className="kpi-helper">Layanan online & sistem informasi untuk publik</p>
-        </article>
-      </section>
+      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      <KpiBookShelf
+        ariaLabel="Ringkasan jumlah domain dan subdomain"
+        editionPrefix="SUB"
+        items={[
+          {
+            id: 'opd',
+            tone: 'amber',
+            label: 'Dinas / Instansi',
+            value: formatNumber(kpi.totalOpd),
+            unit: 'instansi',
+            percent: formatPercent(kpi.totalOpd, filterItems.length || 25, 0),
+            helper: 'Dinas, badan, & kecamatan yang tersedia',
+            tip: 'Jumlah dinas, badan, sekretariat, RSUD, dan kecamatan di Kabupaten Purwakarta yang tersedia pada pilihan saat ini.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5" strokeLinejoin="round" />
+              </svg>
+            ),
+          },
+          {
+            id: 'total-web',
+            tone: 'blue',
+            label: 'Total Alamat Web',
+            value: formatNumber(kpi.totalKeseluruhan),
+            unit: 'alamat',
+            helper: 'Seluruh alamat web resmi yang dapat diakses',
+            tip: 'Total gabungan alamat website unik yang sesuai filter aktif (tanpa menghitung alamat yang sama dua kali).',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+              </svg>
+            ),
+          },
+          {
+            id: 'web-utama',
+            tone: 'green',
+            label: 'Website Utama',
+            value: formatNumber(kpi.totalDomain),
+            unit: 'website',
+            percent: formatPercent(kpi.totalDomain, totalCombined),
+            helper: 'Portal profil resmi tiap dinas & kecamatan',
+            tip: 'Website profil resmi milik masing-masing instansi, contohnya diskominfo.purwakartakab.go.id.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <rect x="3" y="4" width="18" height="15" rx="2.5" />
+                <path d="M3 9h18" />
+              </svg>
+            ),
+          },
+          {
+            id: 'sub-app',
+            tone: 'violet',
+            label: 'Subdomain Aplikasi',
+            value: formatNumber(kpi.totalSubdomain),
+            unit: 'aplikasi',
+            percent: formatPercent(kpi.totalSubdomain, totalCombined),
+            helper: 'Layanan online & sistem informasi untuk publik',
+            tip: 'Alamat web khusus untuk layanan online atau sistem informasi, contohnya ppdb.purwakartakab.go.id.',
+            icon: (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <rect x="2" y="4" width="14" height="11" rx="2" />
+                <rect x="14" y="10" width="8" height="11" rx="2" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
       {/* Jangkar Scroll Smooth: Profil Instansi (Website Utama + Aplikasi) & Diagram */}
       <div ref={focusSectionRef} className="opd-focus-anchor">
