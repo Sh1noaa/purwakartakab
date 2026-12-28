@@ -6,12 +6,69 @@ export const CSRF_COOKIE_NAME = 'pwk_csrf_token';
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 jam
 export const MAX_SESSIONS_PER_ADMIN = 5;
 
-function createRateLimiter({ windowMs, maxAttempts, message, onLimit }) {
+function createRateLimiter({ name = 'api', windowMs, maxAttempts, message, onLimit, persistent = false }) {
   const buckets = new Map();
+  let lastDbCleanup = 0;
 
-  function middleware(req, res, next) {
+  async function checkPersistent(ip, now) {
+    const windowSec = Math.max(1, Math.floor(windowMs / 1000));
+    const key = `${name}:${ip}`.slice(0, 128);
+
+    await pool.execute(
+      `INSERT INTO api_rate_limits (bucket_key, hits, window_start)
+       VALUES (?, 1, NOW())
+       ON DUPLICATE KEY UPDATE
+         hits = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) >= ?, 1, hits + 1),
+         window_start = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) >= ?, NOW(), window_start)`,
+      [key, windowSec, windowSec]
+    );
+
+    const [[row]] = await pool.query(
+      `SELECT hits,
+              GREATEST(1, ? - TIMESTAMPDIFF(SECOND, window_start, NOW())) AS retryAfterSec
+       FROM api_rate_limits
+       WHERE bucket_key = ?
+       LIMIT 1`,
+      [windowSec, key]
+    );
+
+    // Bersihkan record kadaluwarsa secara berkala agar tabel tetap ringan
+    if (now - lastDbCleanup > 5 * 60 * 1000) {
+      lastDbCleanup = now;
+      pool
+        .execute('DELETE FROM api_rate_limits WHERE window_start < DATE_SUB(NOW(), INTERVAL 30 MINUTE)')
+        .catch(() => {});
+    }
+
+    return {
+      hits: Number(row?.hits || 1),
+      retryAfterSec: Math.max(1, Number(row?.retryAfterSec || 1)),
+    };
+  }
+
+  async function middleware(req, res, next) {
     const ip = getClientIp(req);
     const now = Date.now();
+
+    if (persistent) {
+      try {
+        const { hits, retryAfterSec } = await checkPersistent(ip, now);
+        if (hits > maxAttempts) {
+          res.setHeader('Retry-After', String(retryAfterSec));
+          if (typeof onLimit === 'function') {
+            onLimit(req, ip, retryAfterSec);
+          }
+          return res.status(429).json({
+            ok: false,
+            message: typeof message === 'function' ? message(retryAfterSec) : message,
+          });
+        }
+        return next();
+      } catch {
+        // Fallback halus ke in-memory limiter jika DB sementara tidak terjangkau
+      }
+    }
+
     const prev = (buckets.get(ip) || []).filter((ts) => now - ts < windowMs);
 
     if (prev.length >= maxAttempts) {
@@ -41,7 +98,12 @@ function createRateLimiter({ windowMs, maxAttempts, message, onLimit }) {
   }
 
   middleware.resetForReq = (req) => {
-    buckets.delete(getClientIp(req));
+    const ip = getClientIp(req);
+    buckets.delete(ip);
+    if (persistent) {
+      const key = `${name}:${ip}`.slice(0, 128);
+      pool.execute('DELETE FROM api_rate_limits WHERE bucket_key = ?', [key]).catch(() => {});
+    }
   };
 
   return middleware;
@@ -268,17 +330,21 @@ loginRateLimiter.resetForReq = (req) => {
   memoryLoginRateLimiter.resetForReq(req);
 };
 
-// Rate limiter umum untuk API publik (maks 180 request / menit per IP)
+// Rate limiter umum untuk API publik (maks 180 request / menit per IP, persisten di MySQL + fallback memori)
 export const publicApiRateLimiter = createRateLimiter({
+  name: 'pub',
   windowMs: 60 * 1000,
   maxAttempts: 180,
+  persistent: true,
   message: 'Terlalu banyak permintaan. Silakan tunggu sebentar.',
 });
 
-// Rate limiter untuk operasi admin (maks 80 request / menit per IP)
+// Rate limiter untuk operasi admin (maks 80 request / menit per IP, persisten di MySQL + fallback memori)
 export const adminApiRateLimiter = createRateLimiter({
+  name: 'adm',
   windowMs: 60 * 1000,
   maxAttempts: 80,
+  persistent: true,
   message: 'Terlalu banyak permintaan pada panel kelola. Silakan tunggu sebentar.',
 });
 

@@ -503,10 +503,12 @@ export default function DataMasterPage({
         loading={summary.loading}
         searchQuery={rawSearchQuery ?? searchQuery}
         searchResultCount={tableData.total}
-        searchLoading={tableData.loading}
+        searchPreviewRows={tableData.rows}
+        searchLoading={tableData.loading || String(rawSearchQuery || '').trim() !== String(searchQuery || '').trim()}
         onSearchChange={onSearchChange}
         onSearchSubmit={onSearchSubmit}
         onSelectJenis={(next) => handleSelectJenis(next, next !== 'all')}
+        onNavigate={onNavigate}
         onScrollToTable={scrollToTableSmooth}
         foldersAnchorRef={folderRef}
       />

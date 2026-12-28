@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import TopNavBar, { PAGES } from './components/TopNavBar.jsx';
 import GuideBanner from './components/GuideBanner.jsx';
+import BackToTopButton from './components/BackToTopButton.jsx';
 import DataMasterPage from './pages/DataMasterPage.jsx';
 
 const SubdomainPage = lazy(() => import('./pages/SubdomainPage.jsx'));
@@ -260,6 +261,7 @@ export default function App() {
           </div>
         </footer>
       </div>
+      <BackToTopButton />
     </div>
   );
 }

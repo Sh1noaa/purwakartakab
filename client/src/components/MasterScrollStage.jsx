@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MasterFolderGrid from './MasterFolderGrid.jsx';
+import { toSafeExternalUrl } from '../utils/format.js';
 
 // 7 kartu logo OPD resmi yang mekar di tengah lalu masuk ke dalam folder OPD saat scroll ke bawah
 const HERO_OPD_CARDS = [
@@ -136,10 +137,12 @@ export default function MasterScrollStage({
   loading = false,
   searchQuery = '',
   searchResultCount = null,
+  searchPreviewRows = [],
   searchLoading = false,
   onSearchChange,
   onSearchSubmit,
   onSelectJenis,
+  onNavigate,
   onScrollToTable,
   foldersAnchorRef,
 }) {
@@ -443,6 +446,64 @@ export default function MasterScrollStage({
     window.scrollTo({ top: endY, behavior: 'smooth' });
   };
 
+  const renderInstantSearchResults = () => {
+    if (!searchQuery.trim()) return null;
+    const topRows = Array.isArray(searchPreviewRows) ? searchPreviewRows.slice(0, 4) : [];
+
+    return (
+      <div className="mstage-instant-panel" role="region" aria-label="Hasil pencarian cepat">
+        {searchLoading ? (
+          <div className="mstage-instant-status">Mencari data yang cocok…</div>
+        ) : topRows.length === 0 ? (
+          <div className="mstage-instant-status">
+            Tidak ada data cocok untuk “{searchQuery.trim()}”
+          </div>
+        ) : (
+          <>
+            <ul className="mstage-instant-list">
+              {topRows.map((row) => {
+                const extHref = row.domain ? toSafeExternalUrl(row.domain) : null;
+                return (
+                  <li key={row.id || row.namaInstansi} className="mstage-instant-item">
+                    <button
+                      type="button"
+                      className="mstage-instant-main"
+                      onClick={() => {
+                        if (row.jenis === 'OPD' && onNavigate) {
+                          onNavigate('subdomain', { search: row.singkatan || row.namaInstansi });
+                        } else if (row.jenis === 'Kecamatan' && onNavigate) {
+                          const kecQuery = String(row.namaInstansi || '').replace(/^Kecamatan\s+/i, '').trim();
+                          onNavigate('desa', { search: kecQuery });
+                        } else if (extHref) {
+                          window.open(extHref, '_blank', 'noopener,noreferrer');
+                        } else {
+                          onSearchSubmit?.();
+                        }
+                      }}
+                    >
+                      <span className="mstage-instant-name">{row.namaInstansi}</span>
+                      <span className="mstage-instant-meta">
+                        <span className="mstage-instant-badge">{row.jenis}</span>
+                        <span>{row.subJenis || row.singkatan || ''}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              className="mstage-search-preview-btn"
+              onClick={() => onSearchSubmit?.()}
+            >
+              Lihat semua {searchResultCount ?? topRows.length} hasil di daftar ↓
+            </button>
+          </>
+        )}
+      </div>
+    );
+  };
+
   // MODE MOBILE / TABLET (< 960px) ATAU REDUCED MOTION: Bersih, semua folder langsung tampil & bisa diklik
   if (!isDesktop || prefersReducedMotion) {
     return (
@@ -546,17 +607,7 @@ export default function MasterScrollStage({
               </div>
             </form>
             {searchQuery.trim() ? (
-              <button
-                type="button"
-                className="mstage-search-preview-btn"
-                onClick={() => onSearchSubmit?.()}
-              >
-                {searchLoading
-                  ? 'Mencari data yang cocok...'
-                  : searchResultCount === 0
-                  ? `Tidak ada data cocok untuk "${searchQuery.trim()}"`
-                  : `Ditemukan ${searchResultCount ?? 0} data cocok — Lihat daftar ↓`}
-              </button>
+              renderInstantSearchResults()
             ) : (
               <p className="mstage-search-hint">
                 Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
@@ -709,17 +760,7 @@ export default function MasterScrollStage({
             </div>
           </form>
           {searchQuery.trim() ? (
-            <button
-              type="button"
-              className="mstage-search-preview-btn"
-              onClick={() => onSearchSubmit?.()}
-            >
-              {searchLoading
-                ? 'Mencari data yang cocok...'
-                : searchResultCount === 0
-                ? `Tidak ada data cocok untuk "${searchQuery.trim()}"`
-                : `Ditemukan ${searchResultCount ?? 0} data cocok — Lihat daftar ↓`}
-            </button>
+            renderInstantSearchResults()
           ) : (
             <p className="mstage-search-hint">
               Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas

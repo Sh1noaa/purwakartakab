@@ -103,6 +103,16 @@ export async function ensureSchemaAndAdmin() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`api_rate_limits\` (
+      \`bucket_key\` VARCHAR(128) NOT NULL,
+      \`hits\` INT UNSIGNED NOT NULL DEFAULT 1,
+      \`window_start\` DATETIME NOT NULL,
+      PRIMARY KEY (\`bucket_key\`),
+      KEY \`idx_rl_window\` (\`window_start\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS \`master_instansi\` (
       \`id\` INT UNSIGNED NOT NULL AUTO_INCREMENT,
       \`urutan\` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
