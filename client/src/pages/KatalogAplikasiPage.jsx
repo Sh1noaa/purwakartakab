@@ -50,6 +50,13 @@ function formatKategoriLabel(raw) {
 export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
   const filterRef = useRef(null);
+  const pieWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (pieWrapRef.current) {
+      pieWrapRef.current.inert = true;
+    }
+  }, []);
 
   const [filterItems, setFilterItems] = useState([]);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
@@ -243,6 +250,28 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
       { name: 'Layanan Administrasi', value: kpi.totalAdministrasi || 0, color: '#E29D26' },
     ],
     [kpi.totalPublik, kpi.totalAdministrasi]
+  );
+
+  const handleSelectSingkatan = useCallback(
+    (singkatan) => {
+      const target = String(singkatan || '').trim().toUpperCase();
+      if (!target) return;
+      const matched = summary.topInstansi.find(
+        (inst) =>
+          String(inst.singkatan || '').trim().toUpperCase() === target ||
+          String(inst.namaAplikasi || '').toUpperCase().includes(target)
+      );
+      if (matched) {
+        setSelectedNames([matched.namaAplikasi]);
+        setExpandedRowId(null);
+        setPage(1);
+        tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        onSearchChange?.(singkatan);
+        tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [summary.topInstansi, onSearchChange]
   );
 
   const hasNameFilter = filterItems.length > 0 && selectedNames.length < filterItems.length;
@@ -570,28 +599,31 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
               </div>
               <p className="card-hint">Klik sektor layanan untuk menyaring seluruh panel</p>
             </div>
-            <div className="mini-ring" title={`${publikPct}% merupakan Layanan Publik`}>
-              <div aria-hidden="true" inert="" style={{ lineHeight: 0 }}>
-                <PieChart width={56} height={56}>
-                  <Pie
-                    data={kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', value: 1, color: '#E2E8F0' }]}
-                    dataKey="value"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={19}
-                    outerRadius={26}
-                    startAngle={90}
-                    endAngle={-270}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {(kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', color: '#E2E8F0' }]).map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
+            <div className="mini-ring-wrap">
+              <div className="mini-ring" title={`${publikPct}% merupakan Layanan Publik`}>
+                <div ref={pieWrapRef} aria-hidden="true" style={{ lineHeight: 0 }}>
+                  <PieChart width={56} height={56}>
+                    <Pie
+                      data={kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', value: 1, color: '#E2E8F0' }]}
+                      dataKey="value"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={19}
+                      outerRadius={26}
+                      startAngle={90}
+                      endAngle={-270}
+                      stroke="none"
+                      isAnimationActive={false}
+                    >
+                      {(kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', color: '#E2E8F0' }]).map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </div>
+                <span className="mini-ring-text">{publikPct}%</span>
               </div>
-              <span className="mini-ring-text">{publikPct}%</span>
+              <span className="mini-ring-caption">Layanan Publik</span>
             </div>
           </div>
 
@@ -608,6 +640,7 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
                     <button
                       key={lay.layanan}
                       type="button"
+                      aria-pressed={isSelected}
                       className={`bk-row bk-row-btn ${isSelected ? 'is-selected' : ''}`}
                       onClick={() => {
                         setLayananFilter((prev) => (prev === lay.layanan ? 'all' : lay.layanan));
@@ -781,6 +814,7 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
                   <li key={inst.namaAplikasi}>
                     <button
                       type="button"
+                      aria-pressed={isSelected}
                       className={`owner-row ${isSelected ? 'is-active' : ''}`}
                       onClick={() => {
                         handleToggleInstansi(inst.namaAplikasi);
@@ -817,7 +851,11 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
         </article>
       </section>
 
-      <ClosingLogoMarquee activePage="katalog" onNavigate={onNavigate} />
+      <ClosingLogoMarquee
+        activePage="katalog"
+        onNavigate={onNavigate}
+        onSelectSingkatan={handleSelectSingkatan}
+      />
 
       <FloatingResetButton
         visible={isFiltered}

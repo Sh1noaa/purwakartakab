@@ -33,6 +33,9 @@ export default function ClosingLogoMarquee({
 }) {
   const sectionRef = useRef(null);
   const [inView, setInView] = useState(true);
+  const [userPaused, setUserPaused] = useState(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -74,7 +77,7 @@ export default function ClosingLogoMarquee({
   return (
     <section
       ref={sectionRef}
-      className={`closing-marquee-card ${inView ? '' : 'is-offscreen'}`}
+      className={`closing-marquee-card ${inView ? '' : 'is-offscreen'} ${userPaused ? 'is-paused' : ''}`}
       aria-label="Akses seluruh layanan digital Purwakarta"
     >
       <div className="closing-marquee-head">
@@ -100,6 +103,26 @@ export default function ClosingLogoMarquee({
             onClick={() => onNavigate?.(secondaryAction.target)}
           >
             {secondaryAction.label}
+          </button>
+          <button
+            type="button"
+            className={`closing-btn-pause ${userPaused ? 'is-paused' : ''}`}
+            onClick={() => setUserPaused((v) => !v)}
+            aria-pressed={userPaused}
+            aria-label={userPaused ? 'Lanjutkan animasi logo instansi' : 'Jeda animasi logo instansi'}
+            title={userPaused ? 'Lanjutkan animasi logo' : 'Jeda animasi logo'}
+          >
+            {userPaused ? (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5-11-6.5z" />
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            )}
+            <span>{userPaused ? 'Putar' : 'Jeda'}</span>
           </button>
         </div>
       </div>

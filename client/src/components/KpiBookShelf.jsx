@@ -24,6 +24,7 @@ export default function KpiBookShelf({
     <section className="kpi-index-tabs-grid" aria-label={ariaLabel} aria-busy={loading}>
       {items.map((item, idx) => {
         const indexNo = String(idx + 1).padStart(2, '0');
+        const hasRatioMeter = Boolean(item.percent) || typeof item.ratio === 'number';
         const fillPct = loading ? 0 : parseRatioPercent(item);
         const tone = item.tone || 'blue';
 
@@ -63,10 +64,12 @@ export default function KpiBookShelf({
                 )}
               </div>
 
-              {/* Garis Proporsi Tipis Minimalis ala Swiss Index */}
-              <div className="kpi-ftab-meter" aria-hidden="true">
-                <span className="kpi-ftab-meter-fill" style={{ width: `${fillPct}%` }} />
-              </div>
+              {/* Garis proporsi hanya tampil untuk metrik berbasis rasio/persentase */}
+              {hasRatioMeter && (
+                <div className="kpi-ftab-meter" aria-hidden="true">
+                  <span className="kpi-ftab-meter-fill" style={{ width: `${fillPct}%` }} />
+                </div>
+              )}
 
               <p className="kpi-ftab-helper">{item.helper}</p>
             </div>

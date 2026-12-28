@@ -5,7 +5,6 @@ import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import InfoTip from '../components/InfoTip.jsx';
 import PurwakartaHero from '../components/PurwakartaHero.jsx';
-import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import KpiBookShelf from '../components/KpiBookShelf.jsx';
 import { InlineWebsiteDetail } from '../components/InlineDetailPanel.jsx';
@@ -531,6 +530,7 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
                   <li key={k.kecamatan}>
                     <button
                       type="button"
+                      aria-pressed={isActive}
                       className={`owner-row ${isActive ? 'is-active' : ''}`}
                       onClick={() => {
                         handleToggleKec(k.kecamatan);
@@ -550,8 +550,6 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
           )}
         </article>
       </section>
-
-      <ClosingLogoMarquee activePage="desa" onNavigate={onNavigate} />
 
       <FloatingResetButton
         visible={isFiltered}

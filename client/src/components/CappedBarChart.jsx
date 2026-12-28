@@ -250,8 +250,11 @@ export default function CappedBarChart({
           </>
         ) : (
           <div className="cbc-focus-left">
-            <span className="cbc-focus-sub">
+            <span className="cbc-focus-sub cbc-hint-desktop">
               Arahkan kursor atau klik batang untuk menyaring · Geser slider di bawah untuk melihat lainnya
+            </span>
+            <span className="cbc-focus-sub cbc-hint-mobile">
+              Ketuk batang grafik untuk menyaring daftar
             </span>
           </div>
         )}

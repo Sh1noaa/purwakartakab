@@ -70,6 +70,7 @@ export default function TopNavBar({
   const [mobilePastHero, setMobilePastHero] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef(null);
+  const navSearchWrapRef = useRef(null);
   const headerRef = useRef(null);
 
   useEffect(() => {
@@ -144,6 +145,13 @@ export default function TopNavBar({
 
   const isMasterTop = hideSearchAtTop && !isScrolled && !mobilePastHero;
 
+  // Pastikan kolom pencarian navbar yang tersembunyi di puncak Data Master tidak bisa di-Tab (React 18 tidak meneruskan prop inert)
+  useEffect(() => {
+    const el = navSearchWrapRef.current;
+    if (!el) return;
+    el.inert = isMasterTop;
+  }, [isMasterTop]);
+
   return (
     <header
       ref={headerRef}
@@ -195,7 +203,17 @@ export default function TopNavBar({
 
         {/* Kanan: Pencarian Sederhana + Panduan (?) + Status DB + Lambang Purwakarta HD */}
         <div className="nav-actions">
-          <div className="nav-search" role="search">
+          {isMasterTop && (
+            <span className="nav-mobile-page-pill" aria-hidden="true">
+              {current.label}
+            </span>
+          )}
+          <div
+            ref={navSearchWrapRef}
+            className="nav-search"
+            role="search"
+            aria-hidden={isMasterTop || undefined}
+          >
             <svg
               className="nav-search-icon"
               width="16"
@@ -213,6 +231,7 @@ export default function TopNavBar({
               ref={searchInputRef}
               type="search"
               className="nav-search-input"
+              tabIndex={isMasterTop ? -1 : 0}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               onKeyDown={(e) => {
@@ -228,6 +247,7 @@ export default function TopNavBar({
               <button
                 type="button"
                 className="nav-search-clear"
+                tabIndex={isMasterTop ? -1 : 0}
                 onClick={() => onSearchChange('')}
                 aria-label="Hapus pencarian"
                 title="Hapus pencarian"
@@ -257,17 +277,20 @@ export default function TopNavBar({
             <span className="nav-help-label">Panduan</span>
           </button>
 
-          <div
-            className="nav-seal-btn"
-            title="Pemerintah Kabupaten Purwakarta"
-            aria-label="Lambang Kabupaten Purwakarta"
+          <a
+            href="https://purwakartakab.go.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nav-seal-link"
+            title="Portal Resmi Pemerintah Kabupaten Purwakarta (buka di tab baru)"
+            aria-label="Portal Resmi Pemerintah Kabupaten Purwakarta"
           >
             <img
               src="/assets/logo-purwakarta.png"
               alt="Lambang Kabupaten Purwakarta"
               className="nav-seal-img"
             />
-          </div>
+          </a>
 
           <button
             type="button"

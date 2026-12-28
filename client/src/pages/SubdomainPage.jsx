@@ -689,6 +689,20 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
             onClose={() => setHideOpdDetail(true)}
           />
         )}
+        {singleOpdItem && hideOpdDetail && (
+          <div className="opd-profile-reopen-bar">
+            <span>
+              Profil <strong>{singleOpdItem.singkatan || toReadableName(singleOpdItem.label)}</strong> disembunyikan.
+            </span>
+            <button
+              type="button"
+              className="btn-soft btn-sm"
+              onClick={() => setHideOpdDetail(false)}
+            >
+              Tampilkan Profil Instansi
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Row 2: Panel Khusus Grafik Batang (Full Width, Lega) */}
@@ -711,6 +725,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
               <div className="mini-seg" role="group" aria-label="Pilih hitungan grafik">
                 <button
                   type="button"
+                  aria-pressed={chartMetric === 'all'}
                   className={`mini-seg-btn ${chartMetric === 'all' ? 'is-active' : ''}`}
                   onClick={() => setChartMetric('all')}
                 >
@@ -718,6 +733,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
                 </button>
                 <button
                   type="button"
+                  aria-pressed={chartMetric === 'subdomain'}
                   className={`mini-seg-btn ${chartMetric === 'subdomain' ? 'is-active' : ''}`}
                   onClick={() => setChartMetric('subdomain')}
                 >
@@ -750,6 +766,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
           singleOpdItem={singleOpdItem}
           topOpd={topOpd}
           isFiltered={isFiltered}
+          loading={summaryLoading}
           topics={PUBLIC_NEED_TOPICS}
           onSelectTopic={handleSelectNeedTopic}
           onToggleOpd={handleToggleSingleOpd}
@@ -858,6 +875,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
                   <li key={item.opdId}>
                     <button
                       type="button"
+                      aria-pressed={isActive}
                       className={`owner-row ${isActive ? 'is-active' : ''}`}
                       onClick={() => handleToggleSingleOpd(item.opdId)}
                       title={`Klik untuk melihat profil, PIC, dan website milik ${toReadableName(item.namaOpd)}`}

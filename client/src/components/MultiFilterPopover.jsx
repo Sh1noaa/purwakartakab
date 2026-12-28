@@ -80,7 +80,7 @@ export default function MultiFilterPopover({
         className={`btn-pill-white mfp-trigger ${!isAll && !loading ? 'is-filtered' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" strokeLinecap="round" />
@@ -154,7 +154,7 @@ export default function MultiFilterPopover({
             </div>
           </div>
 
-          <ul className="mfp-list" role="listbox" aria-multiselectable="true">
+          <ul className="mfp-list">
             {filtered.length === 0 ? (
               <li className="mfp-empty">Tidak ditemukan {entityLabel.toLowerCase()} yang cocok.</li>
             ) : (

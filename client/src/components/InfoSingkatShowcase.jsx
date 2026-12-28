@@ -80,6 +80,7 @@ export default function InfoSingkatShowcase({
   tabCounts = {},
   singleOpdItem = null,
   isFiltered = false,
+  loading = false,
   topics = [],
   onSelectTopic,
   onToggleOpd,
@@ -451,11 +452,20 @@ export default function InfoSingkatShowcase({
     ? toSafeExternalUrl(singleOpdItem.mainDomain)
     : null;
 
+  const totalLayanan = Number(kpi.totalKeseluruhan ?? 0);
+  const totalOpdCount = Number(kpi.totalOpd ?? 0);
+
   const headlineTop = singleOpdItem
     ? `${formatDinasDisplay(singleOpdItem.singkatan, singleOpdItem.label)}.`
-    : `${kpi.totalKeseluruhan || 101}+ layanan.`;
+    : loading && totalLayanan === 0
+    ? 'Memuat layanan…'
+    : totalLayanan === 0
+    ? '0 layanan.'
+    : `${totalLayanan}+ layanan.`;
   const headlineBottom = singleOpdItem
     ? `${singleOpdItem.count ?? 0} layanan resmi.`
+    : totalLayanan === 0 && !loading
+    ? 'Tidak cocok filter.'
     : 'Satu portal.';
 
   return (
@@ -476,10 +486,14 @@ export default function InfoSingkatShowcase({
                   {singleOpdItem.totalWebsite} website utama dan {singleOpdItem.totalAplikasi} subdomain aplikasi.
                   {singleOpdItem.picNama ? ` PIC: ${singleOpdItem.picNama}.` : ''}
                 </>
+              ) : totalLayanan === 0 && !loading ? (
+                <>
+                  Tidak ada layanan yang cocok dengan filter atau kata kunci saat ini. Ubah pencarian atau reset filter untuk melihat seluruh portal.
+                </>
               ) : (
                 <>
                   Portal resmi Purwakarta menghimpun seluruh alamat website &amp; aplikasi publik dari{' '}
-                  {kpi.totalOpd || 25} dinas dan instansi.
+                  {totalOpdCount} dinas dan instansi.
                 </>
               )}
             </p>
@@ -490,12 +504,15 @@ export default function InfoSingkatShowcase({
                 <div className="info-showcase-chips">
                   {topics.map((topic) => {
                     const isActive =
-                      singleOpdItem &&
-                      String(singleOpdItem.singkatan || '').toUpperCase() === topic.singkatan.toUpperCase();
+                      Boolean(
+                        singleOpdItem &&
+                          String(singleOpdItem.singkatan || '').toUpperCase() === topic.singkatan.toUpperCase()
+                      );
                     return (
                       <button
                         key={topic.id}
                         type="button"
+                        aria-pressed={isActive}
                         className={`info-showcase-chip ${isActive ? 'is-active' : ''}`}
                         onClick={() => onSelectTopic?.(topic)}
                         title={`Tampilkan layanan ${topic.label} (${topic.singkatan})`}
@@ -557,6 +574,8 @@ export default function InfoSingkatShowcase({
             className="info-showcase-right"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
+            onFocusCapture={() => setIsPaused(true)}
+            onBlurCapture={() => setIsPaused(false)}
           >
             {shouldLoop && (
               <button
@@ -567,7 +586,17 @@ export default function InfoSingkatShowcase({
                 aria-label={userPaused ? 'Lanjutkan putaran logo dinas' : 'Jeda putaran logo dinas'}
                 title={userPaused ? 'Lanjutkan putaran' : 'Jeda putaran'}
               >
-                {userPaused ? '▶ Putar' : '⏸ Jeda'}
+                {userPaused ? (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                  </svg>
+                ) : (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                )}
+                <span>{userPaused ? 'Putar' : 'Jeda'}</span>
               </button>
             )}
             <div
@@ -599,6 +628,7 @@ export default function InfoSingkatShowcase({
                       >
                         <button
                           type="button"
+                          aria-pressed={isActive}
                           className={`dinas-arc-btn ${isActive ? 'is-active' : ''}`}
                           onClick={() => onToggleOpd?.(item.id)}
                           tabIndex={isClone ? -1 : undefined}

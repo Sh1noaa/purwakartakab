@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import CopyButton from './CopyButton.jsx';
 
 // Daftar data bergaya kartu baris melayang
@@ -35,6 +35,20 @@ export default function DataTableCard({
   const colTemplate =
     gridTemplate ||
     `${columns.map((c) => c.width || 'minmax(0, 1fr)').join(' ')}${isExpandable ? ' auto' : ''}`;
+
+  // Tutup detail baris yang terbuka dengan tombol Escape agar navigasi keyboard cepat
+  useEffect(() => {
+    if (!isExpandable || expandedRowId === null || expandedRowId === undefined) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      const expandedRow = rows.find((r, i) => (r.id ?? `${page}-${i}`) === expandedRowId);
+      if (expandedRow) {
+        onRowClick(expandedRow);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isExpandable, expandedRowId, rows, page, onRowClick]);
 
   const handleRowMouseClick = (e, row) => {
     if (!isExpandable) return;

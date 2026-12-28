@@ -486,12 +486,12 @@
 .info-showcase-action-primary {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 0.95rem;
+  height: 38px;
+  padding: 0 1rem;
   border-radius: 999px;
   background: #18181b;
   color: #ffffff;
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
   transition: background-color 0.14s ease;
@@ -504,13 +504,13 @@
 .info-showcase-action-ghost {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 0.85rem;
+  height: 38px;
+  padding: 0 0.95rem;
   border-radius: 999px;
   border: 1px solid #d4d4d8;
   background: #ffffff;
   color: #27272a;
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease;
@@ -926,6 +926,13 @@
 }
 
 /* Page 2: Katalog Infrastructure & Top Servers */
+.mini-ring-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
 .mini-ring {
   position: relative;
   width: 56px;
@@ -939,10 +946,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+}
+
+.mini-ring-caption {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .breakdown-card {
@@ -1001,7 +1015,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.77rem;
+  font-size: 0.86rem;
 }
 
 .bk-name {
@@ -1687,14 +1701,14 @@
 }
 
 .owner-pill-count {
-  min-width: 34px;
-  height: 26px;
-  padding: 0 0.5rem;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 0.55rem;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -1792,6 +1806,29 @@
   border-color: #a1a1aa;
 }
 
+.closing-btn-pause {
+  height: 44px;
+  padding: 0 1.05rem;
+  border-radius: 999px;
+  border: 1px solid #d4d4d8;
+  background: #f8fafc;
+  color: #3f3f46;
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.closing-btn-pause:hover,
+.closing-btn-pause.is-paused {
+  background: #eef2ff;
+  border-color: rgba(11, 92, 173, 0.35);
+  color: var(--brand-blue);
+}
+
 .closing-marquee-wall {
   width: 100%;
   display: flex;
@@ -1833,8 +1870,17 @@
 }
 
 .closing-marquee-wall:hover .closing-marquee-inner,
-.closing-marquee-card.is-offscreen .closing-marquee-inner {
+.closing-marquee-card.is-offscreen .closing-marquee-inner,
+.closing-marquee-card.is-paused .closing-marquee-inner {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing-marquee-inner,
+  .mstage-scroll-arrow,
+  .mstage-typed-caret {
+    animation: none !important;
+  }
 }
 
 @keyframes closingMarqueeLeft {
@@ -3470,6 +3516,18 @@ body.is-master-page .flist-section-hint {
   z-index: 35;
 }
 
+.mstage-instant-portal {
+  position: fixed;
+  z-index: 65;
+}
+
+.mstage-instant-portal .mstage-instant-panel {
+  max-width: none;
+  width: 100%;
+  max-height: max(150px, min(320px, calc(100vh - var(--portal-top, 680px) - 16px)));
+  overflow-y: auto;
+}
+
 @media (min-width: 960px) {
   .mstage-search-anchor .mstage-instant-panel {
     position: absolute;
@@ -3561,13 +3619,16 @@ body.is-master-page .flist-section-hint {
   right: 0.65rem;
   z-index: 12;
   min-height: 36px;
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.78rem;
   border-radius: 999px;
   border: 1px solid rgba(15, 23, 42, 0.14);
   background: rgba(255, 255, 255, 0.94);
   color: #18181b;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
@@ -3744,6 +3805,37 @@ body.is-master-page .flist-section-hint {
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0;
+}
+
+@media (max-width: 440px) {
+  .mstage-mobile-fan {
+    gap: 0.18rem;
+  }
+
+  .mstage-opd-card.is-mobile {
+    width: 60px;
+    height: 78px;
+    border-radius: 12px;
+  }
+
+  .mstage-opd-card.is-mobile.is-center {
+    width: 68px;
+    height: 86px;
+  }
+
+  .mstage-opd-logo-frame.is-mobile {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mstage-opd-card.is-mobile.is-center .mstage-opd-logo-frame.is-mobile {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mstage-opd-card.is-mobile .mstage-opd-abbr {
+    font-size: 0.56rem;
+  }
 }
 
 @keyframes mobileCardPop {
@@ -4218,6 +4310,80 @@ body.is-master-page .flist-section-hint {
 .mstack-card.is-slot-active .mstack-panel-body {
   opacity: 1;
   transform: translateY(0);
+}
+
+button.mstack-card {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  appearance: none;
+}
+
+.mstack-panel-icon.is-health {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.mstack-pkm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.62rem;
+  padding-top: 0.25rem;
+}
+
+.mstack-pkm-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  padding: 0.48rem 0.62rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  min-width: 0;
+}
+
+.mstack-pkm-logo-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.mstack-pkm-logo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mstack-pkm-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mstack-pkm-info strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #09090b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mstack-pkm-info small {
+  font-size: 0.78rem;
+  color: #52525b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Kurva SVG Halus (seperti kartu Heart Check di video) */
@@ -4697,9 +4863,18 @@ body.is-master-page .flist-section-hint {
   }
 
   .info-showcase-chip {
-    min-height: 40px;
-    padding: 0.46rem 0.92rem;
-    font-size: 0.85rem;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.86rem;
+  }
+
+  .info-showcase-pause-btn {
+    min-height: 44px;
+    padding: 0 0.95rem;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
   }
 
   .info-showcase-actions {
@@ -4760,8 +4935,8 @@ body.is-master-page .flist-section-hint {
   }
 
   .master-action-btn {
-    min-height: 40px;
-    padding: 0.42rem 0.95rem;
+    min-height: 44px;
+    padding: 0.48rem 1rem;
     font-size: 0.86rem;
     display: inline-flex;
     align-items: center;
@@ -4770,14 +4945,14 @@ body.is-master-page .flist-section-hint {
 
   /* Data Master Hero & Search */
   .mstage-search-clear {
-    width: 36px;
-    height: 36px;
-    font-size: 18px;
+    width: 44px;
+    height: 44px;
+    font-size: 19px;
   }
 
   .mstage-search-input {
     font-size: 1rem;
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .mstage-search-scope {
@@ -4786,8 +4961,8 @@ body.is-master-page .flist-section-hint {
   }
 
   .mstage-search-submit {
-    height: 42px;
-    padding: 0 1.15rem;
+    height: 44px;
+    padding: 0 1.2rem;
     font-size: 0.9rem;
   }
 
@@ -4811,12 +4986,16 @@ body.is-master-page .flist-section-hint {
   }
 
   .mfilter-sub-btn {
-    min-height: 42px;
-    padding: 0.5rem 0.95rem;
+    min-height: 44px;
+    padding: 0.52rem 1rem;
     font-size: 0.88rem;
   }
 
   /* Data Master Editorial Spotlight & Vertical Stack */
+  .mspot-nav-circle {
+    width: 44px;
+    height: 44px;
+  }
   .mspot-eyebrow {
     font-size: 0.83rem;
   }
@@ -4838,8 +5017,8 @@ body.is-master-page .flist-section-hint {
   }
 
   .mspot-tab-chip {
-    min-height: 42px;
-    padding: 0.48rem 0.92rem;
+    min-height: 44px;
+    padding: 0.5rem 0.96rem;
     font-size: 0.86rem;
   }
 

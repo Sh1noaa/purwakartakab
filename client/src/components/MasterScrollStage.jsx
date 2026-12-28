@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import MasterFolderGrid from './MasterFolderGrid.jsx';
 import { toSafeExternalUrl } from '../utils/format.js';
 
@@ -157,6 +158,8 @@ export default function MasterScrollStage({
   const introFootRef = useRef(null);
   const foldersLayerRef = useRef(null);
   const scrollHintRef = useRef(null);
+  const searchAnchorRef = useRef(null);
+  const [desktopPortalRect, setDesktopPortalRect] = useState(null);
 
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 960 : true
@@ -335,6 +338,8 @@ export default function MasterScrollStage({
       if (scrollHintRef.current) {
         const hintAlpha = (1 - easeOutCubic(mapRange(p, 0.0, 0.14))) * easeOutCubic(mapRange(introT, 0.7, 1.0));
         scrollHintRef.current.style.opacity = hintAlpha.toFixed(3);
+        scrollHintRef.current.style.pointerEvents = hintAlpha > 0.1 ? 'auto' : 'none';
+        scrollHintRef.current.inert = hintAlpha <= 0.1;
       }
 
       // 2. Layer 5 Folder 3D Kaca Buram
@@ -438,6 +443,42 @@ export default function MasterScrollStage({
       window.removeEventListener('resize', handleResize);
     };
   }, [isDesktop, measureFlightTarget]);
+
+  // Hitung koordinat portal hasil pencarian cepat di desktop agar tidak terpotong overflow: hidden pada .mstage-sticky
+  useLayoutEffect(() => {
+    if (!isDesktop || prefersReducedMotion || !searchQuery.trim()) {
+      setDesktopPortalRect(null);
+      return undefined;
+    }
+
+    const updateRect = () => {
+      const anchor = searchAnchorRef.current;
+      const foot = introFootRef.current;
+      if (!anchor) return;
+      if (foot && foot.inert) {
+        setDesktopPortalRect(null);
+        return;
+      }
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width <= 0 || rect.bottom < 0 || rect.top > window.innerHeight) {
+        setDesktopPortalRect(null);
+        return;
+      }
+      setDesktopPortalRect({
+        top: Math.round(rect.bottom + 8),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+      });
+    };
+
+    updateRect();
+    window.addEventListener('scroll', updateRect, { passive: true });
+    window.addEventListener('resize', updateRect, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateRect);
+      window.removeEventListener('resize', updateRect);
+    };
+  }, [isDesktop, prefersReducedMotion, searchQuery]);
 
   const scrollToFoldersEnd = () => {
     const track = trackRef.current;
@@ -729,7 +770,7 @@ export default function MasterScrollStage({
 
         {/* LAPISAN 4: Pencarian Utama (pindah ke navbar saat scroll) */}
         <div ref={introFootRef} className="mstage-intro-foot">
-          <div className="mstage-search-anchor">
+          <div ref={searchAnchorRef} className="mstage-search-anchor">
             <form
               className="mstage-search-box"
               role="search"
@@ -791,7 +832,22 @@ export default function MasterScrollStage({
                 </button>
               </div>
             </form>
-            {searchQuery.trim() && renderInstantSearchResults()}
+            {searchQuery.trim() &&
+              desktopPortalRect &&
+              createPortal(
+                <div
+                  className="mstage-instant-portal"
+                  style={{
+                    top: `${desktopPortalRect.top}px`,
+                    left: `${desktopPortalRect.left}px`,
+                    width: `${desktopPortalRect.width}px`,
+                    '--portal-top': `${desktopPortalRect.top}px`,
+                  }}
+                >
+                  {renderInstantSearchResults()}
+                </div>,
+                document.body
+              )}
           </div>
           <p
             className="mstage-search-hint"

@@ -112,7 +112,7 @@
 
 .nav-header.is-scrolled .nav-icon-btn,
 .nav-header.is-scrolled .nav-brand-badge,
-.nav-header.is-scrolled .nav-seal-btn {
+.nav-header.is-scrolled .nav-seal-link {
   box-shadow: none;
 }
 
@@ -341,6 +341,7 @@
     border-color: transparent;
     box-shadow: none;
     opacity: 0;
+    visibility: hidden;
     overflow: hidden;
     pointer-events: none;
   }
@@ -423,24 +424,34 @@
   background: var(--status-coral);
 }
 
-.nav-seal-btn {
-  width: 44px;
-  height: 44px;
+.nav-seal-link {
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: var(--bg-surface);
-  border: 1px solid rgba(11, 92, 173, 0.15);
-  box-shadow: var(--shadow-pill);
-  padding: 4px;
+  background: transparent;
+  padding: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  text-decoration: none;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.nav-seal-link:hover {
+  transform: scale(1.06);
+  opacity: 0.92;
 }
 
 .nav-seal-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.nav-mobile-page-pill,
+.mobile-bottom-nav {
+  display: none;
 }
 
 /* Tombol Hamburger & Drawer Khusus Mobile (tersembunyi di desktop) */
@@ -758,6 +769,90 @@
 
   .nav-header.is-master-top .nav-actions {
     justify-content: flex-end;
+    gap: 0.45rem;
+  }
+
+  .nav-mobile-page-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 0.78rem;
+    margin-right: auto;
+    border-radius: 999px;
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  /* Navigasi Bawah 4 Tab Ramah Jempol Khusus Mobile/Tablet (<= 880px) */
+  .app-frame {
+    padding-bottom: 6.5rem;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 95;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.2rem;
+    padding: 0.42rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 -8px 24px -10px rgba(15, 23, 42, 0.12);
+  }
+
+  .mobile-bnav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+    min-height: 48px;
+    padding: 0.3rem 0.2rem;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .mobile-bnav-item:hover {
+    background: var(--bg-subtle);
+  }
+
+  .mobile-bnav-item.is-active {
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue);
+    font-weight: 700;
+  }
+
+  .mobile-bnav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+  }
+
+  .mobile-bnav-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mobile-bnav-label {
+    line-height: 1.1;
+    white-space: nowrap;
   }
 
   .nav-hamburger-btn {
@@ -886,7 +981,7 @@
 
   .nav-search {
     width: 210px;
-    height: 42px;
+    height: 44px;
   }
 
   .nav-search-input {
@@ -895,20 +990,21 @@
   }
 
   .nav-search-clear {
-    width: 34px;
-    height: 34px;
-    font-size: 17px;
+    width: 44px;
+    height: 44px;
+    margin-right: -6px;
+    font-size: 18px;
   }
 
   .nav-icon-btn {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
 
   .nav-brand-badge,
-  .nav-seal-btn {
-    width: 42px;
-    height: 42px;
+  .nav-seal-link {
+    width: 44px;
+    height: 44px;
   }
 
   .ctrl-label {
@@ -936,7 +1032,7 @@
 
 @media (max-width: 580px) {
   .app-frame {
-    padding: 0 0.85rem 5.5rem;
+    padding: 0 0.85rem 6.5rem;
   }
 
   .nav-inner,
@@ -979,21 +1075,21 @@
     flex: 1;
     width: auto;
     min-width: 0;
-    height: 42px;
+    height: 44px;
     padding: 0 0.55rem 0 0.78rem;
   }
 
   .nav-icon-btn,
   .nav-brand-badge,
-  .nav-seal-btn,
+  .nav-seal-link,
   .nav-hamburger-btn {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
 
   .nav-brand {
-    min-width: 42px;
-    min-height: 42px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .page-head {

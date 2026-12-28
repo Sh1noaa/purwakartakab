@@ -210,7 +210,14 @@ export default function DataMasterPage({
   }, [jenisFilter, subJenisFilter]);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterMenuRef = useRef(null);
+  const filterDropdownRef = useRef(null);
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    if (filterDropdownRef.current) {
+      filterDropdownRef.current.inert = !filterOpen;
+    }
+  }, [filterOpen]);
   const tableLimit = useResponsiveLimit(20, 6);
 
   const [summary, setSummary] = useState({
@@ -576,7 +583,13 @@ export default function DataMasterPage({
                 </svg>
               </button>
 
-              <div className="mfilter-dropdown" role="region" aria-label="Pilihan kategori data master" inert={!filterOpen}>
+              <div
+                ref={filterDropdownRef}
+                className="mfilter-dropdown"
+                role="region"
+                aria-label="Pilihan kategori data master"
+                aria-hidden={!filterOpen}
+              >
                 <div className="mfilter-dropdown-inner">
                   <div className="mfilter-group-title">Pilih Jenis Data Master</div>
                   <div className="mfilter-options-grid" role="listbox" aria-label="Jenis data master">
@@ -589,6 +602,7 @@ export default function DataMasterPage({
                           type="button"
                           role="option"
                           aria-selected={selected}
+                          tabIndex={filterOpen ? 0 : -1}
                           className={`mfilter-option ${selected ? 'is-selected' : ''}`}
                           onClick={() => handleSelectJenis(tab.id, false)}
                         >
@@ -607,6 +621,7 @@ export default function DataMasterPage({
               <div className="mfilter-inline-sub" role="group" aria-label="Saring sub-kategori OPD">
                 <button
                   type="button"
+                  aria-pressed={subJenisFilter === 'all'}
                   className={`mfilter-sub-btn ${subJenisFilter === 'all' ? 'is-selected' : ''}`}
                   onClick={() => {
                     setSubJenisFilter('all');
@@ -619,6 +634,7 @@ export default function DataMasterPage({
                   <button
                     key={item.subJenis}
                     type="button"
+                    aria-pressed={subJenisFilter === item.subJenis}
                     className={`mfilter-sub-btn ${subJenisFilter === item.subJenis ? 'is-selected' : ''}`}
                     onClick={() => {
                       setSubJenisFilter(item.subJenis);

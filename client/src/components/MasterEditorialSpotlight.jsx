@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 
+const PUSKESMAS_HIGHLIGHTS = [
+  { name: 'Pkm. Jatiluhur', logo: '/assets/logo-puskesmas/jatiluhur.png', area: 'Kec. Jatiluhur' },
+  { name: 'Pkm. Bungursari', logo: '/assets/logo-puskesmas/bungursari.png', area: 'Kec. Bungursari' },
+  { name: 'Pkm. Bojong', logo: '/assets/logo-puskesmas/bojong.webp', area: 'Kec. Bojong' },
+  { name: 'Pkm. Campaka', logo: '/assets/logo-puskesmas/campaka.webp', area: 'Kec. Campaka' },
+  { name: 'Pkm. Cibatu', logo: '/assets/logo-puskesmas/cibatu.webp', area: 'Kec. Cibatu' },
+  { name: 'Pkm. Kiarapedes', logo: '/assets/logo-puskesmas/kiarapedes.webp', area: 'Kec. Kiarapedes' },
+];
+
 const BAR_GRADIENTS = [
   'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
   'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
@@ -49,6 +58,7 @@ export default function MasterEditorialSpotlight({
   onNavigate,
 }) {
   const sectionRef = useRef(null);
+  const stackCardRefs = useRef([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(() =>
@@ -151,7 +161,7 @@ export default function MasterEditorialSpotlight({
         action: () => onSelectJenis?.('OPD', true),
       },
       {
-        id: 'photo-pkm',
+        id: 'panel-pkm',
         kind: 'health',
         shortTitle: 'Layanan Puskesmas',
         rightMeta: `${pkmCount} Puskesmas`,
@@ -162,12 +172,6 @@ export default function MasterEditorialSpotlight({
         desc: `Daftar ${pkmCount} Puskesmas se-Kabupaten Purwakarta lengkap dengan alamat portal resminya untuk memudahkan warga mencari layanan kesehatan terdekat.`,
         ctaLabel: `Lihat ${pkmCount} Puskesmas`,
         action: () => onSelectJenis?.('Puskesmas', true),
-        photoSrc: '/assets/spotlight/jembatan-cisomang.webp',
-        photoAlt: 'Jembatan Cisomang Kabupaten Purwakarta',
-        photoTagTop: `${pkmCount}`,
-        photoTagSub: 'Unit',
-        photoTitle: 'Jaringan Puskesmas Purwakarta',
-        photoSubtitle: 'Tersebar di seluruh kecamatan dengan tautan portal informasi resmi.',
       },
     ],
     [totalUnit, opdCount, kecCount, kelCount, desaCount, pkmCount, onSelectJenis, onNavigate]
@@ -193,6 +197,17 @@ export default function MasterEditorialSpotlight({
     if (diff === total - 1) return 'prev';
     return 'hidden';
   };
+
+  // Pastikan kartu di slot hidden benar-benar inert secara imperatif (React 18 tidak meneruskan prop inert)
+  useEffect(() => {
+    cards.forEach((_, idx) => {
+      const el = stackCardRefs.current[idx];
+      if (!el) return;
+      const diff = (idx - activeIdx + cards.length) % cards.length;
+      const isHidden = diff !== 0 && diff !== 1 && diff !== cards.length - 1;
+      el.inert = isHidden;
+    });
+  }, [activeIdx, cards]);
 
   return (
     <section
@@ -228,7 +243,9 @@ export default function MasterEditorialSpotlight({
                 aria-label="Kartu sebelumnya"
                 title="Kartu sebelumnya"
               >
-                ↑
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                  <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
               <button
                 type="button"
@@ -237,7 +254,9 @@ export default function MasterEditorialSpotlight({
                 aria-label="Kartu berikutnya"
                 title="Kartu berikutnya"
               >
-                ↓
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                  <path d="M12 5v14M19 12l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
               <button
                 type="button"
@@ -247,7 +266,16 @@ export default function MasterEditorialSpotlight({
                 aria-label={userPaused ? 'Lanjutkan slide otomatis' : 'Jeda slide otomatis'}
                 title={userPaused ? 'Lanjutkan slide otomatis' : 'Jeda slide otomatis'}
               >
-                {userPaused ? '▶' : '⏸'}
+                {userPaused ? (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                  </svg>
+                ) : (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                )}
               </button>
             </div>
           </div>
@@ -281,100 +309,124 @@ export default function MasterEditorialSpotlight({
             {cards.map((card, idx) => {
               const slot = getRelativeSlot(idx);
               const isActive = slot === 'active';
-              const isPhotoCard = card.kind === 'photo' || card.kind === 'health';
+              const isHidden = slot === 'hidden';
+              const isPhotoCard = card.kind === 'photo';
+              const cardClassName = `mstack-card is-slot-${slot} ${isPhotoCard ? 'is-photo-type' : 'is-panel-type'}`;
+
+              const cardContent = isPhotoCard ? (
+                <div className="mstack-photo-shell">
+                  <img
+                    src={card.photoSrc}
+                    alt={card.photoAlt}
+                    className="mstack-photo-img"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="mstack-photo-scrim" aria-hidden="true" />
+
+                  <div className="mstack-photo-pill-label">
+                    <span>{card.photoTitle}</span>
+                  </div>
+
+                  <div className="mstack-photo-expanded">
+                    <span className="mstack-date-badge">
+                      <strong>{card.photoTagTop}</strong>
+                      <small>{card.photoTagSub}</small>
+                    </span>
+                    <div className="mstack-photo-text">
+                      <strong>{card.photoTitle}</strong>
+                      <p>{card.photoSubtitle}</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="mstack-panel-shell">
+                  <div className="mstack-panel-head">
+                    <div className="mstack-panel-title-wrap">
+                      <span className={`mstack-panel-icon ${card.kind === 'health' ? 'is-health' : ''}`}>
+                        <CardIcon kind={card.kind} />
+                      </span>
+                      <span className="mstack-panel-title">{card.shortTitle}</span>
+                    </div>
+                    <div className="mstack-panel-meta">
+                      <strong>{card.rightMeta}</strong>
+                      <small>{card.rightSub}</small>
+                    </div>
+                  </div>
+
+                  <div className="mstack-panel-body">
+                    {card.kind === 'bars' && (
+                      <div className={`mstack-bars-grid ${isActive ? 'is-filled' : ''}`}>
+                        {opdBars.map((bar, bIdx) => (
+                          <div key={bar.label} className="mstack-bar-item">
+                            <div className="mstack-bar-head">
+                              <span className="mstack-bar-name">{bar.label}</span>
+                              <span className="mstack-bar-val">
+                                <strong>{bar.count}</strong> / {bar.total}
+                              </span>
+                            </div>
+                            <div className="mstack-bar-track">
+                              <span
+                                className="mstack-bar-fill"
+                                style={{
+                                  '--bar-pct': `${bar.pct}%`,
+                                  '--bar-delay': `${bIdx * 55}ms`,
+                                  background: bar.gradient,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {card.kind === 'health' && (
+                      <div className="mstack-pkm-grid">
+                        {PUSKESMAS_HIGHLIGHTS.map((pkm) => (
+                          <div key={pkm.name} className="mstack-pkm-tile">
+                            <span className="mstack-pkm-logo-wrap" aria-hidden="true">
+                              <img src={pkm.logo} alt="" loading="lazy" decoding="async" />
+                            </span>
+                            <span className="mstack-pkm-info">
+                              <strong>{pkm.name}</strong>
+                              <small>{pkm.area}</small>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+
+              if (isActive || isHidden) {
+                return (
+                  <article
+                    key={card.id}
+                    ref={(el) => {
+                      stackCardRefs.current[idx] = el;
+                    }}
+                    className={cardClassName}
+                    aria-hidden={isHidden || undefined}
+                  >
+                    {cardContent}
+                  </article>
+                );
+              }
 
               return (
-                <div
+                <button
                   key={card.id}
-                  role="button"
-                  tabIndex={slot === 'hidden' ? -1 : 0}
-                  aria-expanded={isActive}
-                  aria-label={card.shortTitle}
-                  className={`mstack-card is-slot-${slot} ${isPhotoCard ? 'is-photo-type' : 'is-panel-type'}`}
-                  onClick={() => {
-                    if (!isActive) setActiveIdx(idx);
+                  ref={(el) => {
+                    stackCardRefs.current[idx] = el;
                   }}
-                  onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !isActive) {
-                      e.preventDefault();
-                      setActiveIdx(idx);
-                    }
-                  }}
+                  type="button"
+                  className={cardClassName}
+                  aria-label={`Tampilkan sorotan ${card.shortTitle}`}
+                  onClick={() => setActiveIdx(idx)}
                 >
-                  {isPhotoCard ? (
-                    <div className="mstack-photo-shell">
-                      <img
-                        src={card.photoSrc}
-                        alt={card.photoAlt}
-                        className="mstack-photo-img"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div className="mstack-photo-scrim" aria-hidden="true" />
-
-                      {/* Tampilan Ringkas Saat Jadi Pil Atas/Bawah */}
-                      <div className="mstack-photo-pill-label">
-                        <span>{card.photoTitle}</span>
-                      </div>
-
-                      {/* Tampilan Penuh Saat Mengembang di Tengah */}
-                      <div className="mstack-photo-expanded">
-                        <span className="mstack-date-badge">
-                          <strong>{card.photoTagTop}</strong>
-                          <small>{card.photoTagSub}</small>
-                        </span>
-                        <div className="mstack-photo-text">
-                          <strong>{card.photoTitle}</strong>
-                          <p>{card.photoSubtitle}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mstack-panel-shell">
-                      {/* Header Pil (selalu tampil mulus baik saat kecil maupun mengembang) */}
-                      <div className="mstack-panel-head">
-                        <div className="mstack-panel-title-wrap">
-                          <span className="mstack-panel-icon">
-                            <CardIcon kind={card.kind} />
-                          </span>
-                          <span className="mstack-panel-title">{card.shortTitle}</span>
-                        </div>
-                        <div className="mstack-panel-meta">
-                          <strong>{card.rightMeta}</strong>
-                          <small>{card.rightSub}</small>
-                        </div>
-                      </div>
-
-                      {/* Isi Panel Mengembang (6 Bar Hatched Bergradasi) */}
-                      <div className="mstack-panel-body">
-                        {card.kind === 'bars' && (
-                          <div className={`mstack-bars-grid ${isActive ? 'is-filled' : ''}`}>
-                            {opdBars.map((bar, bIdx) => (
-                              <div key={bar.label} className="mstack-bar-item">
-                                <div className="mstack-bar-head">
-                                  <span className="mstack-bar-name">{bar.label}</span>
-                                  <span className="mstack-bar-val">
-                                    <strong>{bar.count}</strong> / {bar.total}
-                                  </span>
-                                </div>
-                                <div className="mstack-bar-track">
-                                  <span
-                                    className="mstack-bar-fill"
-                                    style={{
-                                      '--bar-pct': `${bar.pct}%`,
-                                      '--bar-delay': `${bIdx * 55}ms`,
-                                      background: bar.gradient,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                  {cardContent}
+                </button>
               );
             })}
           </div>

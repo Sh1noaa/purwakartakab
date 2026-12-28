@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 export default function CopyButton({ text, label = 'Salin alamat', showText = false, className = '' }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState('idle'); // 'idle' | 'copied' | 'failed'
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -40,30 +40,39 @@ export default function CopyButton({ text, label = 'Salin alamat', showText = fa
       }
     }
 
-    if (ok) {
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopied(false), 1500);
-    }
+    setStatus(ok ? 'copied' : 'failed');
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setStatus('idle'), ok ? 1500 : 2200);
   };
 
   if (!text || text === '-') return null;
+
+  const isCopied = status === 'copied';
+  const isFailed = status === 'failed';
 
   return (
     <>
       <button
         type="button"
-        className={`copy-btn ${copied ? 'is-copied' : ''} ${className}`.trim()}
+        className={`copy-btn ${isCopied ? 'is-copied' : ''} ${isFailed ? 'is-failed' : ''} ${className}`.trim()}
         onClick={handleCopy}
-        title={copied ? 'Berhasil disalin!' : label}
-        aria-label={copied ? 'Berhasil disalin' : label}
+        title={isCopied ? 'Berhasil disalin!' : isFailed ? 'Gagal menyalin, salin manual' : label}
+        aria-label={isCopied ? 'Berhasil disalin' : isFailed ? 'Gagal menyalin' : label}
       >
-        {copied ? (
+        {isCopied ? (
           <>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             {showText && <span>Disalin</span>}
+          </>
+        ) : isFailed ? (
+          <>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v5M12 16h.01" strokeLinecap="round" />
+            </svg>
+            {showText && <span>Gagal salin</span>}
           </>
         ) : (
           <>
@@ -76,7 +85,7 @@ export default function CopyButton({ text, label = 'Salin alamat', showText = fa
         )}
       </button>
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? 'Berhasil disalin ke papan klip' : ''}
+        {isCopied ? 'Berhasil disalin ke papan klip' : isFailed ? 'Gagal menyalin ke papan klip' : ''}
       </span>
     </>
   );

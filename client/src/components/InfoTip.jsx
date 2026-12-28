@@ -1,10 +1,11 @@
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useState, useRef, useLayoutEffect, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 export default function InfoTip({ text, label = 'Penjelasan istilah' }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState(null);
   const btnRef = useRef(null);
+  const tooltipId = useId();
 
   useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
@@ -35,6 +36,27 @@ export default function InfoTip({ text, label = 'Penjelasan istilah' }) {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e) => {
+      if (btnRef.current && !btnRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
+
   return (
     <span
       className="infotip-wrap"
@@ -47,6 +69,7 @@ export default function InfoTip({ text, label = 'Penjelasan istilah' }) {
         className="infotip-btn"
         aria-label={`${label}: ${text}`}
         aria-expanded={open}
+        aria-describedby={open ? tooltipId : undefined}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
@@ -60,6 +83,7 @@ export default function InfoTip({ text, label = 'Penjelasan istilah' }) {
         coords &&
         createPortal(
           <span
+            id={tooltipId}
             className={`infotip-box is-portal ${coords.placeBelow ? 'is-below' : 'is-above'}`}
             role="tooltip"
             style={{

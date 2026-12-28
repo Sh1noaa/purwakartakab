@@ -7,9 +7,9 @@ const GUIDE_TEXT = {
     ['3. Jelajahi Halaman Lain', 'Gunakan menu atas untuk membuka Data Subdomain, Katalog Aplikasi, atau Website Desa.id'],
   ],
   subdomain: [
-    ['1. Pilih Menu', 'Gunakan menu di atas untuk melihat Website Dinas, Katalog Aplikasi, atau Website Desa'],
+    ['1. Pilih Menu', 'Gunakan menu navigasi untuk melihat Data Subdomain, Katalog Aplikasi, atau Website Desa.id'],
     ['2. Saring Daftar', 'Pilih jenis website, dinas tertentu, atau klik batang grafik'],
-    ['3. Info & Kontak PIC', 'Klik baris website di tabel untuk melihat info lengkap & kontak penanggung jawab'],
+    ['3. Info & Kontak PIC', 'Klik baris website di daftar untuk melihat info lengkap & kontak penanggung jawab'],
   ],
   katalog: [
     ['1. Pilih Sektor Layanan', 'Saring berdasarkan Layanan Publik atau Administrasi Pemerintahan'],
@@ -18,8 +18,8 @@ const GUIDE_TEXT = {
   ],
   desa: [
     ['1. Cek Website Desa', 'Lihat daftar website resmi desa (*.desa.id) di seluruh kecamatan Purwakarta'],
-    ['2. Pilih Kecamatan', 'Klik nama kecamatan di grafik atau daftar kanan untuk menyaring desanya'],
-    ['3. Info & Kontak Desa', 'Klik alamat website desa di tabel untuk melihat detail & kontak pengelola'],
+    ['2. Pilih Kecamatan', 'Klik nama kecamatan di grafik atau daftar kecamatan di bawah untuk menyaring desanya'],
+    ['3. Info & Kontak Desa', 'Klik alamat website desa di daftar untuk melihat detail & kontak pengelola'],
   ],
 };
 
