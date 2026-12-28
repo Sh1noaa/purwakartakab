@@ -65,7 +65,9 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
     byKategori: [],
     topInstansi: [],
   });
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
   const tableLimit = useResponsiveLimit(25, 6);
@@ -92,7 +94,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [reloadNonce]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -111,6 +113,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
   useEffect(() => {
     if (!filtersLoaded) return;
     const controller = new AbortController();
+    setSummaryLoading(true);
     getKatalogSummary(
       {
         selectedNames,
@@ -128,13 +131,17 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
           byKategori: res.byKategori || [],
           topInstansi: res.topInstansi || [],
         });
+        setSummaryLoading(false);
         setError('');
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(`Gagal memuat ringkasan katalog: ${err.message}`);
+        if (!controller.signal.aborted) {
+          setSummaryLoading(false);
+          setError(`Gagal memuat ringkasan katalog: ${err.message}`);
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedNames, filterItems.length, layananFilter, searchQuery]);
+  }, [filtersLoaded, selectedNames, filterItems.length, layananFilter, searchQuery, reloadNonce]);
 
   useEffect(() => {
     if (!filtersLoaded) return;
@@ -337,7 +344,7 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
         headlinePrefix="Direktori"
         headlineHighlight="Katalog Aplikasi"
         headlineLine2="Kabupaten Purwakarta"
-        subtitle="Jelajahi seluruh aplikasi layanan publik dan sistem administrasi pemerintahan beserta informasi instansi pengelola serta kontak PIC."
+        subtitle="Telusuri aplikasi & sistem digital berdasarkan manfaatnya: Layanan Publik untuk masyarakat maupun Administrasi Pemerintahan daerah."
         ctaLabel="Lihat Katalog"
         onCtaClick={() => filterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
@@ -437,14 +444,18 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
 
       {error && (
         <div className="alert-banner" role="alert">
-          Gagal memuat data katalog. Silakan muat ulang halaman beberapa saat lagi.
+          <span>Gagal memuat data katalog. Silakan coba muat ulang.</span>
+          <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
+            Muat Ulang
+          </button>
         </div>
       )}
 
-      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      {/* Row 1: 4 Kartu KPI Swiss Index + File-Tab */}
       <KpiBookShelf
         ariaLabel="Ringkasan katalog aplikasi"
         editionPrefix="APP"
+        loading={summaryLoading}
         items={[
           {
             id: 'instansi',

@@ -223,8 +223,8 @@ export function csrfProtection(req, res, next) {
   return next();
 }
 
-// Rate limiter khusus login (maks 8 percobaan / 15 menit per IP + catat ke audit log)
-export const loginRateLimiter = createRateLimiter({
+// Rate limiter khusus login (maks 8 percobaan / 15 menit per IP — in-memory + persisten di MySQL)
+const memoryLoginRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxAttempts: 8,
   message: (sec) => `Terlalu banyak percobaan login. Silakan coba lagi dalam ${Math.ceil(sec / 60)} menit.`,
@@ -237,6 +237,36 @@ export const loginRateLimiter = createRateLimiter({
     });
   },
 });
+
+export async function loginRateLimiter(req, res, next) {
+  const ip = getClientIp(req);
+  try {
+    const [[row]] = await pool.query(
+      `SELECT COUNT(*) AS failCount,
+              TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(MIN(created_at), INTERVAL 15 MINUTE)) AS retrySec
+       FROM admin_audit_logs
+       WHERE ip_address = ?
+         AND action IN ('LOGIN_FAILED', 'LOGIN_2FA_FAILED')
+         AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)`,
+      [ip]
+    );
+    if (Number(row?.failCount || 0) >= 8) {
+      const retryAfterSec = Math.max(60, Number(row?.retrySec || 900));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        message: `Terlalu banyak percobaan login gagal dari alamat ini. Coba lagi dalam ${Math.ceil(retryAfterSec / 60)} menit.`,
+      });
+    }
+  } catch {
+    // Fallback ke in-memory limiter jika DB sedang sibuk
+  }
+  return memoryLoginRateLimiter(req, res, next);
+}
+
+loginRateLimiter.resetForReq = (req) => {
+  memoryLoginRateLimiter.resetForReq(req);
+};
 
 // Rate limiter umum untuk API publik (maks 180 request / menit per IP)
 export const publicApiRateLimiter = createRateLimiter({

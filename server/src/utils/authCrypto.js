@@ -185,3 +185,77 @@ export function verifyTotpCode(secret, token) {
   }
   return false;
 }
+
+// =========================================================
+// AES-256-GCM At-Rest Encryption untuk Secret Sensitif (TOTP 2FA)
+// =========================================================
+const ENC_PREFIX = 'enc:v1:';
+let cachedKeySource = null;
+let cachedEncKey = null;
+
+function getEncryptionKey() {
+  const envKey = String(process.env.TOTP_ENCRYPTION_KEY || '').trim();
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (isProd && envKey.length < 16) {
+    throw new Error('TOTP_ENCRYPTION_KEY (minimal 16 karakter) wajib diset di .env pada mode produksi.');
+  }
+
+  const keyMaterial =
+    envKey ||
+    `dev-fallback:${process.env.DB_NAME || 'dashboard_purwakarta'}:${process.env.DB_USER || 'root'}:${process.env.DB_HOST || 'localhost'}`;
+
+  if (cachedKeySource !== keyMaterial || !cachedEncKey) {
+    cachedEncKey = crypto.scryptSync(keyMaterial, 'pwk-totp-aes256gcm-salt-v1', 32);
+    cachedKeySource = keyMaterial;
+  }
+  return cachedEncKey;
+}
+
+/**
+ * Mengenkripsi secret (mis. TOTP secret) sebelum disimpan ke MySQL menggunakan AES-256-GCM.
+ */
+export function encryptSecret(plaintext) {
+  if (!plaintext) return null;
+  const key = getEncryptionKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(String(plaintext), 'utf8'), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${ENC_PREFIX}${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+/**
+ * Mendekripsi secret terenkripsi AES-256-GCM (tetap kompatibel mundur untuk data Base32 lama).
+ */
+export function decryptSecret(stored) {
+  if (!stored || typeof stored !== 'string') return null;
+  if (!stored.startsWith(ENC_PREFIX)) {
+    return stored;
+  }
+  const parts = stored.slice(ENC_PREFIX.length).split(':');
+  if (parts.length !== 3) return null;
+
+  try {
+    const key = getEncryptionKey();
+    const iv = Buffer.from(parts[0], 'hex');
+    const authTag = Buffer.from(parts[1], 'hex');
+    const ciphertext = Buffer.from(parts[2], 'hex');
+    if (iv.length !== 12 || authTag.length !== 16 || ciphertext.length === 0) return null;
+
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(authTag);
+    const plain = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    return plain.toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Menghasilkan password awal acak kriptografis yang memenuhi standar kekuatan (hanya untuk mode development).
+ */
+export function generateRandomStrongPassword() {
+  const randomPart = crypto.randomBytes(12).toString('base64url');
+  return `Pwk!${randomPart}9aZ`;
+}

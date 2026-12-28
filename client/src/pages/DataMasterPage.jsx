@@ -145,7 +145,7 @@ const OTHER_PAGES = [
     id: 'subdomain',
     tone: 'blue',
     title: 'Data Subdomain',
-    desc: 'Alamat website resmi instansi & subdomain perangkat daerah beserta kontak PIC.',
+    desc: 'Daftar teknis alamat domain resmi (*.purwakartakab.go.id) milik dinas & kontak PIC.',
     cta: 'Buka Subdomain',
     artwork: '/assets/direktori/subdomain-art.jpg',
   },
@@ -153,7 +153,7 @@ const OTHER_PAGES = [
     id: 'katalog',
     tone: 'violet',
     title: 'Katalog Aplikasi',
-    desc: 'Katalog aplikasi layanan publik dan administrasi pemerintahan per instansi.',
+    desc: 'Daftar aplikasi digital berdasarkan sektor: Layanan Publik warga & Administrasi.',
     cta: 'Buka Katalog',
     artwork: '/assets/direktori/katalog-art.jpg',
   },
@@ -161,7 +161,7 @@ const OTHER_PAGES = [
     id: 'desa',
     tone: 'green',
     title: 'Website Desa.id',
-    desc: 'Direktori website resmi desa (*.desa.id) tersebar di 17 kecamatan Purwakarta.',
+    desc: 'Direktori website resmi pemerintah desa (*.desa.id) di 17 kecamatan Purwakarta.',
     cta: 'Buka Desa.id',
     artwork: '/assets/direktori/desa-art.jpg',
   },
@@ -230,6 +230,7 @@ export default function DataMasterPage({
     loading: true,
   });
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Latar belakang putih polos khusus Data Master agar landing utama menyatu tanpa border
   useEffect(() => {
@@ -272,6 +273,7 @@ export default function DataMasterPage({
   // Ambil ringkasan jumlah kategori (OPD, Kecamatan, Kelurahan, Desa, Puskesmas)
   useEffect(() => {
     const controller = new AbortController();
+    setSummary((prev) => ({ ...prev, loading: true }));
     getMasterSummary({ search: searchQuery }, controller.signal)
       .then((res) => {
         setSummary({
@@ -290,7 +292,7 @@ export default function DataMasterPage({
         }
       });
     return () => controller.abort();
-  }, [searchQuery]);
+  }, [searchQuery, reloadNonce]);
 
   // Ambil daftar baris Data Master (hanya nama dan jenis instansi/wilayah)
   useEffect(() => {
@@ -482,6 +484,7 @@ export default function DataMasterPage({
   );
 
   const activeCountLabel = useMemo(() => {
+    if (summary.loading) return 'Memuat data…';
     if (jenisFilter === 'all') return `Semua (${summary.totalMasterCore})`;
     if (jenisFilter === 'OPD' && subJenisFilter !== 'all') {
       const found = summary.opdBreakdown.find((b) => b.subJenis === subJenisFilter);
@@ -510,7 +513,10 @@ export default function DataMasterPage({
 
       {error && (
         <div className="alert-banner" role="alert">
-          {error}
+          <span>{error}</span>
+          <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
+            Muat Ulang
+          </button>
         </div>
       )}
 
@@ -518,6 +524,7 @@ export default function DataMasterPage({
       <MasterEditorialSpotlight
         counts={summary.counts}
         opdBreakdown={summary.opdBreakdown}
+        loading={summary.loading}
         onSelectJenis={handleSelectJenis}
         onNavigate={onNavigate}
       />

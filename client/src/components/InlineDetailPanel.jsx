@@ -3,10 +3,10 @@ import CopyButton from './CopyButton.jsx';
 import { toReadableName, toSafeExternalUrl } from '../utils/format.js';
 
 const PIC_SOURCE_LABEL = {
-  spesifik: 'Kontak Pengelola Website',
-  opd: 'Kontak Pengelola Instansi',
-  terdaftar: 'Kontak Terdaftar',
-  dummy: 'Kontak Layanan (Dummy)',
+  spesifik: 'Kontak Terverifikasi',
+  opd: 'Kontak Resmi Instansi',
+  terdaftar: 'Kontak Terverifikasi',
+  dummy: 'Belum Terverifikasi',
 };
 
 function toWhatsAppUrl(phoneRaw) {
@@ -42,7 +42,8 @@ export function InlineWebsiteDetail({
   onClose,
 }) {
   const safeHref = toSafeExternalUrl(domain);
-  const picName = pic?.picNama || 'Belum ditetapkan';
+  const isUnverified = pic?.picSource === 'dummy';
+  const picName = isUnverified ? 'Pengelola Resmi Instansi / Desa' : (pic?.picNama || 'Belum ditetapkan');
   const picSourceText = PIC_SOURCE_LABEL[pic?.picSource] || 'Penanggung Jawab (PIC)';
 
   return (
@@ -131,43 +132,56 @@ export function InlineWebsiteDetail({
           </div>
 
           <div className="inline-pic-contacts">
-            <div className="inline-pic-contact-row">
-              <span className="inline-pic-contact-label">Kontak / WA</span>
-              <span className="inline-pic-contact-val">
-                {hasValidValue(pic?.picKontak) ? (
-                  <>
-                    <span>{pic.picKontak}</span>
-                    {toWhatsAppUrl(pic.picKontak) && (
-                      <a
-                        href={toWhatsAppUrl(pic.picKontak)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-pic-wa-link"
-                        title={`Hubungi ${picName} via WhatsApp`}
-                      >
-                        WhatsApp ↗
-                      </a>
+            {isUnverified ? (
+              <p className="inline-pic-unverified-note">
+                Nomor kontak langsung pengelola sedang dalam pemutakhiran data. Untuk koordinasi resmi, hubungi{' '}
+                <strong>Diskominfo Kab. Purwakarta</strong> melalui{' '}
+                <a href="https://diskominfo.purwakartakab.go.id" target="_blank" rel="noopener noreferrer">
+                  diskominfo.purwakartakab.go.id ↗
+                </a>
+                .
+              </p>
+            ) : (
+              <>
+                <div className="inline-pic-contact-row">
+                  <span className="inline-pic-contact-label">Kontak / WA</span>
+                  <span className="inline-pic-contact-val">
+                    {hasValidValue(pic?.picKontak) ? (
+                      <>
+                        <span>{pic.picKontak}</span>
+                        {toWhatsAppUrl(pic.picKontak) && (
+                          <a
+                            href={toWhatsAppUrl(pic.picKontak)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-pic-wa-link"
+                            title={`Hubungi ${picName} via WhatsApp`}
+                          >
+                            WhatsApp ↗
+                          </a>
+                        )}
+                        <CopyButton text={pic.picKontak} label={`Salin nomor ${pic.picKontak}`} />
+                      </>
+                    ) : (
+                      <span className="inline-pic-empty">Belum tersedia</span>
                     )}
-                    <CopyButton text={pic.picKontak} label={`Salin nomor ${pic.picKontak}`} />
-                  </>
-                ) : (
-                  <span className="inline-pic-empty">Belum tersedia</span>
-                )}
-              </span>
-            </div>
-            <div className="inline-pic-contact-row">
-              <span className="inline-pic-contact-label">Email</span>
-              <span className="inline-pic-contact-val">
-                {hasValidValue(pic?.picEmail) ? (
-                  <>
-                    <span className="inline-pic-email">{pic.picEmail}</span>
-                    <CopyButton text={pic.picEmail} label={`Salin email ${pic.picEmail}`} />
-                  </>
-                ) : (
-                  <span className="inline-pic-empty">Belum tersedia</span>
-                )}
-              </span>
-            </div>
+                  </span>
+                </div>
+                <div className="inline-pic-contact-row">
+                  <span className="inline-pic-contact-label">Email</span>
+                  <span className="inline-pic-contact-val">
+                    {hasValidValue(pic?.picEmail) ? (
+                      <>
+                        <span className="inline-pic-email">{pic.picEmail}</span>
+                        <CopyButton text={pic.picEmail} label={`Salin email ${pic.picEmail}`} />
+                      </>
+                    ) : (
+                      <span className="inline-pic-empty">Belum tersedia</span>
+                    )}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </aside>
       </div>

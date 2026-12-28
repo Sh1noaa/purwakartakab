@@ -1,5 +1,5 @@
 import pool from './db.js';
-import { hashPassword } from '../utils/authCrypto.js';
+import { hashPassword, generateRandomStrongPassword } from '../utils/authCrypto.js';
 import { MASTER_INSTANSI_SEED, PUSKESMAS_MASTER_SEED } from '../scripts/masterInstansiData.js';
 
 async function columnExists(tableName, colName) {
@@ -56,7 +56,7 @@ export async function ensureSchemaAndAdmin() {
       \`failed_attempts\` INT UNSIGNED NOT NULL DEFAULT 0,
       \`locked_until\` DATETIME DEFAULT NULL,
       \`last_login_at\` DATETIME DEFAULT NULL,
-      \`totp_secret\` VARCHAR(128) DEFAULT NULL,
+      \`totp_secret\` VARCHAR(255) DEFAULT NULL,
       \`totp_enabled\` TINYINT(1) NOT NULL DEFAULT 0,
       \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -156,18 +156,23 @@ export async function ensureSchemaAndAdmin() {
     }
   }
 
-  // Tambahkan kolom TOTP 2FA pada admin_users bila belum ada
+  // Tambahkan kolom TOTP 2FA pada admin_users bila belum ada, dan pastikan lebar cukup untuk AES-256-GCM
   const [totpCols] = await pool.query("SHOW COLUMNS FROM `admin_users` LIKE 'totp_enabled'");
   if (totpCols.length === 0) {
     await pool.query(
-      'ALTER TABLE `admin_users` ADD COLUMN `totp_secret` VARCHAR(128) DEFAULT NULL AFTER `last_login_at`, ADD COLUMN `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `totp_secret`'
+      'ALTER TABLE `admin_users` ADD COLUMN `totp_secret` VARCHAR(255) DEFAULT NULL AFTER `last_login_at`, ADD COLUMN `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `totp_secret`'
     );
+  } else {
+    const [secretCol] = await pool.query("SHOW COLUMNS FROM `admin_users` LIKE 'totp_secret'");
+    if (secretCol[0] && String(secretCol[0].Type || '').toLowerCase() === 'varchar(128)') {
+      await pool.query('ALTER TABLE `admin_users` MODIFY COLUMN `totp_secret` VARCHAR(255) DEFAULT NULL');
+    }
   }
 
   // Bersihkan sesi kedaluwarsa
   await pool.query('DELETE FROM admin_sessions WHERE expires_at < NOW()');
 
-  // Buat admin default jika belum ada (di produksi wajib set ADMIN_INIT_PASSWORD di .env)
+  // Buat admin default jika belum ada (NOL hardcoded password di source code)
   const [[countRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM admin_users');
   if (Number(countRow?.cnt || 0) === 0) {
     const isProd = process.env.NODE_ENV === 'production';
@@ -176,13 +181,19 @@ export async function ensureSchemaAndAdmin() {
     if (isProd && !envPassword) {
       console.warn('[Security] NODE_ENV=production: ADMIN_INIT_PASSWORD belum diset di .env, skip pembuatan akun default.');
     } else {
-      const password = envPassword || 'Pwk@Diskominfo2026!';
+      const generated = !envPassword;
+      const password = envPassword || generateRandomStrongPassword();
       const hash = await hashPassword(password);
       await pool.execute(
         `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
          VALUES (?, ?, ?, 'superadmin')`,
         [username, 'Administrator Diskominfo Purwakarta', hash]
       );
+      if (generated) {
+        console.warn(
+          `[Security] Akun admin awal '${username}' dibuat dengan password acak satu kali (development): ${password} — segera ubah di panel admin atau set ADMIN_INIT_PASSWORD di .env.`
+        );
+      }
     }
   }
 }

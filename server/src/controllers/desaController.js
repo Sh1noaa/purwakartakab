@@ -1,5 +1,4 @@
 import pool from '../config/db.js';
-import { generateDummyDesaPic } from '../utils/picDummy.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
 
 function parseKecamatan(query) {
@@ -52,12 +51,11 @@ function resolveDesaPic(r) {
       picSource: 'terdaftar',
     };
   }
-  const dummy = generateDummyDesaPic(r.namaDesa, r.kecamatan);
   return {
-    picNama: dummy.pic_nama,
-    picJabatan: dummy.pic_jabatan,
-    picKontak: dummy.pic_kontak,
-    picEmail: dummy.pic_email,
+    picNama: null,
+    picJabatan: 'Operator SID & Website Desa',
+    picKontak: null,
+    picEmail: null,
     picSource: 'dummy',
   };
 }

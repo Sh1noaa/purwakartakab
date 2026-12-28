@@ -51,6 +51,7 @@ function CardIcon({ kind }) {
 export default function MasterEditorialSpotlight({
   counts = {},
   opdBreakdown = [],
+  loading = false,
   onSelectJenis,
   onNavigate,
 }) {
@@ -72,11 +73,11 @@ export default function MasterEditorialSpotlight({
     return () => io.disconnect();
   }, []);
 
-  const opdCount = Number(counts.OPD ?? 30);
-  const kecCount = Number(counts.Kecamatan ?? 17);
-  const kelCount = Number(counts.Kelurahan ?? 9);
-  const desaCount = Number(counts.Desa ?? 133);
-  const pkmCount = Number(counts.Puskesmas ?? 20);
+  const opdCount = loading ? 30 : Number(counts.OPD || 30);
+  const kecCount = loading ? 17 : Number(counts.Kecamatan || 17);
+  const kelCount = loading ? 9 : Number(counts.Kelurahan || 9);
+  const desaCount = loading ? 133 : Number(counts.Desa || 133);
+  const pkmCount = loading ? 20 : Number(counts.Puskesmas || 20);
   const totalUnit = opdCount + kecCount + kelCount + desaCount + pkmCount;
 
   const opdBars = useMemo(() => {

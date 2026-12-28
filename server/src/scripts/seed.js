@@ -5,8 +5,7 @@ import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { SERVER_IPS, KECAMATAN_DESA_SAMPLE } from './seedData.js';
 import { REAL_OPD_LIST, REAL_SUBDOMAIN_RECORDS } from './realSubdomainData.js';
-import { hashPassword } from '../utils/authCrypto.js';
-import { generateDummyDesaPic } from '../utils/picDummy.js';
+import { hashPassword, generateRandomStrongPassword } from '../utils/authCrypto.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -154,7 +153,6 @@ async function seed() {
         }
         seenDesaDomains.add(domain);
 
-        const pic = generateDummyDesaPic(namaDesa, group.kecamatan);
         desaRows.push([
           group.kecamatan,
           namaDesa.toUpperCase(),
@@ -162,10 +160,10 @@ async function seed() {
           'Aktif',
           'WEBSITE DESA',
           `Website resmi Pemerintah Desa ${namaDesa} Kecamatan ${group.kecamatan}`,
-          pic.pic_nama,
-          pic.pic_jabatan,
-          pic.pic_kontak,
-          pic.pic_email,
+          null,
+          'Operator SID & Website Desa',
+          null,
+          null,
         ]);
       }
     }
@@ -177,16 +175,20 @@ async function seed() {
       [desaRows]
     );
 
-    // 7. Insert Default Admin User
+    // 7. Insert Default Admin User (nol hardcoded password di source code)
     console.log('7. Membuat akun administrator default terenkripsi (scrypt)...');
     const adminUsername = (process.env.ADMIN_INIT_USERNAME || 'admin_diskominfo').trim();
-    const adminPassword = process.env.ADMIN_INIT_PASSWORD || 'Pwk@Diskominfo2026!';
+    const envAdminPassword = (process.env.ADMIN_INIT_PASSWORD || '').trim();
+    const adminPassword = envAdminPassword || generateRandomStrongPassword();
     const passwordHash = await hashPassword(adminPassword);
     await conn.execute(
       `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
        VALUES (?, ?, ?, 'superadmin')`,
       [adminUsername, 'Administrator Diskominfo Purwakarta', passwordHash]
     );
+    if (!envAdminPassword) {
+      console.warn(`[Seed] Password acak satu kali untuk '${adminUsername}': ${adminPassword} (segera ubah di panel admin).`);
+    }
 
     const [[subStat]] = await conn.query(`
       SELECT

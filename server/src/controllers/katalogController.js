@@ -1,5 +1,4 @@
 import pool from '../config/db.js';
-import { generateDummySubdomainPic } from '../utils/picDummy.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
 
 function parseNames(query) {
@@ -67,12 +66,11 @@ function resolveKatalogPic(r) {
       picSource: 'opd',
     };
   }
-  const dummy = generateDummySubdomainPic(r.url, r.namaAplikasi);
   return {
-    picNama: dummy.pic_nama,
-    picJabatan: dummy.pic_jabatan,
-    picKontak: dummy.pic_kontak,
-    picEmail: dummy.pic_email,
+    picNama: null,
+    picJabatan: 'Pengelola Layanan Digital',
+    picKontak: null,
+    picEmail: null,
     picSource: 'dummy',
   };
 }

@@ -25,12 +25,13 @@ export default function KpiBookShelf({
   ariaLabel = 'Ringkasan data',
   editionPrefix = 'PWK',
   items = [],
+  loading = false,
 }) {
   return (
-    <section className="kpi-index-tabs-grid" aria-label={ariaLabel}>
+    <section className="kpi-index-tabs-grid" aria-label={ariaLabel} aria-busy={loading}>
       {items.map((item, idx) => {
         const indexNo = String(idx + 1).padStart(2, '0');
-        const fillPct = parseRatioPercent(item);
+        const fillPct = loading ? 0 : parseRatioPercent(item);
         const tone = item.tone || 'blue';
 
         return (
@@ -51,12 +52,22 @@ export default function KpiBookShelf({
                   <span className="kpi-ftab-label">{item.label}</span>
                   {item.tip && <InfoTip text={item.tip} />}
                 </span>
-                {item.percent && <span className="kpi-ftab-pct">{item.percent}</span>}
+                {loading ? (
+                  <span className="skeleton kpi-ftab-pct-sk" aria-hidden="true" />
+                ) : (
+                  item.percent && <span className="kpi-ftab-pct">{item.percent}</span>
+                )}
               </div>
 
               <div className="kpi-ftab-metric">
-                <strong className="kpi-ftab-value">{item.value}</strong>
-                {item.unit && <span className="kpi-ftab-unit">{item.unit}</span>}
+                {loading ? (
+                  <span className="skeleton kpi-ftab-val-sk" aria-label="Memuat angka" />
+                ) : (
+                  <>
+                    <strong className="kpi-ftab-value">{item.value}</strong>
+                    {item.unit && <span className="kpi-ftab-unit">{item.unit}</span>}
+                  </>
+                )}
               </div>
 
               {/* Garis Proporsi Tipis Minimalis ala Swiss Index */}

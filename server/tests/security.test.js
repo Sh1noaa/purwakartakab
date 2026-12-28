@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import {
+  hashPassword,
+  verifyPassword,
+  validatePasswordStrength,
+  generateSessionToken,
+  hashSessionToken,
+  generateCsrfToken,
+  safeEqualStrings,
+  generateTotpSecret,
+  buildTotpUri,
+  verifyTotpCode,
+  encryptSecret,
+  decryptSecret,
+  generateRandomStrongPassword,
+} from '../src/utils/authCrypto.js';
+import { escapeLike, parseCookies, isOriginAllowed } from '../src/middleware/adminSecurity.js';
+
+test('hashPassword & verifyPassword: valid, invalid, and missing hash timing-safe', async () => {
+  const pw = 'Diskominfo#Purwakarta2026!';
+  const hash = await hashPassword(pw);
+
+  assert.ok(hash.startsWith('scrypt$16384$8$1$'));
+  assert.equal(await verifyPassword(pw, hash), true);
+  assert.equal(await verifyPassword('WrongPass123!', hash), false);
+  assert.equal(await verifyPassword(pw, null), false);
+  assert.equal(await verifyPassword(pw, 'invalid-format'), false);
+});
+
+test('validatePasswordStrength enforces strong policy', () => {
+  assert.ok(validatePasswordStrength('short1!A'));
+  assert.ok(validatePasswordStrength('nouppercase1!'));
+  assert.ok(validatePasswordStrength('NOLOWERCASE1!'));
+  assert.ok(validatePasswordStrength('NoDigitsHere!!'));
+  assert.ok(validatePasswordStrength('NoSymbolHere123'));
+  assert.equal(validatePasswordStrength('KuatSekali#2026'), null);
+  assert.equal(validatePasswordStrength(generateRandomStrongPassword()), null);
+});
+
+test('encryptSecret & decryptSecret (AES-256-GCM) round-trip, tamper detection, legacy compat', () => {
+  const prevKey = process.env.TOTP_ENCRYPTION_KEY;
+  process.env.TOTP_ENCRYPTION_KEY = 'test-super-secret-encryption-key-32bytes';
+
+  try {
+    const rawSecret = generateTotpSecret();
+    const enc = encryptSecret(rawSecret);
+
+    assert.ok(enc.startsWith('enc:v1:'));
+    assert.notEqual(enc, rawSecret);
+    assert.equal(decryptSecret(enc), rawSecret);
+
+    // Tampered ciphertext must fail authentication tag check
+    const tampered = `${enc.slice(0, -2)}${enc.endsWith('aa') ? 'bb' : 'aa'}`;
+    assert.equal(decryptSecret(tampered), null);
+
+    // Legacy plaintext Base32 remains readable
+    assert.equal(decryptSecret('JBSWY3DPEHPK3PXP'), 'JBSWY3DPEHPK3PXP');
+  } finally {
+    if (prevKey === undefined) delete process.env.TOTP_ENCRYPTION_KEY;
+    else process.env.TOTP_ENCRYPTION_KEY = prevKey;
+  }
+});
+
+test('TOTP RFC 6238 URI & verification rejects malformed/wrong codes and accepts live code', () => {
+  const secret = generateTotpSecret();
+  const uri = buildTotpUri(secret, 'admin_test');
+  assert.ok(uri.startsWith('otpauth://totp/'));
+  assert.ok(uri.includes(`secret=${secret}`));
+  assert.equal(verifyTotpCode(secret, 'abc123'), false);
+  assert.equal(verifyTotpCode(secret, '00000'), false);
+
+  // Compute current valid 6-digit RFC 6238 code independently to verify
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const ch of secret) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)), 0);
+  const hmac = crypto.createHmac('sha1', Buffer.from(bytes)).update(msg).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code = String(
+    (((hmac[offset] & 0x7f) << 24) |
+      ((hmac[offset + 1] & 0xff) << 16) |
+      ((hmac[offset + 2] & 0xff) << 8) |
+      (hmac[offset + 3] & 0xff)) %
+      1000000
+  ).padStart(6, '0');
+
+  assert.equal(verifyTotpCode(secret, code), true);
+});
+
+test('Session tokens, CSRF tokens, constant-time equality, escapeLike, cookies, CORS origin', () => {
+  const { rawToken, tokenHash } = generateSessionToken();
+  assert.equal(rawToken.length, 64);
+  assert.equal(tokenHash, hashSessionToken(rawToken));
+  assert.equal(generateCsrfToken().length, 48);
+
+  assert.equal(safeEqualStrings('abc', 'abc'), true);
+  assert.equal(safeEqualStrings('abc', 'abd'), false);
+  assert.equal(safeEqualStrings('', ''), false);
+
+  assert.equal(escapeLike('100%_test\\path'), '100\\%\\_test\\\\path');
+
+  const cookies = parseCookies('pwk_admin_sid=tok123; pwk_csrf_token=csrf456');
+  assert.equal(cookies.pwk_admin_sid, 'tok123');
+  assert.equal(cookies.pwk_csrf_token, 'csrf456');
+
+  const prevEnv = process.env.NODE_ENV;
+  const prevOrigin = process.env.CLIENT_ORIGIN;
+  process.env.CLIENT_ORIGIN = 'https://portal.purwakartakab.go.id';
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.equal(isOriginAllowed('https://portal.purwakartakab.go.id'), true);
+    assert.equal(isOriginAllowed('https://evil.example.com'), false);
+    assert.equal(isOriginAllowed('http://localhost:5173'), false);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    if (prevOrigin === undefined) delete process.env.CLIENT_ORIGIN;
+    else process.env.CLIENT_ORIGIN = prevOrigin;
+  }
+});

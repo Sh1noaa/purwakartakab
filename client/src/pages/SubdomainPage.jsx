@@ -65,7 +65,9 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   });
   const [tabCounts, setTabCounts] = useState({ all: 0, domain: 0, subdomain: 0 });
   const [chartRows, setChartRows] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
   const tableLimit = useResponsiveLimit(25, 6);
@@ -103,7 +105,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [reloadNonce]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -125,6 +127,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
   useEffect(() => {
     if (!filtersLoaded) return;
     const controller = new AbortController();
+    setSummaryLoading(true);
     getSubdomainSummary(
       {
         selectedIds,
@@ -138,13 +141,17 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         if (res.kpi) setKpi(res.kpi);
         if (res.tabCounts) setTabCounts(res.tabCounts);
         setChartRows(res.chart || []);
+        setSummaryLoading(false);
         setError('');
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(`Gagal memuat ringkasan data: ${err.message}`);
+        if (!controller.signal.aborted) {
+          setSummaryLoading(false);
+          setError(`Gagal memuat ringkasan data: ${err.message}`);
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedIds, filterItems.length, typeFilter, searchQuery]);
+  }, [filtersLoaded, selectedIds, filterItems.length, typeFilter, searchQuery, reloadNonce]);
 
   useEffect(() => {
     if (!filtersLoaded) return;
@@ -448,7 +455,7 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
         headlinePrefix="Portal"
         headlineHighlight="Data Subdomain"
         headlineLine2="Kabupaten Purwakarta"
-        subtitle="Temukan alamat website resmi, layanan online, dan kontak penanggung jawab (PIC) seluruh dinas serta instansi di purwakartakab.go.id."
+        subtitle="Daftar teknis alamat domain resmi (*.purwakartakab.go.id) milik dinas & instansi, lengkap dengan status website utama serta kontak pengelola (PIC)."
         ctaLabel="Jelajahi Direktori"
         onCtaClick={() => directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
@@ -533,15 +540,18 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
 
       {error && (
         <div className="alert-banner" role="alert">
-          Gagal memuat data. Silakan muat ulang halaman beberapa saat lagi.
+          <span>Gagal memuat data subdomain. Silakan coba muat ulang.</span>
+          <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
+            Muat Ulang
+          </button>
         </div>
       )}
 
-      {/* Row 1: 4 Kartu Ringkasan KPI dengan sentuhan warna lembut yang berbeda */}
-      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      {/* Row 1: 4 Kartu KPI Swiss Index + File-Tab */}
       <KpiBookShelf
         ariaLabel="Ringkasan jumlah domain dan subdomain"
         editionPrefix="SUB"
+        loading={summaryLoading}
         items={[
           {
             id: 'opd',

@@ -9,6 +9,8 @@ import {
   generateTotpSecret,
   buildTotpUri,
   verifyTotpCode,
+  encryptSecret,
+  decryptSecret,
 } from '../utils/authCrypto.js';
 import {
   ADMIN_COOKIE_NAME,
@@ -100,6 +102,7 @@ export async function loginAdmin(req, res, next) {
 
     // Jika 2FA (TOTP Authenticator) aktif pada akun ini, wajib verifikasi kode 6 digit
     if (user.totpEnabled && user.totpSecret) {
+      const plainTotpSecret = decryptSecret(user.totpSecret);
       const totpCode = String(req.body?.totpCode || '').trim();
       if (!totpCode) {
         return res.status(401).json({
@@ -108,7 +111,7 @@ export async function loginAdmin(req, res, next) {
           message: 'Masukkan kode verifikasi 6 digit dari aplikasi Authenticator.',
         });
       }
-      if (!verifyTotpCode(user.totpSecret, totpCode)) {
+      if (!plainTotpSecret || !verifyTotpCode(plainTotpSecret, totpCode)) {
         const nextFails = Number(user.failedAttempts || 0) + 1;
         if (nextFails >= MAX_ACCOUNT_FAILS) {
           await pool.execute(
@@ -374,9 +377,10 @@ export async function logoutAllSessions(req, res, next) {
 export async function setupAdminTotp(req, res, next) {
   try {
     const secret = generateTotpSecret();
+    const encryptedSecret = encryptSecret(secret);
     await pool.execute(
       'UPDATE admin_users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?',
-      [secret, req.admin.id]
+      [encryptedSecret, req.admin.id]
     );
     const otpauthUrl = buildTotpUri(secret, req.admin.username);
     return res.json({ ok: true, secret, otpauthUrl });
@@ -393,10 +397,11 @@ export async function enableAdminTotp(req, res, next) {
       'SELECT totp_secret AS totpSecret FROM admin_users WHERE id = ? LIMIT 1',
       [req.admin.id]
     );
-    if (!row?.totpSecret) {
+    const plainSecret = decryptSecret(row?.totpSecret);
+    if (!plainSecret) {
       return res.status(400).json({ ok: false, message: 'Buat kunci 2FA terlebih dahulu.' });
     }
-    if (!verifyTotpCode(row.totpSecret, code)) {
+    if (!verifyTotpCode(plainSecret, code)) {
       return res.status(400).json({ ok: false, message: 'Kode verifikasi 6 digit tidak cocok. Coba lagi.' });
     }
     await pool.execute('UPDATE admin_users SET totp_enabled = 1 WHERE id = ?', [req.admin.id]);

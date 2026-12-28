@@ -31,7 +31,9 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
     totalDesa: 0,
   });
   const [kecChart, setKecChart] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
   const tableLimit = useResponsiveLimit(25, 6);
@@ -58,7 +60,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [reloadNonce]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -76,6 +78,7 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
   useEffect(() => {
     if (!filtersLoaded) return;
     const controller = new AbortController();
+    setSummaryLoading(true);
     getDesaSummary(
       {
         selectedKec,
@@ -87,13 +90,17 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
       .then((res) => {
         if (res.kpi) setKpi(res.kpi);
         setKecChart(res.sebaranKecamatan || []);
+        setSummaryLoading(false);
         setError('');
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(`Gagal memuat ringkasan Desa.id: ${err.message}`);
+        if (!controller.signal.aborted) {
+          setSummaryLoading(false);
+          setError(`Gagal memuat ringkasan Desa.id: ${err.message}`);
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery]);
+  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery, reloadNonce]);
 
   useEffect(() => {
     if (!filtersLoaded) return;
@@ -210,8 +217,8 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             </span>
             <div className="flist-type-copy">
               <strong className="flist-type-title">{toReadableName(row.keterangan || 'Website Desa')}</strong>
-              <span className="flist-sub-line" title={row.picNama}>
-                PIC: {row.picNama || 'Belum ditetapkan'}
+              <span className="flist-sub-line" title={row.picSource === 'dummy' ? 'Belum diverifikasi' : row.picNama}>
+                PIC: {row.picSource === 'dummy' ? 'Belum diverifikasi' : (row.picNama || 'Belum ditetapkan')}
               </span>
             </div>
           </div>
@@ -318,14 +325,18 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
 
       {error && (
         <div className="alert-banner" role="alert">
-          Gagal memuat data domain desa. Silakan muat ulang halaman beberapa saat lagi.
+          <span>Gagal memuat data domain desa. Silakan coba muat ulang.</span>
+          <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
+            Muat Ulang
+          </button>
         </div>
       )}
 
-      {/* Row 1: 4 Buku Hardcover Editorial 3D — Masuk dari Kiri & Kanan lalu Terbuka Otomatis */}
+      {/* Row 1: 4 Kartu KPI Swiss Index + File-Tab */}
       <KpiBookShelf
         ariaLabel="Ringkasan direktori domain desa"
         editionPrefix="DSA"
+        loading={summaryLoading}
         items={[
           {
             id: 'kecamatan',

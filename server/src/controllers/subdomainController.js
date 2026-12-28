@@ -1,5 +1,4 @@
 import pool from '../config/db.js';
-import { generateDummyOpdPic, generateDummySubdomainPic } from '../utils/picDummy.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
 
 function parseArrayParam(val) {
@@ -71,13 +70,12 @@ function resolveOpdPic(row) {
       picSource: 'terdaftar',
     };
   }
-  const dummy = generateDummyOpdPic(row.namaOpd, row.singkatan || '', row.id || 0);
   return {
-    picNama: dummy.pic_nama,
-    picJabatan: dummy.pic_jabatan,
-    picKontak: dummy.pic_kontak,
-    picEmail: dummy.pic_email,
-    alamatKantor: row.alamatKantor || dummy.alamat_kantor,
+    picNama: null,
+    picJabatan: 'Pengelola Website & Aplikasi OPD',
+    picKontak: null,
+    picEmail: null,
+    alamatKantor: row.alamatKantor || 'Kabupaten Purwakarta, Jawa Barat',
     picSource: 'dummy',
   };
 }
@@ -101,12 +99,11 @@ function resolveSubdomainPic(row) {
       picSource: 'opd',
     };
   }
-  const dummy = generateDummySubdomainPic(row.domainName, row.namaOpd);
   return {
-    picNama: dummy.pic_nama,
-    picJabatan: dummy.pic_jabatan,
-    picKontak: dummy.pic_kontak,
-    picEmail: dummy.pic_email,
+    picNama: null,
+    picJabatan: 'Pengelola Layanan Digital',
+    picKontak: null,
+    picEmail: null,
     picSource: 'dummy',
   };
 }
