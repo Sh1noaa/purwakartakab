@@ -1,4 +1,5 @@
 import pool from '../config/db.js';
+import { findFuzzySuggestions } from '../utils/fuzzySuggest.js';
 
 const VALID_JENIS = new Set(['OPD', 'Kecamatan', 'Kelurahan', 'Desa', 'Puskesmas']);
 
@@ -152,6 +153,20 @@ export async function getMasterList(req, res, next) {
           domainDesa: d.domainDesa,
           source: 'desa_domains',
         }));
+        let suggestions = [];
+        if (total === 0 && search.length >= 3) {
+          const [allDesa] = await pool.query('SELECT nama_desa AS namaDesa, kecamatan FROM desa_domains');
+          suggestions = findFuzzySuggestions(
+            search,
+            allDesa.map((d) => ({
+              label: `Desa ${toTitleCase(d.namaDesa)}`,
+              query: toTitleCase(d.namaDesa),
+              sub: `Kec. ${toTitleCase(d.kecamatan)}`,
+              keywords: [d.kecamatan],
+            })),
+            4
+          );
+        }
         return res.json({
           ok: true,
           page,
@@ -160,6 +175,7 @@ export async function getMasterList(req, res, next) {
           from: total === 0 ? 0 : offset + 1,
           to: Math.min(offset + rows.length, total),
           rows,
+          suggestions,
         });
       }
     }
@@ -205,6 +221,31 @@ export async function getMasterList(req, res, next) {
       [...params, limit, offset]
     );
 
+    let suggestions = [];
+    if (total === 0 && search.length >= 3) {
+      const [candMaster] = await pool.query(
+        'SELECT nama_instansi AS namaInstansi, singkatan, jenis, sub_jenis AS subJenis FROM master_instansi'
+      );
+      const candidates = candMaster.map((c) => ({
+        label: c.namaInstansi,
+        query: c.namaInstansi,
+        sub: c.jenis,
+        keywords: [c.singkatan || '', c.subJenis || '', c.jenis || ''],
+      }));
+      if (jenis === 'all' || jenis === 'Desa') {
+        const [candDesa] = await pool.query('SELECT nama_desa AS namaDesa, kecamatan FROM desa_domains');
+        for (const d of candDesa) {
+          candidates.push({
+            label: `Desa ${toTitleCase(d.namaDesa)}`,
+            query: toTitleCase(d.namaDesa),
+            sub: `Kec. ${toTitleCase(d.kecamatan)}`,
+            keywords: [d.kecamatan],
+          });
+        }
+      }
+      suggestions = findFuzzySuggestions(search, candidates, 4);
+    }
+
     return res.json({
       ok: true,
       page,
@@ -213,6 +254,7 @@ export async function getMasterList(req, res, next) {
       from: total === 0 ? 0 : offset + 1,
       to: Math.min(offset + rows.length, total),
       rows,
+      suggestions,
     });
   } catch (err) {
     return next(err);

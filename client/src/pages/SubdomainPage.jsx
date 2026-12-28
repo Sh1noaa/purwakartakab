@@ -41,7 +41,7 @@ const PUBLIC_NEED_TOPICS = [
   { id: 'wisata', label: 'Pariwisata & Pemuda', singkatan: 'DISPORAPARBUD' },
 ];
 
-export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
+export default function SubdomainPage({ searchQuery, onSearchChange, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
   const focusSectionRef = useRef(null);
   const directoryRef = useRef(null);
@@ -758,6 +758,8 @@ export default function SubdomainPage({ searchQuery, onClearSearch, resetSignal,
             getCopyText={(row) => row.domainName}
             emptyTitle="Tidak ada alamat website yang cocok"
             emptyDescription="Coba hapus kata kunci pencarian atau klik tombol di bawah untuk melihat semua data."
+            suggestions={tableData.suggestions || []}
+            onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}
           />
         </article>

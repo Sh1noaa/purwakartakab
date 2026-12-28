@@ -155,11 +155,14 @@ export default function App() {
   }, []);
 
   const handleSearchSubmit = useCallback(() => {
-    const tbl = document.querySelector('.table-card');
-    if (tbl) {
-      tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
+    setDebouncedSearch(searchQuery.trim());
+    requestAnimationFrame(() => {
+      const tbl = document.querySelector('.table-card');
+      if (tbl) {
+        tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }, [searchQuery]);
 
   const handleReset = useCallback(() => {
     setSearchQuery('');
@@ -212,6 +215,7 @@ export default function App() {
               {activePage === 'subdomain' && (
                 <SubdomainPage
                   searchQuery={debouncedSearch}
+                  onSearchChange={setSearchQuery}
                   onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                   resetSignal={resetSignal}
                   onRequestReset={handleReset}
@@ -221,6 +225,7 @@ export default function App() {
               {activePage === 'katalog' && (
                 <KatalogAplikasiPage
                   searchQuery={debouncedSearch}
+                  onSearchChange={setSearchQuery}
                   onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                   resetSignal={resetSignal}
                   onRequestReset={handleReset}
@@ -230,6 +235,7 @@ export default function App() {
               {activePage === 'desa' && (
                 <DesaPage
                   searchQuery={debouncedSearch}
+                  onSearchChange={setSearchQuery}
                   onClearSearch={() => { setSearchQuery(''); setDebouncedSearch(''); }}
                   resetSignal={resetSignal}
                   onRequestReset={handleReset}

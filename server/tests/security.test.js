@@ -17,6 +17,7 @@ import {
   generateRandomStrongPassword,
 } from '../src/utils/authCrypto.js';
 import { escapeLike, parseCookies, isOriginAllowed } from '../src/middleware/adminSecurity.js';
+import { findFuzzySuggestions } from '../src/utils/fuzzySuggest.js';
 
 test('hashPassword & verifyPassword: valid, invalid, and missing hash timing-safe', async () => {
   const pw = 'Diskominfo#Purwakarta2026!';
@@ -124,8 +125,34 @@ test('Session tokens, CSRF tokens, constant-time equality, escapeLike, cookies, 
     assert.equal(isOriginAllowed('https://evil.example.com'), false);
     assert.equal(isOriginAllowed('http://localhost:5173'), false);
   } finally {
-    process.env.NODE_ENV = prevEnv;
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
     if (prevOrigin === undefined) delete process.env.CLIENT_ORIGIN;
     else process.env.CLIENT_ORIGIN = prevOrigin;
   }
+});
+
+test('findFuzzySuggestions catches Indonesian typos (pendikan -> Dinas Pendidikan) and rejects gibberish', () => {
+  const candidates = [
+    { label: 'Dinas Pendidikan', query: 'Dinas Pendidikan', sub: 'OPD', keywords: ['DISDIK', 'Dinas'] },
+    { label: 'Dinas Kesehatan', query: 'Dinas Kesehatan', sub: 'OPD', keywords: ['DINKES', 'Dinas'] },
+    { label: 'Badan Pendapatan Daerah', query: 'Badan Pendapatan Daerah', sub: 'OPD', keywords: ['BAPENDA', 'Badan'] },
+    { label: 'Kecamatan Jatiluhur', query: 'Kecamatan Jatiluhur', sub: 'Kecamatan', keywords: ['Jatiluhur'] },
+    { label: 'Puskesmas Bojong', query: 'Puskesmas Bojong', sub: 'Puskesmas', keywords: ['Bojong'] },
+  ];
+
+  const s1 = findFuzzySuggestions('pendikan', candidates);
+  assert.ok(s1.length > 0 && s1[0].label === 'Dinas Pendidikan', `Expected Dinas Pendidikan, got ${JSON.stringify(s1)}`);
+
+  const s2 = findFuzzySuggestions('kesehatn', candidates);
+  assert.ok(s2.length > 0 && s2[0].label === 'Dinas Kesehatan');
+
+  const s3 = findFuzzySuggestions('jatilhur', candidates);
+  assert.ok(s3.length > 0 && s3[0].label === 'Kecamatan Jatiluhur');
+
+  const s4 = findFuzzySuggestions('bapnda', candidates);
+  assert.ok(s4.length > 0 && s4[0].label === 'Badan Pendapatan Daerah');
+
+  const sGibberish = findFuzzySuggestions('zzzzqqqxxx', candidates);
+  assert.equal(sGibberish.length, 0);
 });

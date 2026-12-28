@@ -20,6 +20,8 @@ export default function DataTableCard({
   onPageChange,
   emptyTitle = 'Tidak ada data',
   emptyDescription = 'Coba ubah filter atau kata kunci pencarian.',
+  suggestions = [],
+  onSelectSuggestion,
   onResetFilter,
   expandedRowId = null,
   onRowClick,
@@ -87,7 +89,26 @@ export default function DataTableCard({
         ) : rows.length === 0 ? (
           <div className="flist-empty" role="status">
             <p className="tbl-empty-title">{emptyTitle}</p>
-            <p className="tbl-empty-desc">{emptyDescription}</p>
+            {Array.isArray(suggestions) && suggestions.length > 0 && typeof onSelectSuggestion === 'function' ? (
+              <div className="fuzzy-suggest-box">
+                <span className="fuzzy-suggest-label">Mungkin maksud Anda:</span>
+                <div className="fuzzy-suggest-chips">
+                  {suggestions.map((s) => (
+                    <button
+                      key={`${s.query}-${s.label}`}
+                      type="button"
+                      className="fuzzy-suggest-chip"
+                      onClick={() => onSelectSuggestion(s.query)}
+                    >
+                      <span>{s.label}</span>
+                      {s.sub && <small>{s.sub}</small>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="tbl-empty-desc">{emptyDescription}</p>
+            )}
             {onResetFilter && (
               <button type="button" className="btn-soft btn-sm" onClick={onResetFilter}>
                 Reset Filter

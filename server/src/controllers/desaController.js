@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
+import { findFuzzySuggestions } from '../utils/fuzzySuggest.js';
 
 function parseKecamatan(query) {
   if (query.none === '1' || query.none === 'true') {
@@ -194,7 +195,29 @@ export async function getDesaList(req, res, next) {
     const from = total === 0 ? 0 : offset + 1;
     const to = Math.min(offset + rows.length, total);
 
-    res.json({ rows, total, page, limit, from, to });
+    let suggestions = [];
+    const rawSearch = String(req.query.search || '').trim();
+    if (total === 0 && rawSearch.length >= 3) {
+      const [cands] = await pool.query('SELECT nama_desa AS namaDesa, kecamatan, domain_desa AS domainDesa FROM desa_domains');
+      const list = [];
+      for (const c of cands) {
+        list.push({
+          label: `Desa ${c.namaDesa}`,
+          query: c.namaDesa,
+          sub: `Kec. ${c.kecamatan}`,
+          keywords: [c.domainDesa, c.kecamatan],
+        });
+        list.push({
+          label: `Kecamatan ${c.kecamatan}`,
+          query: c.kecamatan,
+          sub: 'Kecamatan',
+          keywords: [c.kecamatan],
+        });
+      }
+      suggestions = findFuzzySuggestions(rawSearch, list, 4);
+    }
+
+    res.json({ rows, total, page, limit, from, to, suggestions });
   } catch (err) {
     next(err);
   }

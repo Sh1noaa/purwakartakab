@@ -47,7 +47,7 @@ function formatKategoriLabel(raw) {
   return KATEGORI_LABEL_MAP[key] || toReadableName(key.replace(/_/g, ' '));
 }
 
-export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
+export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
   const filterRef = useRef(null);
 
@@ -700,6 +700,8 @@ export default function KatalogAplikasiPage({ searchQuery, onClearSearch, resetS
             getCopyText={(row) => row.url}
             emptyTitle="Tidak ada aplikasi ditemukan"
             emptyDescription="Coba pilih sektor 'Semua' atau klik tombol di bawah untuk mengembalikan daftar lengkap."
+            suggestions={tableData.suggestions || []}
+            onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}
           />
         </article>

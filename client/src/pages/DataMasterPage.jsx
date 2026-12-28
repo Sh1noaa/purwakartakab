@@ -504,6 +504,7 @@ export default function DataMasterPage({
         searchQuery={rawSearchQuery ?? searchQuery}
         searchResultCount={tableData.total}
         searchPreviewRows={tableData.rows}
+        searchSuggestions={tableData.suggestions || []}
         searchLoading={tableData.loading || String(rawSearchQuery || '').trim() !== String(searchQuery || '').trim()}
         onSearchChange={onSearchChange}
         onSearchSubmit={onSearchSubmit}
@@ -676,6 +677,8 @@ export default function DataMasterPage({
             onPageChange={(p) => setPage(p)}
             emptyTitle="Tidak ada data master yang cocok"
             emptyDescription="Coba ubah filter jenis atau hapus kata kunci pencarian."
+            suggestions={tableData.suggestions || []}
+            onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}
           />
         </article>

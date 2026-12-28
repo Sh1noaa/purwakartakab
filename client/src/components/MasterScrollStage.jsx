@@ -138,6 +138,7 @@ export default function MasterScrollStage({
   searchQuery = '',
   searchResultCount = null,
   searchPreviewRows = [],
+  searchSuggestions = [],
   searchLoading = false,
   onSearchChange,
   onSearchSubmit,
@@ -449,14 +450,35 @@ export default function MasterScrollStage({
   const renderInstantSearchResults = () => {
     if (!searchQuery.trim()) return null;
     const topRows = Array.isArray(searchPreviewRows) ? searchPreviewRows.slice(0, 4) : [];
+    const suggestions = Array.isArray(searchSuggestions) ? searchSuggestions : [];
 
     return (
       <div className="mstage-instant-panel" role="region" aria-label="Hasil pencarian cepat">
         {searchLoading ? (
           <div className="mstage-instant-status">Mencari data yang cocok…</div>
         ) : topRows.length === 0 ? (
-          <div className="mstage-instant-status">
-            Tidak ada data cocok untuk “{searchQuery.trim()}”
+          <div className="mstage-instant-empty">
+            <div className="mstage-instant-status">
+              Tidak ada hasil tepat untuk “{searchQuery.trim()}”
+            </div>
+            {suggestions.length > 0 && (
+              <div className="fuzzy-suggest-box is-inline">
+                <span className="fuzzy-suggest-label">Mungkin maksud Anda:</span>
+                <div className="fuzzy-suggest-chips">
+                  {suggestions.map((s) => (
+                    <button
+                      key={`${s.query}-${s.label}`}
+                      type="button"
+                      className="fuzzy-suggest-chip"
+                      onClick={() => onSearchChange?.(s.query)}
+                    >
+                      <span>{s.label}</span>
+                      {s.sub && <small>{s.sub}</small>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -698,86 +720,91 @@ export default function MasterScrollStage({
 
         {/* LAPISAN 4: Pencarian Utama (pindah ke navbar saat scroll) */}
         <div ref={introFootRef} className="mstage-intro-foot">
-          <form
-            className="mstage-search-box"
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSearchSubmit?.();
-            }}
-          >
-            <div className="mstage-search-top">
-              <div className="mstage-search-field">
-                <input
-                  type="search"
-                  className="mstage-search-input"
-                  value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setSearchFocused(false)}
-                  onChange={(e) => onSearchChange?.(e.target.value)}
-                  placeholder={searchFocused ? 'Ketik nama OPD, kecamatan, kelurahan, desa, puskesmas...' : ''}
-                  aria-label="Cari Data Master Purwakarta"
-                />
-                {!searchQuery && !searchFocused && (
-                  <span className="mstage-typed-placeholder" aria-hidden="true">
-                    <span>{typedPlaceholder}</span>
-                    <span className="mstage-typed-caret" />
-                  </span>
+          <div className="mstage-search-anchor">
+            <form
+              className="mstage-search-box"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSearchSubmit?.();
+              }}
+            >
+              <div className="mstage-search-top">
+                <div className="mstage-search-field">
+                  <input
+                    type="search"
+                    className="mstage-search-input"
+                    value={searchQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                    onChange={(e) => onSearchChange?.(e.target.value)}
+                    placeholder={searchFocused ? 'Ketik nama OPD, kecamatan, kelurahan, desa, puskesmas...' : ''}
+                    aria-label="Cari Data Master Purwakarta"
+                  />
+                  {!searchQuery && !searchFocused && (
+                    <span className="mstage-typed-placeholder" aria-hidden="true">
+                      <span>{typedPlaceholder}</span>
+                      <span className="mstage-typed-caret" />
+                    </span>
+                  )}
+                </div>
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    className="mstage-search-clear"
+                    onClick={() => onSearchChange?.('')}
+                    aria-label="Hapus pencarian"
+                  >
+                    ×
+                  </button>
+                ) : (
+                  <kbd className="nav-search-kbd" aria-hidden="true" title="Tekan / untuk langsung mencari">
+                    /
+                  </kbd>
                 )}
               </div>
-              {searchQuery ? (
+              <div className="mstage-search-bar">
+                <span className="mstage-search-scope">
+                  <img src="/assets/logo-purwakarta.png" alt="" aria-hidden="true" />
+                  <span>Data Master · Purwakarta</span>
+                </span>
                 <button
-                  type="button"
-                  className="mstage-search-clear"
-                  onClick={() => onSearchChange?.('')}
-                  aria-label="Hapus pencarian"
+                  type="submit"
+                  className="mstage-search-submit"
+                  aria-label="Cari data sekarang"
+                  title="Tekan Enter atau klik untuk lihat hasil"
                 >
-                  ×
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+                  </svg>
+                  <span>Cari</span>
                 </button>
-              ) : (
-                <kbd className="nav-search-kbd" aria-hidden="true" title="Tekan / untuk langsung mencari">
-                  /
-                </kbd>
-              )}
-            </div>
-            <div className="mstage-search-bar">
-              <span className="mstage-search-scope">
-                <img src="/assets/logo-purwakarta.png" alt="" aria-hidden="true" />
-                <span>Data Master · Purwakarta</span>
-              </span>
-              <button
-                type="submit"
-                className="mstage-search-submit"
-                aria-label="Cari data sekarang"
-                title="Tekan Enter atau klik untuk lihat hasil"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-                </svg>
-                <span>Cari</span>
-              </button>
-            </div>
-          </form>
-          {searchQuery.trim() ? (
-            renderInstantSearchResults()
-          ) : (
-            <p className="mstage-search-hint">
-              Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
-            </p>
-          )}
+              </div>
+            </form>
+            {searchQuery.trim() && renderInstantSearchResults()}
+          </div>
+          <p
+            className="mstage-search-hint"
+            style={searchQuery.trim() ? { visibility: 'hidden' } : undefined}
+            aria-hidden={Boolean(searchQuery.trim())}
+          >
+            Klik kolom di atas untuk mencari OPD, kecamatan, desa, atau puskesmas
+          </p>
         </div>
 
-        <button
-          ref={scrollHintRef}
-          type="button"
-          className="mstage-scroll-cue"
-          onClick={scrollToFoldersEnd}
-          aria-label="Gulir ke folder kategori Data Master"
-        >
-          <span>Gulir ke bawah untuk lihat kategori folder</span>
-          <span className="mstage-scroll-arrow" aria-hidden="true">↓</span>
-        </button>
+        {!searchQuery.trim() && (
+          <button
+            ref={scrollHintRef}
+            type="button"
+            className="mstage-scroll-cue"
+            onClick={scrollToFoldersEnd}
+            aria-label="Gulir ke folder kategori Data Master"
+          >
+            <span>Gulir ke bawah untuk lihat kategori folder</span>
+            <span className="mstage-scroll-arrow" aria-hidden="true">↓</span>
+          </button>
+        )}
       </div>
     </section>
   );

@@ -17,7 +17,7 @@ import {
   toReadableName,
 } from '../utils/format.js';
 
-export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
+export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
   const tableRef = useRef(null);
   const filterRef = useRef(null);
 
@@ -462,6 +462,8 @@ export default function DesaPage({ searchQuery, onClearSearch, resetSignal, onRe
             getCopyText={(row) => row.domainDesa}
             emptyTitle="Tidak ada data desa yang cocok"
             emptyDescription="Coba hapus filter atau kata kunci pencarian untuk melihat seluruh desa."
+            suggestions={tableData.suggestions || []}
+            onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}
           />
         </article>

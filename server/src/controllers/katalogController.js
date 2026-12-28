@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
+import { findFuzzySuggestions } from '../utils/fuzzySuggest.js';
 
 function parseNames(query) {
   if (query.none === '1' || query.none === 'true') {
@@ -309,7 +310,32 @@ export async function getKatalogList(req, res, next) {
     const from = total === 0 ? 0 : offset + 1;
     const to = Math.min(offset + rows.length, total);
 
-    res.json({ rows, total, page, limit, from, to });
+    let suggestions = [];
+    const rawSearch = String(req.query.search || '').trim();
+    if (total === 0 && rawSearch.length >= 3) {
+      const [cands] = await pool.query(
+        `SELECT k.nama_aplikasi AS namaAplikasi, k.url, k.catatan, k.layanan, o.singkatan
+         FROM katalog_aplikasi k LEFT JOIN opd o ON o.id = k.opd_id`
+      );
+      const list = [];
+      for (const c of cands) {
+        list.push({
+          label: c.catatan || c.url,
+          query: c.catatan || c.url,
+          sub: c.singkatan || c.layanan,
+          keywords: [c.url, c.namaAplikasi, c.singkatan || ''],
+        });
+        list.push({
+          label: c.namaAplikasi,
+          query: c.namaAplikasi,
+          sub: 'Instansi',
+          keywords: [c.singkatan || ''],
+        });
+      }
+      suggestions = findFuzzySuggestions(rawSearch, list, 4);
+    }
+
+    res.json({ rows, total, page, limit, from, to, suggestions });
   } catch (err) {
     next(err);
   }

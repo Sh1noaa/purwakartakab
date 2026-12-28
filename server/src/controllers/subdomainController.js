@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { escapeLike } from '../middleware/adminSecurity.js';
+import { findFuzzySuggestions } from '../utils/fuzzySuggest.js';
 
 function parseArrayParam(val) {
   if (val === undefined || val === null) return null;
@@ -351,7 +352,32 @@ export async function getSubdomainList(req, res, next) {
     const from = total === 0 ? 0 : offset + 1;
     const to = Math.min(offset + rows.length, total);
 
-    res.json({ rows, total, page, limit, from, to });
+    let suggestions = [];
+    const rawSearch = String(req.query.search || '').trim();
+    if (total === 0 && rawSearch.length >= 3) {
+      const [cands] = await pool.query(
+        `SELECT o.nama_opd AS namaOpd, o.singkatan, s.domain_name AS domainName, s.catatan
+         FROM subdomains s INNER JOIN opd o ON o.id = s.opd_id`
+      );
+      const list = [];
+      for (const c of cands) {
+        list.push({
+          label: c.catatan || c.domainName,
+          query: c.catatan || c.domainName,
+          sub: c.singkatan || c.namaOpd,
+          keywords: [c.domainName, c.namaOpd, c.singkatan || ''],
+        });
+        list.push({
+          label: c.namaOpd,
+          query: c.singkatan || c.namaOpd,
+          sub: 'OPD',
+          keywords: [c.singkatan || ''],
+        });
+      }
+      suggestions = findFuzzySuggestions(rawSearch, list, 4);
+    }
+
+    res.json({ rows, total, page, limit, from, to, suggestions });
   } catch (err) {
     next(err);
   }
