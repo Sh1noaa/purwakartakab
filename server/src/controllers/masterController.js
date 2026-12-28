@@ -20,15 +20,7 @@ function toTitleCase(str = '') {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-/**
- * GET /api/master/summary?search=...
- * Mengembalikan jumlah per kategori Data Master:
- * - OPD (Dinas, Badan, Sekretariat, Inspektorat, RSUD, Satpol PP)
- * - Kecamatan
- * - Kelurahan
- * - Desa (terhubung langsung ke master_instansi + desa_domains bila belum diinput terpisah)
- * - Puskesmas
- */
+// GET /api/master/summary?search=...
 export async function getMasterSummary(req, res, next) {
   try {
     const search = String(req.query.search || '').trim();
@@ -105,9 +97,7 @@ export async function getMasterSummary(req, res, next) {
   }
 }
 
-/**
- * GET /api/master/list?jenis=all|OPD|Kecamatan|Kelurahan|Desa|Puskesmas&subJenis=all|...&search=...&page=1&limit=25
- */
+// GET
 export async function getMasterList(req, res, next) {
   try {
     const rawJenis = String(req.query.jenis || 'all').trim();

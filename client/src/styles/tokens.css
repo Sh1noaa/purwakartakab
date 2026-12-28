@@ -1,6 +1,4 @@
-/* =========================================================
-   DESIGN TOKENS — Friendly Light Bento + Diskominfo Blue
-   ========================================================= */
+/* DESIGN TOKENS — Friendly Light Bento + Diskominfo Blue */
 
 :root {
   /* Surfaces (editorial clean light canvas selaras referensi modern) */
@@ -156,7 +154,7 @@ a {
   border: 0;
 }
 
-/* Skala tipografi root khusus mobile (<= 768px): naik dari 14px -> 16px agar nyaman dibaca tanpa mengubah desktop */
+/* Skala tipografi root khusus mobile */
 @media (max-width: 768px) {
   html,
   body {

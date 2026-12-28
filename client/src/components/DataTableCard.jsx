@@ -1,13 +1,7 @@
 import React from 'react';
 import CopyButton from './CopyButton.jsx';
 
-/**
- * Daftar data bergaya kartu baris melayang (mengacu pada desain referensi Share.Fun):
- * - Header kolom minimalis tanpa garis tabel padat
- * - Setiap baris berupa kartu putih terpisah berjarak lega dengan sudut membulat lembut
- * - Tombol Salin kotak + tombol Detail biru lembut di sisi kanan
- * - Klik baris atau Detail membuka panel informasi lengkap inline di dalam kartu
- */
+// Daftar data bergaya kartu baris melayang
 export default function DataTableCard({
   columns = [], // [{ key, label, width?, align?, render? }]
   rows = [],

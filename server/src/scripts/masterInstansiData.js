@@ -1,8 +1,4 @@
-/**
- * Data Master Resmi Perangkat Daerah Kabupaten Purwakarta
- * Sumber: DAFTAR NAMA-NAMA OPERATOR TEKNOLOGI INFORMASI DAN KOMUNIKASI (TIK) TAHUN ANGGARAN 2025
- * Total: 56 baris (30 OPD, 17 Kecamatan, 9 Kelurahan)
- */
+// Data Master Resmi Perangkat Daerah Kabupaten Purwakarta
 export const MASTER_INSTANSI_SEED = [
   // 1-30: OPD (Sekretariat, Inspektorat, Badan, Dinas, RSUD, Satpol PP)
   { urutan: 1, nama: 'Sekretariat Daerah', singkatan: 'SETDA', jenis: 'OPD', subJenis: 'Sekretariat' },

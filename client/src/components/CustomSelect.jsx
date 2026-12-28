@@ -1,9 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 
-/**
- * Custom dropdown select modern dengan fitur pencarian opsional, sublabel, badge, dan status dot.
- * Menggantikan <select> bawaan OS agar tampilan rapi, seragam, dan mudah dicari (terutama daftar 37 OPD).
- */
+// Custom dropdown select modern dengan fitur pencarian opsional, sublabel,
 export default function CustomSelect({
   value,
   onChange,

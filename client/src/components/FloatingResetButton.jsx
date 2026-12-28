@@ -1,9 +1,6 @@
 import React from 'react';
 
-/**
- * Tombol Reset Filter melayang di pojok kanan bawah saat ada filter/instansi yang aktif,
- * didesain bersih terang selaras tema masing-masing panel (non-gelap).
- */
+// Tombol Reset Filter melayang di pojok kanan bawah saat ada filter/instansi
 export default function FloatingResetButton({
   visible = false,
   label = '',

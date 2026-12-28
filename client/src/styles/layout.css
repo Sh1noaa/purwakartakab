@@ -1,6 +1,4 @@
-/*
-   APP SHELL, FLOATING PILL NAVBAR, HEADER & FOOTER
-    */
+/* APP SHELL, FLOATING PILL NAVBAR, HEADER & FOOTER */
 
 .app-shell {
   min-height: 100vh;
@@ -20,7 +18,7 @@
   padding-top: 1.2rem;
 }
 
-/* ---------- Floating Pill Top Navbar (Morphs Smoothly on Scroll) ---------- */
+/* Floating Pill Top Navbar (Morphs Smoothly on Scroll) */
 .nav-header {
   position: sticky;
   top: 0;
@@ -79,7 +77,7 @@
     0 2px 8px rgba(11, 44, 82, 0.05);
 }
 
-/* Penyesuaian permukaan elemen di dalam kapsul saat melayang (tanpa mengubah ukuran sedikit pun) */
+/* Penyesuaian permukaan elemen di dalam kapsul saat melayang */
 .nav-header.is-scrolled .nav-pill-group {
   background: var(--bg-subtle);
   border-color: transparent;
@@ -304,8 +302,7 @@
   pointer-events: none;
 }
 
-/* Khusus Data Master di posisi paling atas (desktop): pencarian ada di hero, belum di navbar;
-   begitu navbar berubah mengambang (.is-scrolled), pencarian muncul mulus di navbar */
+/* Khusus Data Master di posisi paling atas */
 @media (min-width: 881px) {
   .nav-header .nav-search {
     transition:
@@ -515,7 +512,7 @@
   margin-top: 0.75rem;
 }
 
-/* ---------- Page Header Row ---------- */
+/* Page Header Row */
 .page-stack {
   display: flex;
   flex-direction: column;
@@ -592,7 +589,7 @@
   padding-left: 0.5rem;
 }
 
-/* ---------- Footer Resmi dengan Kedua Logo HD ---------- */
+/* Footer Resmi dengan Kedua Logo HD */
 .app-footer {
   margin-top: 2rem;
   padding: 1rem 1.35rem;
@@ -648,7 +645,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- Responsive Navbar & Frame ---------- */
+/* Responsive Navbar & Frame */
 @media (max-width: 1120px) {
   .app-frame {
     padding: 0 var(--space-4) 1.75rem;
@@ -669,7 +666,7 @@
 }
 
 @media (max-width: 880px) {
-  /* Di HP / tablet: matikan efek floating capsule, navbar tetap normal & rapi menempel di atas */
+  /* Di HP / tablet */
   .nav-header,
   .nav-header.is-scrolled {
     padding: 0.7rem 0 0.6rem;
@@ -979,9 +976,7 @@
 }
 
 
-/* 
-   SMOOTH ENTRANCE, PAGE TRANSITION & SCROLL-REVEAL (BAWAH → ATAS)
-   */
+/* SMOOTH ENTRANCE, PAGE TRANSITION & SCROLL-REVEAL (BAWAH → ATAS) */
 .page-transition-stage {
   animation: pageEnterUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }

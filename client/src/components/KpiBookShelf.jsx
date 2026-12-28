@@ -13,14 +13,7 @@ function parseRatioPercent(item) {
   return 100;
 }
 
-/**
- * KpiBookShelf — Gabungan Gaya Swiss Editorial Index + File-Tab Cards:
- * - 1 baris ringkas berisi 4 kartu putih bersih ber-tab map di sudut kiri atas
- *   (menyambung identitas visual folder Data Master Purwakarta).
- * - Nomor indeks tipografi Swiss (01-04), garis aksen puncak 2.5px sesuai kategori,
- *   angka besar tajam (tabular-nums), dan garis proporsi minimalis di bawah angka.
- * - Statis, nol 3D, nol animasi berat — instan & 0% beban CPU di laptop low-spec.
- */
+// KpiBookShelf — Gabungan Gaya Swiss Editorial Index + File-Tab Cards:
 export default function KpiBookShelf({
   ariaLabel = 'Ringkasan data',
   editionPrefix = 'PWK',

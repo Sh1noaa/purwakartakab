@@ -25,7 +25,7 @@ export function createApp() {
   // Hanya aktifkan trust proxy jika benar-benar berada di belakang reverse proxy (Nginx/Cloudflare)
   app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 
-  // HTTP Security Headers (termasuk CSP Level 3: blokir tag <style> inline via style-src-elem, HSTS di produksi)
+  // HTTP Security Headers
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');

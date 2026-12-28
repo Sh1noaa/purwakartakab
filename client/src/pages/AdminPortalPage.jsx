@@ -778,7 +778,6 @@ export default function AdminPortalPage() {
     );
   }
 
-
   // WORKSPACE KELOLA DATA ADMIN (FULL CRUD + PIC + SECURITY)
   return (
     <div className="adm-shell">

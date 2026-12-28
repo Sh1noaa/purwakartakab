@@ -85,9 +85,7 @@ function parsePositiveId(raw) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-// =========================================================
 // 1. MASTER OPD (DINAS / INSTANSI)
-// =========================================================
 export async function adminListOpd(req, res, next) {
   try {
     const search = cleanStr(req.query.search, 120);
@@ -244,9 +242,7 @@ export async function adminDeleteOpd(req, res, next) {
   }
 }
 
-// =========================================================
 // 2. DATA SUBDOMAIN (HALAMAN 1)
-// =========================================================
 export async function adminListSubdomains(req, res, next) {
   try {
     const search = cleanStr(req.query.search, 120);
@@ -412,9 +408,7 @@ export async function adminDeleteSubdomain(req, res, next) {
   }
 }
 
-// =========================================================
 // 3. KATALOG APLIKASI (HALAMAN 2)
-// =========================================================
 export async function adminListKatalog(req, res, next) {
   try {
     const search = cleanStr(req.query.search, 120);
@@ -586,9 +580,7 @@ export async function adminDeleteKatalog(req, res, next) {
   }
 }
 
-// =========================================================
 // 4. DOMAIN DESA.ID (HALAMAN 3)
-// =========================================================
 export async function adminListDesa(req, res, next) {
   try {
     const search = cleanStr(req.query.search, 120);
@@ -750,9 +742,7 @@ export async function adminDeleteDesa(req, res, next) {
   }
 }
 
-// =========================================================
 // 5. DATA MASTER INSTANSI & WILAYAH (OPD, Kecamatan, Kelurahan, Desa, Puskesmas)
-// =========================================================
 const MASTER_JENIS_VALID = new Set(['OPD', 'Kecamatan', 'Kelurahan', 'Desa', 'Puskesmas']);
 
 export async function adminListMaster(req, res, next) {

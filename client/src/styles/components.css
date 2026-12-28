@@ -1,6 +1,6 @@
 /* REUSABLE UI COMPONENTS (Ramah Pemula + Aksen Biru Diskominfo) */
 
-/* ---------- Bento Card Surface ---------- */
+/* Bento Card Surface */
 .bento-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -101,7 +101,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- Panduan Singkat (Beginner Guide Bar) ---------- */
+/* Panduan Singkat (Beginner Guide Bar) */
 .guide-bar {
   display: flex;
   align-items: center;
@@ -165,7 +165,7 @@
   background: #ffffff;
 }
 
-/* ---------- Active Filter Status Bar (jelas & besar agar mudah dipahami user) ---------- */
+/* Active Filter Status Bar (jelas & besar agar mudah dipahami user) */
 .active-filter-bar {
   display: flex;
   align-items: center;
@@ -208,7 +208,7 @@
   background: #cfe5fb;
 }
 
-/* ---------- InfoTip (?) Penjelasan Ramah Pemula ---------- */
+/* InfoTip (?) Penjelasan Ramah Pemula */
 .infotip-wrap {
   position: relative;
   display: inline-flex;
@@ -285,7 +285,7 @@
   border-bottom-color: var(--ink-dark);
 }
 
-/* ---------- Buttons & Segmented Controls (Besar & Jelas untuk Publik) ---------- */
+/* Buttons & Segmented Controls (Besar & Jelas untuk Publik) */
 .seg-control {
   display: inline-flex;
   align-items: center;
@@ -456,7 +456,7 @@
   width: 100%;
 }
 
-/* ---------- Badges ---------- */
+/* Badges */
 .badge-lime {
   display: inline-flex;
   align-items: center;
@@ -633,7 +633,7 @@
   color: var(--status-cyan-text);
 }
 
-/* ---------- Inline Tabs & Active Filter Chips ---------- */
+/* Inline Tabs & Active Filter Chips */
 .inline-tabs {
   display: inline-flex;
   align-items: center;
@@ -709,7 +709,7 @@
   background: rgba(255, 255, 255, 0.38);
 }
 
-/* ---------- Multi-Select Filter Popover ---------- */
+/* Multi-Select Filter Popover */
 .mfp-wrap {
   position: relative;
 }
@@ -896,7 +896,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- Editorial Bar Chart & Decorated Minimap Slider ---------- */
+/* Editorial Bar Chart & Decorated Minimap Slider */
 .cbc-root {
   display: flex;
   flex-direction: column;
@@ -1136,7 +1136,7 @@
   font-weight: 700;
 }
 
-/* ---------- Decorated Minimap Scrubber Slider ---------- */
+/* Decorated Minimap Scrubber Slider */
 .cbc-slider-dock {
   display: flex;
   flex-direction: column;
@@ -1324,7 +1324,7 @@
   font-size: 0.82rem;
 }
 
-/* ---------- Modern Light Data Table (Ramah Pemula) ---------- */
+/* Modern Light Data Table (Ramah Pemula) */
 .tbl-root {
   display: flex;
   flex-direction: column;
@@ -1729,7 +1729,7 @@
 }
 
 
-/* ---------- Expandable Table Rows & Inline Detail Panel (No Popup, No Redirect) ---------- */
+/* Expandable Table Rows & Inline Detail Panel (No Popup, No Redirect) */
 .tbl-row.is-clickable {
   cursor: pointer;
 }
@@ -2404,9 +2404,7 @@
   }
 }
 
-/* =========================================================
-   SHARE.FUN FLOATING ROW CARDS (Anti-Slop Spacious List UI)
-   ========================================================= */
+/* SHARE.FUN FLOATING ROW CARDS (Anti-Slop Spacious List UI) */
 .flist-section-head {
   display: flex;
   flex-direction: column;
@@ -2771,9 +2769,7 @@
   margin-top: 0.35rem;
 }
 
-/* =========================================================
-   FLOATING BOTTOM-RIGHT RESET FILTER BUTTON (Beginner-Friendly)
-   ========================================================= */
+/* FLOATING BOTTOM-RIGHT RESET FILTER BUTTON (Beginner-Friendly) */
 .floating-reset-wrap {
   position: fixed;
   right: 24px;
@@ -2988,11 +2984,7 @@
   }
 }
 
-/* =========================================================
-   MOBILE COMFORT OVERHAUL (<= 768px)
-   Tipografi nyaman dibaca (>= 13px-16px), tombol thumb-friendly (>= 42-44px),
-   dan hilangkan elemen mikro/petunjuk desktop yang tidak perlu di layar HP.
-   ========================================================= */
+/* MOBILE COMFORT OVERHAUL (<= 768px) */
 @media (max-width: 768px) {
   /* Sembunyikan tooltip mikro (?) & teks hover mouse desktop di layar sentuh */
   .infotip-wrap,

@@ -150,13 +150,7 @@ const FOLDER_DEFS = [
   },
 ];
 
-/**
- * Grid Kartu Folder 3D Kaca Buram (Frosted Glass) Beranimasi:
- * Mengacu pada desain folder 3D @ilyamiskov:
- * - 3 kartu mini mengintip dari dalam folder dan mengembang naik saat hover/aktif
- * - Penutup kaca buram (frosted glass) membuka miring 3D dengan 2 stiker tepi putih
- * - Judul tebal + pil jumlah rapi di bawah setiap folder
- */
+// Grid Kartu Folder 3D Kaca Buram (Frosted Glass) Beranimasi:
 export default function MasterFolderGrid({
   counts = {},
   activeJenis = 'all',

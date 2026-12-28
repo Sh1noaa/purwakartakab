@@ -14,10 +14,7 @@ function scryptAsync(password, salt, keylen, options) {
   });
 }
 
-/**
- * Menghasilkan hash password menggunakan scrypt + salt acak 16 byte.
- * Format: scrypt$N$r$p$saltHex$hashHex
- */
+// Menghasilkan hash password menggunakan scrypt + salt acak 16 byte.
 export async function hashPassword(plainPassword) {
   const salt = crypto.randomBytes(16);
   const derived = await scryptAsync(String(plainPassword), salt, KEY_LEN, {
@@ -28,9 +25,7 @@ export async function hashPassword(plainPassword) {
   return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString('hex')}$${derived.toString('hex')}`;
 }
 
-/**
- * Verifikasi password secara constant-time (tahan timing attack).
- */
+// Verifikasi password secara constant-time (tahan timing attack).
 export async function verifyPassword(plainPassword, storedHash) {
   if (!storedHash || typeof storedHash !== 'string') {
     // Dummy scrypt untuk mencegah timing side-channel saat user tidak ditemukan
@@ -61,9 +56,7 @@ export async function verifyPassword(plainPassword, storedHash) {
   return crypto.timingSafeEqual(derived, expected);
 }
 
-/**
- * Menghasilkan token sesi acak 32 byte (64 hex chars) dan hash SHA-256 untuk disimpan di DB.
- */
+// Menghasilkan token sesi acak 32 byte
 export function generateSessionToken() {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashSessionToken(rawToken);
@@ -74,9 +67,7 @@ export function hashSessionToken(rawToken) {
   return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
 }
 
-/**
- * Validasi kekuatan password (minimal 10 karakter, huruf besar, huruf kecil, angka, simbol).
- */
+// Validasi kekuatan password
 export function validatePasswordStrength(password) {
   const pw = String(password || '');
   if (pw.length < 10) return 'Password minimal 10 karakter.';
@@ -88,16 +79,12 @@ export function validatePasswordStrength(password) {
   return null;
 }
 
-/**
- * Menghasilkan token CSRF acak 24 byte (48 hex chars).
- */
+// Menghasilkan token CSRF acak 24 byte (48 hex chars).
 export function generateCsrfToken() {
   return crypto.randomBytes(24).toString('hex');
 }
 
-/**
- * Perbandingan string constant-time aman terhadap timing attack.
- */
+// Perbandingan string constant-time aman terhadap timing attack.
 export function safeEqualStrings(a, b) {
   const bufA = Buffer.from(String(a || ''), 'utf8');
   const bufB = Buffer.from(String(b || ''), 'utf8');
@@ -105,9 +92,7 @@ export function safeEqualStrings(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// =========================================================
 // RFC 6238 TOTP (2FA Authenticator App — Zero Dependency)
-// =========================================================
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 function base32Encode(buffer) {
@@ -170,9 +155,7 @@ function computeTotpAt(secret, counter) {
   return String(code % 1000000).padStart(6, '0');
 }
 
-/**
- * Verifikasi kode OTP 6 digit dengan toleransi +-1 jendela waktu (30 detik).
- */
+// Verifikasi kode OTP 6 digit dengan toleransi +-1 jendela waktu (30 detik).
 export function verifyTotpCode(secret, token) {
   const cleanToken = String(token || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanToken) || !secret) return false;
@@ -186,9 +169,7 @@ export function verifyTotpCode(secret, token) {
   return false;
 }
 
-// =========================================================
 // AES-256-GCM At-Rest Encryption untuk Secret Sensitif (TOTP 2FA)
-// =========================================================
 const ENC_PREFIX = 'enc:v1:';
 let cachedKeySource = null;
 let cachedEncKey = null;
@@ -212,9 +193,7 @@ function getEncryptionKey() {
   return cachedEncKey;
 }
 
-/**
- * Mengenkripsi secret (mis. TOTP secret) sebelum disimpan ke MySQL menggunakan AES-256-GCM.
- */
+// Mengenkripsi secret
 export function encryptSecret(plaintext) {
   if (!plaintext) return null;
   const key = getEncryptionKey();
@@ -225,9 +204,7 @@ export function encryptSecret(plaintext) {
   return `${ENC_PREFIX}${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 }
 
-/**
- * Mendekripsi secret terenkripsi AES-256-GCM (tetap kompatibel mundur untuk data Base32 lama).
- */
+// Mendekripsi secret terenkripsi AES-256-GCM
 export function decryptSecret(stored) {
   if (!stored || typeof stored !== 'string') return null;
   if (!stored.startsWith(ENC_PREFIX)) {
@@ -252,9 +229,7 @@ export function decryptSecret(stored) {
   }
 }
 
-/**
- * Menghasilkan password awal acak kriptografis yang memenuhi standar kekuatan (hanya untuk mode development).
- */
+// Menghasilkan password awal acak kriptografis yang memenuhi standar kekuatan
 export function generateRandomStrongPassword() {
   const randomPart = crypto.randomBytes(12).toString('base64url');
   return `Pwk!${randomPart}9aZ`;

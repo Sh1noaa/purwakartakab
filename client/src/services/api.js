@@ -72,9 +72,8 @@ export function getHealth(signal) {
   return fetchJson(`${API_BASE}/health`, signal);
 }
 
-// =========================================================
 // Halaman 1: Data Subdomain Purwakarta
-// =========================================================
+
 function buildOpdParams(selectedIds, allCount, extra = {}) {
   const params = new URLSearchParams();
   if (allCount > 0 && selectedIds.length === 0) {
@@ -107,9 +106,7 @@ export function getSubdomainList({ type = 'all', selectedIds, allCount, page = 1
   return fetchJson(`${API_BASE}/subdomains/list?${qs}`, signal);
 }
 
-// =========================================================
 // Halaman 2: Katalog Aplikasi Kab. Purwakarta
-// =========================================================
 function buildMultiStringParams(paramKey, selectedItems, allCount, extra = {}) {
   const params = new URLSearchParams();
   if (allCount > 0 && selectedItems.length === 0) {
@@ -160,9 +157,7 @@ export function getKatalogList(
   return fetchJson(`${API_BASE}/katalog/list?${qs}`, signal);
 }
 
-// =========================================================
 // Halaman Utama: Data Master Instansi & Wilayah
-// =========================================================
 export function getMasterSummary({ search = '' } = {}, signal) {
   const qs = search ? `?search=${encodeURIComponent(search)}` : '';
   return fetchJson(`${API_BASE}/master/summary${qs}`, signal);
@@ -178,9 +173,8 @@ export function getMasterList({ jenis = 'all', subJenis = 'all', page = 1, limit
   return fetchJson(`${API_BASE}/master/list?${sp.toString()}`, signal);
 }
 
-// =========================================================
 // Halaman 3: Domain Desa.id
-// =========================================================
+
 export function getDesaFilters(signal) {
   return fetchJson(`${API_BASE}/desa/filters`, signal);
 }
@@ -197,9 +191,7 @@ export function getDesaList({ selectedKec, allCount, page = 1, limit = 100, sear
   return fetchJson(`${API_BASE}/desa/list?${qs}`, signal);
 }
 
-// =========================================================
 // Portal Admin Tersembunyi (/api/kelola-pwk)
-// =========================================================
 export const adminApi = {
   session: (signal) => adminFetchJson('/auth/session', { signal }),
   me: (signal) => adminFetchJson('/auth/me', { signal }),

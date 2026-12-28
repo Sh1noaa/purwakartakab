@@ -72,13 +72,7 @@ function formatDinasDisplay(singkatan, fallbackName) {
   return singkatan || toReadableName(fallbackName);
 }
 
-/**
- * Panel showcase bersih bergaya orbital arc (100% mengikuti referensi visual):
- * - Tanpa teks "Info Singkat" dan tanpa gradient
- * - Kiri: Headline besar 2 baris, deskripsi ringkas, search pill berbingkai tegas, pintasan & aksi
- * - Kanan: Daftar logo dinas melengkung (arc / tidak sejajar), pudar halus di atas & bawah,
- *          animasi otomatis atas -> bawah + dapat di-scroll manual
- */
+// Panel showcase bersih bergaya orbital arc (100% mengikuti referensi visual):
 export default function InfoSingkatShowcase({
   opdItems = [],
   chartRows = [],
@@ -589,7 +583,7 @@ export default function InfoSingkatShowcase({
             </div>
           </div>
 
-          {/* Kolom Kanan: Orbital Arc Logo List (Melengkung, Tidak Sejajar, Auto Atas -> Bawah + Scrollable) */}
+          {/* Kolom Kanan: Orbital Arc Logo List (Melengkung, Tidak Sejajar, Auto Atas */}
           <div
             className="info-showcase-right"
             onMouseEnter={() => setIsPaused(true)}
@@ -652,7 +646,7 @@ export default function InfoSingkatShowcase({
           </div>
         </div>
 
-        {/* Mekanisme Roda Gigi Saling Bertaut di Sisi Kanan (Desktop saja) yang Memutar Daftar Instansi */}
+        {/* Mekanisme Roda Gigi Saling Bertaut di Sisi Kanan */}
         <div className="showcase-gears-rig" aria-hidden="true">
           <svg viewBox="0 0 280 460" className="showcase-gears-svg" fill="none">
             {/* Busur lintasan mekanis tipis penunjuk arah putaran ke daftar instansi */}

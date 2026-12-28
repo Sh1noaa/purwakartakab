@@ -598,7 +598,7 @@ export default function DataMasterPage({
               </div>
             </div>
 
-            {/* Sub-Kategori OPD tampil langsung di bawah tombol filter saat OPD dipilih (tidak tersembunyi/lompat kamera) */}
+            {/* Sub-Kategori OPD tampil langsung di bawah tombol filter saat OPD dipilih */}
             {jenisFilter === 'OPD' && summary.opdBreakdown.length > 0 && (
               <div className="mfilter-inline-sub" role="group" aria-label="Saring sub-kategori OPD">
                 <button
@@ -627,7 +627,7 @@ export default function DataMasterPage({
               </div>
             )}
 
-            {/* Bar Status Filter Aktif di dalam header tabel agar tidak menggeser kamera ke bawah saat klik filter */}
+            {/* Bar Status Filter Aktif di dalam header tabel agar tidak menggeser kamera */}
             {isFiltered && (
               <div className="active-filter-bar is-inline-table" role="status">
                 <div className="active-filter-left">
@@ -684,7 +684,7 @@ export default function DataMasterPage({
         </article>
       </section>
 
-      {/* JELAJAHI HALAMAN LAINNYA (Kartu Putih Netral Bersih ala Referensi + Tombol Berwarna Sesuai Tema) */}
+      {/* JELAJAHI HALAMAN LAINNYA */}
       <section className="master-pages-hub" aria-label="Halaman direktori lainnya">
         <div className="master-hub-head">
           <h2 className="master-hub-heading">Halaman Direktori Lainnya</h2>

@@ -26,10 +26,7 @@ function hasValidValue(val) {
   return Boolean(s && s !== '-');
 }
 
-/**
- * Panel detail inline (BUKAN popup dan BUKAN redirect) untuk menampilkan informasi lengkap
- * sebuah subdomain / aplikasi / desa / instansi beserta data PIC pengelolanya.
- */
+// Panel detail inline
 export function InlineWebsiteDetail({
   title,
   subtitle,
@@ -189,10 +186,7 @@ export function InlineWebsiteDetail({
   );
 }
 
-/**
- * Panel inline profil instansi/OPD saat user mengklik 1 OPD pada grafik, logo dinas, atau daftar dinas.
- * Menampilkan info instansi, PIC, Website Utama, serta daftar aplikasi-aplikasi lainnya di bawahnya.
- */
+// Panel inline profil instansi/OPD saat user mengklik 1 OPD pada grafik,
 export function InlineOpdProfileCard({ opd, items = [], loadingItems = false, onClose }) {
   if (!opd) return null;
   const readableName = toReadableName(opd.label || opd.namaOpd);

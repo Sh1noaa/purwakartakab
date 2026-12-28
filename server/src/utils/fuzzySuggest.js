@@ -1,7 +1,4 @@
-/**
- * Pencocokan typo ringan (Fuzzy Search Suggestion — "Mungkin maksud Anda...")
- * Menggunakan Damerau-Levenshtein distance + pencocokan token kata (zero dependency).
- */
+// Pencocokan typo ringan (Fuzzy Search Suggestion — "Mungkin maksud Anda...")
 
 function normalizeText(str = '') {
   return String(str || '')
@@ -11,9 +8,7 @@ function normalizeText(str = '') {
     .trim();
 }
 
-/**
- * Damerau-Levenshtein distance (menangani huruf hilang, berlebih, salah ketik, atau tertukar).
- */
+// Damerau-Levenshtein distance
 export function damerauLevenshtein(a, b) {
   const m = a.length;
   const n = b.length;
@@ -71,13 +66,7 @@ function tokenSimilarity(qToken, cToken) {
   return sim;
 }
 
-/**
- * Mencari saran terbaik untuk kata kunci yang salah ketik.
- * @param {string} rawQuery Kata kunci yang diketik user
- * @param {Array<{ label: string, query?: string, sub?: string, keywords?: string[] }>} candidates
- * @param {number} maxResults
- * @returns {Array<{ label: string, query: string, sub?: string }>}
- */
+// Mencari saran terbaik untuk kata kunci yang salah ketik.
 export function findFuzzySuggestions(rawQuery, candidates = [], maxResults = 4) {
   const normQuery = normalizeText(rawQuery);
   if (normQuery.length < 3) return [];

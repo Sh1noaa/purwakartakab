@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-/**
- * Tombol "Kembali ke Atas" ringan & tidak mengganggu:
- * Muncul halus hanya ketika user sudah menggulir > 520px, posisi kiri bawah agar tidak bentrok dengan tombol Reset Filter di kanan bawah.
- */
+// Tombol "Kembali ke Atas" ringan & tidak mengganggu:
 export default function BackToTopButton() {
   const [visible, setVisible] = useState(false);
 

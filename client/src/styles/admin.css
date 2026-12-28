@@ -168,7 +168,7 @@
   color: var(--status-green-text);
 }
 
-/* ---------- Workspace Admin ---------- */
+/* Workspace Admin */
 .adm-frame {
   max-width: 1320px;
   margin: 0 auto;
@@ -465,7 +465,7 @@
 }
 
 
-/* ---------- Custom Searchable Dropdown Select (Admin UI) ---------- */
+/* Custom Searchable Dropdown Select (Admin UI) */
 .csel-wrap {
   position: relative;
   width: 100%;

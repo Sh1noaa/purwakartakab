@@ -38,10 +38,7 @@ function computeScale(peak) {
   return { yMax, ticks: uniqueTicks };
 }
 
-/**
- * Grafik batang editorial dengan skala Y-axis, garis bantu, strip info interaktif,
- * serta slider minimap kustom yang menampilkan seluruh data secara lengkap.
- */
+// Grafik batang editorial dengan skala Y-axis, garis bantu, strip info
 export default function CappedBarChart({
   data = [], // [{ key, label, fullLabel, value, valueLabel, subtext? }]
   maxValue,

@@ -449,7 +449,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
 
   return (
     <div className="page-stack page-theme-blue">
-      {/* HERO UTAMA (Peta Dot-Matrix Purwakarta + Foto Sri Baduga di Titik Kanan + Balon Percakapan) */}
+      {/* HERO UTAMA (Peta Dot-Matrix Purwakarta + Foto Sri Baduga di Titik Kanan + */}
       <PurwakartaHero
         themeTone="blue"
         headlinePrefix="Portal"
@@ -678,7 +678,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
         </article>
       </section>
 
-      {/* Row 3: Panel Khusus Info Singkat Showcase (Clean Light + Ticker Logo Dinas Auto-Scroll & Scrollable) */}
+      {/* Row 3: Panel Khusus Info Singkat Showcase (Clean Light + Ticker Logo Dinas */}
       {!insightDismissed && (
         <InfoSingkatShowcase
           opdItems={filterItems}

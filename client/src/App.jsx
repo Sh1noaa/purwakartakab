@@ -115,7 +115,7 @@ export default function App() {
       const vh = window.innerHeight || 800;
       targets.forEach((el, idx) => {
         const rect = el.getBoundingClientRect();
-        // Elemen pertama (Hero) atau yang sudah berada di viewport langsung tampil (sudah dianimasikan oleh page-transition-stage)
+        // Elemen pertama
         if (idx === 0 || rect.top < vh * 0.92) {
           el.classList.remove('scroll-reveal-item');
           el.classList.add('is-visible');
@@ -170,7 +170,7 @@ export default function App() {
     setResetSignal((n) => n + 1);
   }, []);
 
-  // Halaman admin terisolasi penuh (tanpa navbar/footer publik, di-lazy-load agar tidak terbawa di bundle publik)
+  // Halaman admin terisolasi penuh
   if (activePage === 'admin') {
     return (
       <Suspense fallback={<div className="panel-empty" style={{ paddingTop: '4rem' }}>Memuat portal pengelolaan...</div>}>

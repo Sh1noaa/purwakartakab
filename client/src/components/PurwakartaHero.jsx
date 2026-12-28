@@ -80,7 +80,7 @@ export default function PurwakartaHero({
     }
 
     // Bucket warna titik: awalnya semua daratan = #cbd5e1, waduk = #bfdbfe
-    // Setelah foto Sri Baduga termuat, titik sisi kanan mengambil warna asli foto sehingga foto murni terbentuk dari titik-titik saja
+    // Setelah foto Sri Baduga termuat, titik sisi kanan mengambil warna asli
     let colorBuckets = [
       { color: '#cbd5e1', radius: LAND_R, indices: Array.from({ length: landCount }, (_, i) => i) },
       { color: '#bfdbfe', radius: WATER_R, indices: Array.from({ length: waterCount }, (_, i) => landCount + i) },
@@ -201,7 +201,7 @@ export default function PurwakartaHero({
       drawFrame();
     };
 
-    // 2. Fisika titik menjauh dari kursor (hanya aktif saat hover & terlihat di layar -> 0% CPU saat diam/offscreen)
+    // 2. Fisika titik menjauh dari kursor (hanya aktif saat hover & terlihat di
     const pointer = { x: -9999, y: -9999, active: false };
     let rafId = 0;
     let isHeroVisible = true;
@@ -310,7 +310,7 @@ export default function PurwakartaHero({
       className={`pwk-hero-card pwk-hero-tone-${themeTone}`}
       aria-label={`${headlinePrefix} ${headlineHighlight}`}
     >
-      {/* Dekorasi Vektor Asimetris Unik Sesuai Tema Halaman (Orbit / Flow Wireframe / Kontur Topografi) */}
+      {/* Dekorasi Vektor Asimetris Unik Sesuai Tema Halaman */}
       <HeroBackdropArt themeTone={themeTone} />
 
       {/* Lapisan Belakang: Peta Dot-Matrix Purwakarta Interaktif (Titik Menjauh Smooth dari Kursor) */}

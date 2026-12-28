@@ -257,7 +257,7 @@ export default function MasterScrollStage({
   }, []);
 
   // Scroll-scrubbed GPU loop (ZERO React setState saat scroll, 60-144Hz delta-time normalized,
-  // dan ONE-WAY: animasi hanya berjalan saat scroll ATAS -> BAWAH; rewind BAWAH -> ATAS langsung instan tanpa animasi)
+  // dan ONE-WAY: animasi hanya berjalan saat scroll ATAS -> BAWAH; rewind
   useEffect(() => {
     const reducedMotion =
       typeof window !== 'undefined' &&

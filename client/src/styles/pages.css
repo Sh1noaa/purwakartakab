@@ -1,7 +1,4 @@
-/* 
-   PAGE-SPECIFIC BENTO GRIDS & WIDGETS
-   Harmoni Biru Diskominfo dengan variasi unik tiap halaman
-   */
+/* PAGE-SPECIFIC BENTO GRIDS & WIDGETS */
 
 /*  KPI Grids & Cards (dengan ikon & penjelasan singkat)*/
 .kpi-grid-4 {
@@ -44,7 +41,7 @@
   box-shadow: 0 8px 22px rgba(11, 58, 108, 0.1);
 }
 
-/* Warna solid-tinted yang lebih pekat, tegas, tanpa gradient berlebihan, jelas berbeda antar kartu */
+/* Warna solid-tinted yang lebih pekat, tegas, tanpa gradient berlebihan, */
 .kpi-card.kpi-tone-amber {
   background: #fef0c7;
   border-color: #f3b848;
@@ -267,7 +264,7 @@
 .stacked-seg.is-amber { background: var(--status-amber); }
 .stacked-seg.is-coral { background: var(--status-coral); }
 
-/* ---------- Bento Grids ---------- */
+/* Bento Grids */
 .bento-split-wide {
   display: grid;
   grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
@@ -286,7 +283,7 @@
   align-items: stretch;
 }
 
-/* ---------- Iridescent Gradient Insight Cards (Harmoni Biru Diskominfo) ---------- */
+/* Iridescent Gradient Insight Cards (Harmoni Biru Diskominfo) */
 .insight-card {
   border-radius: var(--radius-card);
   padding: 1.45rem 1.65rem;
@@ -327,7 +324,7 @@
   background: #f4fbf7;
 }
 
-/* ---------- Info Singkat Clean Orbital Arc Showcase (Exact Reference Design) ---------- */
+/* Info Singkat Clean Orbital Arc Showcase (Exact Reference Design) */
 .info-showcase-card {
   position: relative;
   background: #ffffff;
@@ -524,7 +521,7 @@
   border-color: #71717a;
 }
 
-/* Kolom Kanan: Orbital Arc Curved Vertical Ticker (Tidak Sejajar, Melengkung Persis Referensi) */
+/* Kolom Kanan: Orbital Arc Curved Vertical Ticker (Tidak Sejajar, Melengkung */
 .info-showcase-right {
   position: relative;
   z-index: 2;
@@ -778,7 +775,7 @@
   margin-top: 0.1rem;
 }
 
-/* ---------- Owner / OPD / Kecamatan Progress List ---------- */
+/* Owner / OPD / Kecamatan Progress List */
 .owner-list {
   list-style: none;
   margin: 0;
@@ -803,7 +800,7 @@
   border-radius: 999px;
 }
 
-/* Grid lega full-width untuk daftar dinas / instansi / kecamatan (satu panel khusus) */
+/* Grid lega full-width untuk daftar dinas / instansi / kecamatan */
 .owner-grid {
   list-style: none;
   margin: 0;
@@ -928,7 +925,7 @@
   flex-shrink: 0;
 }
 
-/* ---------- Page 2: Katalog Infrastructure & Top Servers ---------- */
+/* Page 2: Katalog Infrastructure & Top Servers */
 .mini-ring {
   position: relative;
   width: 56px;
@@ -1094,7 +1091,7 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- Page 3: Desa.id Asymmetric Hero & Donut ---------- */
+/* Page 3: Desa.id Asymmetric Hero & Donut */
 .desa-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
@@ -1263,7 +1260,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- Responsive Breakpoints ---------- */
+/* Responsive Breakpoints */
 @media (max-width: 1120px) {
   .kpi-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1415,13 +1412,7 @@
   }
 }
 
-/* =========================================================
-   PAGE THEME TEXT HIGHLIGHT TOKENS (SESUAI PALET KARTU KPI)
-   - Data Master: Amber/Emas (#fef0c7 / #f3b848 / #78350f)
-   - Data Subdomain: Biru (#dbeafe / #7ab3f8 / #083363)
-   - Katalog Aplikasi: Ungu (#ede9fe / #b196f8 / #3b0764)
-   - Website Desa.id: Hijau (#d1fae5 / #5fdba8 / #064e3b)
-   ========================================================= */
+/* PAGE THEME TEXT HIGHLIGHT TOKENS (SESUAI PALET KARTU KPI) */
 .page-theme-amber {
   --page-hl-bg: #fef0c7;
   --page-hl-border: #f3b848;
@@ -1458,7 +1449,7 @@
   --page-accent-shadow: rgba(5, 150, 105, 0.26);
 }
 
-/* Aksen tipografi halus (tanpa kotak marker berlebihan di seluruh panel; marker cukup di hero utama) */
+/* Aksen tipografi halus */
 .page-theme-amber .closing-marquee-title span:last-child,
 .page-theme-blue .closing-marquee-title span:last-child,
 .page-theme-violet .closing-marquee-title span:last-child,
@@ -1466,9 +1457,7 @@
   color: #64748b;
 }
 
-/* =========================================================
-   NEW EDITORIAL HERO (DOTTED PURWAKARTA MAP DI BELAKANG TEKS)
-   ========================================================= */
+/* NEW EDITORIAL HERO (DOTTED PURWAKARTA MAP DI BELAKANG TEKS) */
 .pwk-hero-card {
   position: relative;
   background: #ffffff;
@@ -1509,7 +1498,7 @@
   transform: rotate(5deg);
 }
 
-/* Dekorasi Vektor Asimetris Unik Tiap Halaman Hero (Orbit / Wireframe / Topografi) */
+/* Dekorasi Vektor Asimetris Unik Tiap Halaman Hero */
 .hero-backdrop-art {
   position: absolute;
   inset: 0;
@@ -1638,9 +1627,7 @@
   50% { opacity: 0.35; transform: scale(1.38); }
 }
 
-/* =========================================================
-   FILTER HUB BAR & REAL-LOGO DIRECTORY CARDS
-   ========================================================= */
+/* FILTER HUB BAR & REAL-LOGO DIRECTORY CARDS */
 .filter-hub-card {
   position: relative;
   z-index: 30;
@@ -1716,9 +1703,7 @@
   flex-shrink: 0;
 }
 
-/* =========================================================
-   CLOSING LOGO MARQUEE SECTION (MOBBIN STYLE — GAMBAR 3)
-   ========================================================= */
+/* CLOSING LOGO MARQUEE SECTION (MOBBIN STYLE — GAMBAR 3) */
 .closing-marquee-card {
   position: relative;
   background: #ffffff;
@@ -1909,7 +1894,7 @@
   color: #18181b;
 }
 
-/* ---------- Responsive Rules for Hero, Ornaments & Closing Marquee ---------- */
+/* Responsive Rules for Hero, Ornaments & Closing Marquee */
 @media (max-width: 1120px) {
   .deco-marquee-left,
   .deco-marquee-right {
@@ -1963,10 +1948,7 @@
 }
 
 
-/* =========================================================
-   DATA MASTER — ANIMATED 3D FROSTED-GLASS FOLDER CARDS
-   Acuan desain: @ilyamiskov frosted folder + stiker die-cut
-   ========================================================= */
+/* DATA MASTER — ANIMATED 3D FROSTED-GLASS FOLDER CARDS */
 .mfolder-section {
   background: #ffffff;
   border: 1px solid var(--border-subtle);
@@ -2091,7 +2073,7 @@
   transform: translateY(-2px);
 }
 
-/* 3 Kartu Mini Mengintip dari Dalam Folder (Animasi Spring Mekar saat Hover/Aktif) */
+/* 3 Kartu Mini Mengintip dari Dalam Folder */
 .mfolder-peeks {
   position: absolute;
   inset: 0;
@@ -2434,7 +2416,7 @@
 .master-jenis-pill.is-green { background: #d1fae5; color: #064e3b; }
 .master-jenis-pill.is-violet { background: #ede9fe; color: #3b0764; }
 
-/* Marker pembeda sub-kategori unit (Dinas, Badan, Sekretariat, Inspektorat, RSUD, Satpol PP, Kec. di Desa, dll.) */
+/* Marker pembeda sub-kategori unit */
 .master-sub-marker {
   display: inline-flex;
   align-items: center;
@@ -2509,10 +2491,7 @@
   padding: 1.5rem 1.75rem;
 }
 
-/* =========================================================
-   HALAMAN DIREKTORI LAINNYA — Kartu Putih Bersih (Referensi Are.na)
-   Tanpa warna latar kartu & tanpa marker; tombol berwarna sesuai tema panel
-   ========================================================= */
+/* HALAMAN DIREKTORI LAINNYA — Kartu Putih Bersih (Referensi Are.na) */
 .master-pages-hub {
   display: flex;
   flex-direction: column;
@@ -2576,7 +2555,7 @@
     0 4px 12px rgba(15, 23, 42, 0.05);
 }
 
-/* Artwork Tipografi Khusus di Dalam Kartu (bg putih menyatu transparan via mix-blend-mode: multiply) */
+/* Artwork Tipografi Khusus di Dalam Kartu */
 .mhub-graphic-wrap {
   width: 100%;
   height: 158px;
@@ -2663,7 +2642,7 @@
   transform: translateY(-1px);
 }
 
-/* Sub-Kategori OPD Inline (langsung muncul di bawah tombol filter saat OPD aktif, tidak membingungkan) */
+/* Sub-Kategori OPD Inline */
 .mfilter-inline-sub {
   display: flex;
   flex-wrap: wrap;
@@ -2730,10 +2709,7 @@
   }
 }
 
-/* =========================================================
-   DATA MASTER — PANGGUNG SCROLL CHOREOGRAPHY (00:00 – 00:06.5)
-   Menyatu dengan latar putih polos (tanpa border/frame di landing utama)
-   ========================================================= */
+/* DATA MASTER — PANGGUNG SCROLL CHOREOGRAPHY (00:00 – 00:06.5) */
 body.is-master-page {
   background-color: #ffffff;
 }
@@ -2759,7 +2735,7 @@ body.is-master-page .flist-section-hint {
   gap: 1.75rem;
 }
 
-/* Optimasi GPU: nonaktifkan heavy backdrop-filter saat kartu sedang meluncur (tampilan kaca tetap identik!) */
+/* Optimasi GPU */
 .mstage-sticky.is-flying .mfolder-front {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -2923,7 +2899,7 @@ body.is-master-page .flist-section-hint {
   max-width: 1180px;
 }
 
-/* Lapisan 3: Deck 7 Kartu Logo OPD (Putih Bersih + Border Hitam Smooth, Logo Tidak Terpotong) */
+/* Lapisan 3: Deck 7 Kartu Logo OPD (Putih Bersih + Border Hitam Smooth, Logo */
 .mstage-deck-stage {
   position: relative;
   width: 100%;
@@ -3054,7 +3030,7 @@ body.is-master-page .flist-section-hint {
   padding: 0.14rem 0;
 }
 
-/* Hapus tombol silang (×) bawaan browser pada input[type=search] agar tidak muncul 2 silang */
+/* Hapus tombol silang */
 .mstage-search-input::-webkit-search-cancel-button,
 .mstage-search-input::-webkit-search-decoration,
 .nav-search-input::-webkit-search-cancel-button,
@@ -3097,7 +3073,7 @@ body.is-master-page .flist-section-hint {
   56%, 100% { opacity: 0; }
 }
 
-/* Mode 2 Kolom Ringkas untuk Daftar Data Master Instansi (otomatis seimbang bila jumlah ganjil) */
+/* Mode 2 Kolom Ringkas untuk Daftar Data Master Instansi */
 .flist-body.is-two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3138,9 +3114,7 @@ body.is-master-page .flist-section-hint {
   }
 }
 
-/* =========================================================
-   DATA MASTER — SATU TOMBOL FILTER BESAR + DROPDOWN SMOOTH KE BAWAH
-   ========================================================= */
+/* DATA MASTER — SATU TOMBOL FILTER BESAR + DROPDOWN SMOOTH KE BAWAH */
 .mfilter-wrap {
   position: relative;
   width: 100%;
@@ -3215,7 +3189,7 @@ body.is-master-page .flist-section-hint {
   transform: rotate(180deg);
 }
 
-/* Animasi mulus keluar dari tombol menuju ke bawah (grid-template-rows + transform spring) */
+/* Animasi mulus keluar dari tombol menuju ke bawah */
 .mfilter-dropdown {
   width: 100%;
   display: grid;
@@ -3473,7 +3447,7 @@ body.is-master-page .flist-section-hint {
   transform: translateY(-1px);
 }
 
-/* Panel Hasil Pencarian Cepat langsung di bawah Hero Search (turun ke bawah, tidak pernah mendorong kotak cari ke atas) */
+/* Panel Hasil Pencarian Cepat langsung di bawah Hero Search */
 .mstage-instant-panel {
   width: 100%;
   max-width: 560px;
@@ -3654,9 +3628,7 @@ body.is-master-page .flist-section-hint {
   50% { transform: translateY(4px); }
 }
 
-/* =========================================================
-   MOBILE / TABLET (< 960px) — Tanpa Border, Menyatu Latar Putih
-   ========================================================= */
+/* MOBILE / TABLET (< 960px) — Tanpa Border, Menyatu Latar Putih */
 .mstage-mobile-stack {
   display: flex;
   flex-direction: column;
@@ -3731,10 +3703,7 @@ body.is-master-page .flist-section-hint {
   }
 }
 
-/* =========================================================
-   GERBANG DATA INSTANSI DAERAH — 2 KOLOM (KIRI TEKS, KANAN STACK VIDEO)
-   Tanpa logo dinas, animasi tumpukan kartu vertikal 3-slot super smooth
-   ========================================================= */
+/* GERBANG DATA INSTANSI DAERAH — 2 KOLOM (KIRI TEKS, KANAN STACK VIDEO) */
 .mspot-section {
   background: #ffffff;
   border: 1px solid var(--border-subtle);
@@ -4378,10 +4347,7 @@ body.is-master-page .flist-section-hint {
 }
 
 
-/* =========================================================
-   KPI SWISS INDEX + FILE-TAB CARDS (Subdomain, Katalog, Desa.id)
-   1 baris ringkas, nol 3D, nol animasi berat — menyatu dengan gaya folder Purwakarta
-   ========================================================= */
+/* KPI SWISS INDEX + FILE-TAB CARDS (Subdomain, Katalog, Desa.id) */
 .kpi-index-tabs-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4597,11 +4563,7 @@ body.is-master-page .flist-section-hint {
   }
 }
 
-/* =========================================================
-   MOBILE COMFORT OVERHAUL FOR PAGES (<= 768px)
-   Perbesar teks penting, perbesar target sentuh >= 42-46px,
-   dan rapikan/hilangkan hiasan teks mikro yang kurang relevan di HP.
-   ========================================================= */
+/* MOBILE COMFORT OVERHAUL FOR PAGES (<= 768px) */
 @media (max-width: 768px) {
   /* Hero semua halaman */
   .pwk-hero-sub {
@@ -4624,7 +4586,7 @@ body.is-master-page .flist-section-hint {
     font-size: 1.12rem;
   }
 
-  /* KPI File-Tab Cards: sembunyikan kode 3 huruf mikro (SUB/APP/DSA), perbesar angka & label */
+  /* KPI File-Tab Cards */
   .kpi-ftab-code {
     display: none;
   }

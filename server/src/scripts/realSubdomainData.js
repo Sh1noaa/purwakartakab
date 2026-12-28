@@ -1,6 +1,6 @@
 // Data Resmi Pendataan Subdomain purwakartakab.go.id Tahun 2026
 // (Dasar Penetapan Keputusan Bupati Purwakarta)
-// Seluruh penulisan domain, nama aplikasi, deskripsi, sektor layanan, PIC, dan OPD telah dibersihkan & diseragamkan.
+// Seluruh penulisan domain, nama aplikasi, deskripsi, sektor layanan, PIC,
 // Kolom status aktif/tidak aktif tidak dimasukkan sesuai ketentuan.
 
 export const REAL_OPD_LIST = [

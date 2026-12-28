@@ -40,14 +40,7 @@ function CardIcon({ kind }) {
   );
 }
 
-/**
- * Panel "Gerbang data instansi daerah."
- * - Kiri: Teks editorial 2-tone sesuai tema, tombol aksi langsung, dan kontrol pilih kartu
- * - Kanan: Tumpukan kartu vertikal 3-slot (mengacu animasi video referensi):
- *   kartu atas & bawah menyempit jadi pil lembut, kartu tengah mengembang halus menampilkan
- *   foto Purwakarta, kurva sebaran wilayah, metrik batang bergradasi, dan layanan puskesmas.
- * - Tanpa logo-logo dinas agar tampilan bersih & tidak overused.
- */
+// Panel "Gerbang data instansi daerah."
 export default function MasterEditorialSpotlight({
   counts = {},
   opdBreakdown = [],

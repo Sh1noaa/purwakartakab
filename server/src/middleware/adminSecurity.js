@@ -109,10 +109,7 @@ function createRateLimiter({ name = 'api', windowMs, maxAttempts, message, onLim
   return middleware;
 }
 
-/**
- * Menggunakan req.ip yang dihitung aman oleh Express (tidak mempercayai header X-Forwarded-For mentah
- * kecuali TRUST_PROXY=1 diaktifkan secara eksplisit di belakang reverse proxy terpercaya).
- */
+// Menggunakan req
 export function getClientIp(req) {
   const raw = req.ip || req.socket?.remoteAddress || 'unknown';
   return String(raw).replace(/[\r\n\t]/g, '').slice(0, 64) || 'unknown';
@@ -200,9 +197,7 @@ export function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', [sidParts.join('; '), csrfParts.join('; ')]);
 }
 
-/**
- * Header keamanan khusus endpoint admin (no-store, no-referrer, noindex).
- */
+// Header keamanan khusus endpoint admin (no-store, no-referrer, noindex).
 export function adminNoStoreHeaders(_req, res, next) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
@@ -211,15 +206,7 @@ export function adminNoStoreHeaders(_req, res, next) {
   next();
 }
 
-/**
- * Proteksi CSRF berlapis untuk request mutasi (POST/PUT/DELETE):
- * 1. Menolak request lintas-situs berdasarkan header Fetch Metadata (Sec-Fetch-Site).
- * 2. Memastikan header kustom X-Requested-With: XMLHttpRequest.
- * 3. Memastikan Content-Type application/json untuk request bermuatan body (blokir form-urlencoded CSRF).
- * 4. Memverifikasi Origin (atau Referer jika Origin tidak ada) berasal dari daftar yang diizinkan.
- * 5. Double-Submit Cryptographic CSRF Token (X-CSRF-Token harus cocok constant-time dengan cookie pwk_csrf_token)
- *    untuk seluruh request mutasi ketika sesi admin aktif.
- */
+// Proteksi CSRF berlapis untuk request mutasi (POST/PUT/DELETE):
 export function csrfProtection(req, res, next) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next();
@@ -330,7 +317,7 @@ loginRateLimiter.resetForReq = (req) => {
   memoryLoginRateLimiter.resetForReq(req);
 };
 
-// Rate limiter umum untuk API publik (maks 180 request / menit per IP, persisten di MySQL + fallback memori)
+// Rate limiter umum untuk API publik
 export const publicApiRateLimiter = createRateLimiter({
   name: 'pub',
   windowMs: 60 * 1000,
@@ -352,18 +339,14 @@ export function resetIpLoginAttempts(req) {
   loginRateLimiter.resetForReq(req);
 }
 
-/**
- * Escape karakter wildcard LIKE (% dan _) serta backslash agar pencarian aman & tidak memicu full-scan palsu.
- */
+// Escape karakter wildcard LIKE
 export function escapeLike(str) {
   return String(str || '').replace(/[\\%_]/g, '\\$&');
 }
 
 const ALLOWED_ADMIN_ROLES = new Set(['superadmin', 'admin']);
 
-/**
- * Middleware autentikasi & otorisasi role admin berbasis HttpOnly session cookie -> SHA-256 hash di MySQL.
- */
+// Middleware autentikasi & otorisasi role admin berbasis HttpOnly session
 export async function requireAdminAuth(req, res, next) {
   try {
     const cookies = parseCookies(req.headers.cookie);

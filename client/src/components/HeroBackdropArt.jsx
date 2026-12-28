@@ -1,13 +1,6 @@
 import React, { useId } from 'react';
 
-/**
- * Dekorasi vektor asimetris khusus tiap halaman Hero (tanpa grid, tanpa 4 sudut simetris):
- * - 'blue'   (Data Subdomain)  : Garis orbit sinyal diagonal + simpul alamat DNS resmi
- * - 'violet' (Katalog Aplikasi): Garis alur (flow path) kiri-atas + wireframe jendela aplikasi kanan-bawah
- * - 'green'  (Website Desa.id) : Garis kontur topografi organik Purwakarta + anotasi koordinat wilayah
- *
- * Murni SVG statis ringan (0% beban CPU/GPU) dengan gradasi pudar halus di tepi agar menyatu alami.
- */
+// Dekorasi vektor asimetris khusus tiap halaman Hero
 export default function HeroBackdropArt({ themeTone = 'blue' }) {
   const uid = useId().replace(/:/g, '');
 
@@ -128,7 +121,7 @@ export default function HeroBackdropArt({ themeTone = 'blue' }) {
           <circle r="2" fill="#7c3aed" />
         </g>
 
-        {/* Kanan-bawah: Tumpukan 2 wireframe jendela aplikasi tipis (miring halus, hanya garis stroke) */}
+        {/* Kanan-bawah: Tumpukan 2 wireframe jendela aplikasi tipis (miring halus, */}
         <g transform="translate(918, 258) rotate(-5.5)">
           {/* Lapisan belakang tipis */}
           <rect

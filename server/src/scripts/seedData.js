@@ -1,5 +1,5 @@
 // Data sample awal (placeholder) yang mencerminkan struktur & angka pada screenshot
-// Dashboard Data Purwakartakab.go.id. Dapat langsung diganti dengan data real melalui phpMyAdmin atau script import.
+// Dashboard Data Purwakartakab
 
 export const OPD_LIST = [
   { nama: 'DINAS KOMUNIKASI DAN INFORMATIKA', singkatan: 'DISKOMINFO', kategori: 'DINAS', mainDomain: 'diskominfo.purwakartakab.go.id' },
@@ -41,7 +41,7 @@ export const OPD_LIST = [
   { nama: 'KECAMATAN SUKATANI', singkatan: 'KEC. SUKATANI', kategori: 'KECAMATAN', mainDomain: 'kecsukatani.purwakartakab.go.id' },
 ];
 
-// 109 Subdomain APLIKASI (2 domain portal utama juga dipakai untuk layanan aplikasi agar distinct total = 144, website = 37, aplikasi = 109)
+// 109 Subdomain APLIKASI
 export const SUBDOMAIN_APPS_BY_OPD = {
   'DINAS KOMUNIKASI DAN INFORMATIKA': [
     'satupeta.purwakartakab.go.id',
@@ -200,7 +200,7 @@ export const SUBDOMAIN_APPS_BY_OPD = {
   ], // 2 -> wait, keep RSUD clean, assign shared portal to existing OPD below
 };
 
-// Perbaiki agar tidak membingungkan: 109 APLIKASI unik (2 portal yang sekaligus WEBSITE & APLIKASI adalah diskominfo & setda)
+// Perbaiki agar tidak membingungkan
 SUBDOMAIN_APPS_BY_OPD['RSUD BAYU ASIH'] = ['simrs.purwakartakab.go.id', 'antrianrsud.purwakartakab.go.id'];
 
 // Daftar 18 IP server berbeda (sesuai KPI Total Server = 18 di Halaman 2)

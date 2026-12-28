@@ -25,11 +25,7 @@ const MARQUEE_DINAS = [
   { singkatan: 'KEC. BUNGURSARI', label: 'Kec. Bungursari' },
 ];
 
-/**
- * Seksi penutup paling bawah bergaya Mobbin (Gambar 3):
- * - Headline besar 2 baris di tengah + subjudul singkat + 2 tombol pill (hitam & putih)
- * - 3 baris marquee horizontal logo-logo instansi Purwakarta bergerak bolak-balik secara mulus
- */
+// Seksi penutup paling bawah bergaya Mobbin (Gambar 3):
 export default function ClosingLogoMarquee({
   activePage = 'subdomain',
   onNavigate,
