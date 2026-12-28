@@ -69,9 +69,10 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
+      const nextQ = readInitialQuery();
       setActivePage(resolvePageFromPath(window.location.pathname));
-      setSearchQuery('');
-      setDebouncedSearch('');
+      setSearchQuery(nextQ);
+      setDebouncedSearch(nextQ.trim());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -193,7 +194,7 @@ export default function App() {
           onToggleGuide={() => setShowGuide((v) => !v)}
         />
 
-        <main className="app-content">
+        <main id="main-content" className="app-content" tabIndex={-1}>
           {showGuide && (
             <GuideBanner activePage={activePage} onDismiss={() => setShowGuide(false)} />
           )}

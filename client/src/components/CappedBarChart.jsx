@@ -251,7 +251,7 @@ export default function CappedBarChart({
         ) : (
           <div className="cbc-focus-left">
             <span className="cbc-focus-sub">
-              Arahkan kursor atau klik batang untuk melihat rincian data instansi · Scroll untuk menggeser grafik
+              Arahkan kursor atau klik batang untuk menyaring · Geser slider di bawah untuk melihat lainnya
             </span>
           </div>
         )}
@@ -294,31 +294,31 @@ export default function CappedBarChart({
               const isClickable = typeof onBarClick === 'function';
 
               return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="listitem"
-                  className={`cbc-col ${isHighlight ? 'is-highlight' : ''} ${
-                    isSelected ? 'is-selected' : ''
-                  } ${isClickable ? 'is-clickable' : ''}`}
-                  onClick={() => isClickable && onBarClick(item)}
-                  onMouseEnter={() => setHoveredKey(item.key)}
-                  onMouseLeave={() => setHoveredKey(null)}
-                  onFocus={() => setHoveredKey(item.key)}
-                  onBlur={() => setHoveredKey(null)}
-                  title={`${item.fullLabel || item.label}: ${item.valueLabel ?? val}${
-                    item.subtext ? ` (${item.subtext})` : ''
-                  }. Klik untuk menyaring data.`}
-                  aria-pressed={isClickable ? isSelected : undefined}
-                >
-                  <div className="cbc-track">
-                    <div className="cbc-bar-wrap" style={{ height: `${barHeight}%` }}>
-                      <span className="cbc-val-num">{item.valueLabel ?? val}</span>
-                      <div className="cbc-bar" />
+                <div key={item.key} role="listitem" className="cbc-col-wrap">
+                  <button
+                    type="button"
+                    className={`cbc-col ${isHighlight ? 'is-highlight' : ''} ${
+                      isSelected ? 'is-selected' : ''
+                    } ${isClickable ? 'is-clickable' : ''}`}
+                    onClick={() => isClickable && onBarClick(item)}
+                    onMouseEnter={() => setHoveredKey(item.key)}
+                    onMouseLeave={() => setHoveredKey(null)}
+                    onFocus={() => setHoveredKey(item.key)}
+                    onBlur={() => setHoveredKey(null)}
+                    title={`${item.fullLabel || item.label}: ${item.valueLabel ?? val}${
+                      item.subtext ? ` (${item.subtext})` : ''
+                    }. Klik untuk menyaring data.`}
+                    aria-pressed={isClickable ? isSelected : undefined}
+                  >
+                    <div className="cbc-track">
+                      <div className="cbc-bar-wrap" style={{ height: `${barHeight}%` }}>
+                        <span className="cbc-val-num">{item.valueLabel ?? val}</span>
+                        <div className="cbc-bar" />
+                      </div>
                     </div>
-                  </div>
-                  <span className="cbc-label">{item.label}</span>
-                </button>
+                    <span className="cbc-label">{item.label}</span>
+                  </button>
+                </div>
               );
             })}
           </div>

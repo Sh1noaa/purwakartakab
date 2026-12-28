@@ -51,7 +51,9 @@ export default function MasterEditorialSpotlight({
   const sectionRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
   const [inView, setInView] = useState(true);
   const paused = hoverPaused || userPaused || !inView;
 
@@ -111,7 +113,7 @@ export default function MasterEditorialSpotlight({
         action: () => onSelectJenis?.('OPD', true),
         photoSrc: '/assets/spotlight/taman-maya-datar.jpg',
         photoAlt: 'Taman Maya Datar Kabupaten Purwakarta',
-        photoTagTop: '2025',
+        photoTagTop: String(new Date().getFullYear()),
         photoTagSub: 'Resmi',
         photoTitle: 'Satu Pintu Data Master Daerah',
         photoSubtitle: `${opdCount} OPD, ${kecCount} Kecamatan, ${kelCount} Kelurahan, ${desaCount} Desa & ${pkmCount} Puskesmas.`,
@@ -171,12 +173,13 @@ export default function MasterEditorialSpotlight({
     [totalUnit, opdCount, kecCount, kelCount, desaCount, pkmCount, onSelectJenis, onNavigate]
   );
 
-  // Auto-cycle halus setiap 3 detik (hanya jeda saat kursor tepat di atas tumpukan kartu)
+  // Auto-cycle setiap 6.5 detik (jeda saat hover/fokus di seluruh section atau reduced-motion)
   useEffect(() => {
-    if (paused) return undefined;
+    const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (paused || reduced) return undefined;
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % cards.length);
-    }, 3000);
+    }, 6500);
     return () => window.clearInterval(timer);
   }, [paused, cards.length]);
 
@@ -196,6 +199,10 @@ export default function MasterEditorialSpotlight({
       ref={sectionRef}
       className="bento-card mspot-section"
       aria-label="Gerbang Data Instansi Daerah Kabupaten Purwakarta"
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => setHoverPaused(false)}
+      onFocusCapture={() => setHoverPaused(true)}
+      onBlurCapture={() => setHoverPaused(false)}
     >
       <div className="mspot-split">
         {/* KOLOM KIRI: Teks Editorial Sesuai Tema + Kontrol Bersih */}
@@ -246,13 +253,12 @@ export default function MasterEditorialSpotlight({
           </div>
 
           {/* Indikator Pilihan Kartu Ringkas */}
-          <div className="mspot-tabs-list" role="tablist" aria-label="Pilih sorotan data">
+          <div className="mspot-tabs-list" role="group" aria-label="Pilih sorotan data">
             {cards.map((c, idx) => (
               <button
                 key={c.id}
                 type="button"
-                role="tab"
-                aria-selected={idx === activeIdx}
+                aria-pressed={idx === activeIdx}
                 className={`mspot-tab-chip ${idx === activeIdx ? 'is-active' : ''}`}
                 onClick={() => setActiveIdx(idx)}
               >

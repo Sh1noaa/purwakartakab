@@ -20,8 +20,8 @@ import {
   formatNumber,
   formatPercent,
   toReadableName,
-  getInitials,
-  getAvatarTone,
+  formatPicDisplayName,
+  toFriendlyErrorMessage,
 } from '../utils/format.js';
 
 const LAYANAN_OPTIONS = [
@@ -55,7 +55,11 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [selectedNames, setSelectedNames] = useState([]);
 
-  const [layananFilter, setLayananFilter] = useState('all');
+  const [layananFilter, setLayananFilter] = useState(() => {
+    if (typeof window === 'undefined') return 'all';
+    const s = new URLSearchParams(window.location.search).get('sektor');
+    return LAYANAN_OPTIONS.some((o) => o.id === s) ? s : 'all';
+  });
   const [expandedRowId, setExpandedRowId] = useState(null);
 
   const [summary, setSummary] = useState({
@@ -67,6 +71,7 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
   });
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
@@ -83,18 +88,42 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
           count: Number(o.totalUrl || 0),
         }));
         setFilterItems(items);
-        setSelectedNames(items.map((i) => i.key));
+        const urlInst = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('instansi') : null;
+        const parsedInst = urlInst
+          ? urlInst.split('||').filter((n) => items.some((i) => i.key === n))
+          : [];
+        setSelectedNames(parsedInst.length > 0 ? parsedInst : items.map((i) => i.key));
         setFiltersLoaded(true);
         setError('');
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(`Gagal memuat daftar instansi: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
           setFiltersLoaded(true);
         }
       });
     return () => controller.abort();
   }, [reloadNonce]);
+
+  useEffect(() => {
+    if (!filtersLoaded) return;
+    try {
+      const url = new URL(window.location.href);
+      if (layananFilter && layananFilter !== 'all') url.searchParams.set('sektor', layananFilter);
+      else url.searchParams.delete('sektor');
+      if (filterItems.length > 0 && selectedNames.length > 0 && selectedNames.length < filterItems.length) {
+        url.searchParams.set('instansi', selectedNames.join('||'));
+      } else {
+        url.searchParams.delete('instansi');
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore
+    }
+  }, [filtersLoaded, layananFilter, selectedNames, filterItems.length]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -137,7 +166,7 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
       .catch((err) => {
         if (!controller.signal.aborted) {
           setSummaryLoading(false);
-          setError(`Gagal memuat ringkasan katalog: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
         }
       });
     return () => controller.abort();
@@ -158,12 +187,18 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
       },
       controller.signal
     )
-      .then((res) => setTableData({ ...res, loading: false }))
-      .catch(() => {
-        if (!controller.signal.aborted) setTableData((prev) => ({ ...prev, loading: false }));
+      .then((res) => {
+        setTableData({ ...res, loading: false });
+        setListError('');
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setTableData((prev) => ({ ...prev, loading: false }));
+          setListError(toFriendlyErrorMessage(err));
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, layananFilter, selectedNames, filterItems.length, searchQuery, page, tableLimit]);
+  }, [filtersLoaded, layananFilter, selectedNames, filterItems.length, searchQuery, page, tableLimit, reloadNonce]);
 
   const handleSelectedChange = useCallback((nextNames) => {
     setSelectedNames(nextNames);
@@ -288,8 +323,8 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
                 <strong className="flist-type-title">
                   {isPublik ? 'Layanan Publik' : 'Administrasi'}
                 </strong>
-                <span className="flist-sub-line" title={row.picNama}>
-                  PIC: {row.picNama || 'Belum ditetapkan'}
+                <span className="flist-sub-line" title={formatPicDisplayName(row)}>
+                  PIC: {formatPicDisplayName(row)}
                 </span>
               </div>
             </div>
@@ -359,13 +394,12 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
         <div className="page-head-controls">
           <div className="ctrl-group">
             <span className="ctrl-label">Sektor Layanan</span>
-            <div className="seg-control" role="tablist" aria-label="Pilih sektor layanan aplikasi">
+            <div className="seg-control" role="group" aria-label="Pilih sektor layanan aplikasi">
               {LAYANAN_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  role="tab"
-                  aria-selected={layananFilter === opt.id}
+                  aria-pressed={layananFilter === opt.id}
                   className={`seg-btn ${layananFilter === opt.id ? 'is-active' : ''}`}
                   onClick={() => {
                     setLayananFilter(opt.id);
@@ -444,7 +478,7 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
 
       {error && (
         <div className="alert-banner" role="alert">
-          <span>Gagal memuat data katalog. Silakan coba muat ulang.</span>
+          <span>{error}</span>
           <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
             Muat Ulang
           </button>
@@ -537,24 +571,26 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
               <p className="card-hint">Klik sektor layanan untuk menyaring seluruh panel</p>
             </div>
             <div className="mini-ring" title={`${publikPct}% merupakan Layanan Publik`}>
-              <PieChart width={56} height={56}>
-                <Pie
-                  data={kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', value: 1, color: '#E2E8F0' }]}
-                  dataKey="value"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={19}
-                  outerRadius={26}
-                  startAngle={90}
-                  endAngle={-270}
-                  stroke="none"
-                  isAnimationActive={false}
-                >
-                  {(kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', color: '#E2E8F0' }]).map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
+              <div aria-hidden="true" inert="" style={{ lineHeight: 0 }}>
+                <PieChart width={56} height={56}>
+                  <Pie
+                    data={kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', value: 1, color: '#E2E8F0' }]}
+                    dataKey="value"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={19}
+                    outerRadius={26}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="none"
+                    isAnimationActive={false}
+                  >
+                    {(kpi.totalUrl > 0 ? ringData : [{ name: 'Kosong', color: '#E2E8F0' }]).map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </div>
               <span className="mini-ring-text">{publikPct}%</span>
             </div>
           </div>
@@ -700,6 +736,8 @@ export default function KatalogAplikasiPage({ searchQuery, onSearchChange, onCle
             getCopyText={(row) => row.url}
             emptyTitle="Tidak ada aplikasi ditemukan"
             emptyDescription="Coba pilih sektor 'Semua' atau klik tombol di bawah untuk mengembalikan daftar lengkap."
+            errorMessage={listError}
+            onRetry={() => setReloadNonce((n) => n + 1)}
             suggestions={tableData.suggestions || []}
             onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}

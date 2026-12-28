@@ -21,8 +21,8 @@ import {
   formatNumber,
   formatPercent,
   toReadableName,
-  getInitials,
-  getAvatarTone,
+  formatPicDisplayName,
+  toFriendlyErrorMessage,
 } from '../utils/format.js';
 
 const TYPE_OPTIONS = [
@@ -50,11 +50,16 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState(() => {
+    if (typeof window === 'undefined') return 'all';
+    const t = new URLSearchParams(window.location.search).get('type');
+    return TYPE_OPTIONS.some((o) => o.id === t) ? t : 'all';
+  });
   const [chartMetric, setChartMetric] = useState('all');
   const [insightDismissed, setInsightDismissed] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState(null);
   const [hideOpdDetail, setHideOpdDetail] = useState(false);
+  const [opdDetailItems, setOpdDetailItems] = useState({ rows: [], loading: false });
 
   const [kpi, setKpi] = useState({
     totalOpd: 0,
@@ -67,6 +72,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
   const [chartRows, setChartRows] = useState([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
@@ -94,18 +100,42 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
           count: Number(o.totalItem || 0),
         }));
         setFilterItems(items);
-        setSelectedIds(items.map((i) => i.key));
+        const urlOpd = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('opd') : null;
+        const parsedOpdIds = urlOpd
+          ? urlOpd.split(',').map((v) => Number(v)).filter((id) => items.some((i) => i.key === id))
+          : [];
+        setSelectedIds(parsedOpdIds.length > 0 ? parsedOpdIds : items.map((i) => i.key));
         setFiltersLoaded(true);
         setError('');
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(`Gagal memuat daftar dinas/instansi: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
           setFiltersLoaded(true);
         }
       });
     return () => controller.abort();
   }, [reloadNonce]);
+
+  useEffect(() => {
+    if (!filtersLoaded) return;
+    try {
+      const url = new URL(window.location.href);
+      if (typeFilter && typeFilter !== 'all') url.searchParams.set('type', typeFilter);
+      else url.searchParams.delete('type');
+      if (filterItems.length > 0 && selectedIds.length > 0 && selectedIds.length < filterItems.length) {
+        url.searchParams.set('opd', selectedIds.join(','));
+      } else {
+        url.searchParams.delete('opd');
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore
+    }
+  }, [filtersLoaded, typeFilter, selectedIds, filterItems.length]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -147,7 +177,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
       .catch((err) => {
         if (!controller.signal.aborted) {
           setSummaryLoading(false);
-          setError(`Gagal memuat ringkasan data: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
         }
       });
     return () => controller.abort();
@@ -168,12 +198,44 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
       },
       controller.signal
     )
-      .then((res) => setTableData({ ...res, loading: false }))
-      .catch(() => {
-        if (!controller.signal.aborted) setTableData((prev) => ({ ...prev, loading: false }));
+      .then((res) => {
+        setTableData({ ...res, loading: false });
+        setListError('');
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setTableData((prev) => ({ ...prev, loading: false }));
+          setListError(toFriendlyErrorMessage(err));
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, typeFilter, selectedIds, filterItems.length, searchQuery, page, tableLimit]);
+  }, [filtersLoaded, typeFilter, selectedIds, filterItems.length, searchQuery, page, tableLimit, reloadNonce]);
+
+  // Muat seluruh item milik 1 OPD terpilih agar InlineOpdProfileCard tidak terpotong pagination/filter tipe
+  useEffect(() => {
+    if (!filtersLoaded || selectedIds.length !== 1) {
+      setOpdDetailItems({ rows: [], loading: false });
+      return undefined;
+    }
+    const controller = new AbortController();
+    setOpdDetailItems((prev) => ({ ...prev, loading: true }));
+    getSubdomainList(
+      {
+        type: 'all',
+        selectedIds,
+        allCount: filterItems.length,
+        search: '',
+        page: 1,
+        limit: 100,
+      },
+      controller.signal
+    )
+      .then((res) => setOpdDetailItems({ rows: res.rows || [], loading: false }))
+      .catch(() => {
+        if (!controller.signal.aborted) setOpdDetailItems({ rows: [], loading: false });
+      });
+    return () => controller.abort();
+  }, [filtersLoaded, selectedIds, filterItems.length, reloadNonce]);
 
   const handleSelectedChange = useCallback((nextIds) => {
     setSelectedIds(nextIds);
@@ -401,8 +463,8 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
               </span>
               <div className="flist-type-copy">
                 <strong className="flist-type-title">{isWeb ? 'Website Utama' : 'Aplikasi'}</strong>
-                <span className="flist-sub-line" title={row.picNama}>
-                  PIC: {row.picNama || 'Belum ditetapkan'}
+                <span className="flist-sub-line" title={formatPicDisplayName(row)}>
+                  PIC: {formatPicDisplayName(row)}
                 </span>
               </div>
             </div>
@@ -470,13 +532,12 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
         <div className="page-head-controls">
           <div className="ctrl-group">
             <span className="ctrl-label">Tampilkan Jenis</span>
-            <div className="seg-control" role="tablist" aria-label="Pilih jenis alamat website">
+            <div className="seg-control" role="group" aria-label="Pilih jenis alamat website">
               {TYPE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  role="tab"
-                  aria-selected={typeFilter === opt.id}
+                  aria-pressed={typeFilter === opt.id}
                   className={`seg-btn ${typeFilter === opt.id ? 'is-active' : ''}`}
                   onClick={() => handleTypeChange(opt.id)}
                 >
@@ -540,7 +601,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
 
       {error && (
         <div className="alert-banner" role="alert">
-          <span>Gagal memuat data subdomain. Silakan coba muat ulang.</span>
+          <span>{error}</span>
           <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
             Muat Ulang
           </button>
@@ -623,8 +684,8 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
         {singleOpdItem && !hideOpdDetail && (
           <InlineOpdProfileCard
             opd={singleOpdItem}
-            items={tableData.rows}
-            loadingItems={tableData.loading}
+            items={opdDetailItems.rows.length > 0 ? opdDetailItems.rows : tableData.rows}
+            loadingItems={opdDetailItems.loading}
             onClose={() => setHideOpdDetail(true)}
           />
         )}
@@ -642,7 +703,7 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
               <p className="card-hint">
                 {singleOpdItem
                   ? `Menampilkan ${singleOpdItem.singkatan || toReadableName(singleOpdItem.label)} — klik lagi untuk melihat semua dinas`
-                  : `Menampilkan seluruh ${barData.length} dinas · Scroll di area grafik atau geser slider untuk melihat semuanya`}
+                  : `Menampilkan seluruh ${barData.length} dinas · Geser slider di bawah untuk melihat semuanya`}
               </p>
             </div>
 
@@ -758,6 +819,8 @@ export default function SubdomainPage({ searchQuery, onSearchChange, onClearSear
             getCopyText={(row) => row.domainName}
             emptyTitle="Tidak ada alamat website yang cocok"
             emptyDescription="Coba hapus kata kunci pencarian atau klik tombol di bawah untuk melihat semua data."
+            errorMessage={listError}
+            onRetry={() => setReloadNonce((n) => n + 1)}
             suggestions={tableData.suggestions || []}
             onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}

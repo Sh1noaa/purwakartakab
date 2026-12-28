@@ -343,10 +343,15 @@ export default function InfoSingkatShowcase({
     resumeTimerRef.current = setTimeout(() => setIsPaused(false), 1800);
   }, []);
 
+  const [userPaused, setUserPaused] = useState(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
+
   // Animasi otomatis: Desktop (atas -> bawah + roda gigi) | Mobile (horizontal mengikuti kurva U tersenyum)
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !shouldLoop || isPaused || !isInView) return undefined;
+    const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (!el || !shouldLoop || isPaused || userPaused || !isInView || reduced) return undefined;
 
     let rafId = 0;
     let lastTs = 0;
@@ -395,7 +400,7 @@ export default function InfoSingkatShowcase({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [shouldLoop, isPaused, isInView, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
+  }, [shouldLoop, isPaused, userPaused, isInView, isMobileSmile, applyArcTransforms, rotateGearsByDelta]);
 
   // Saat user scroll/geser manual, tetap bungkus infinite loop + perbarui kurva arc real-time
   const handleContainerScroll = useCallback(() => {
@@ -479,42 +484,6 @@ export default function InfoSingkatShowcase({
               )}
             </p>
 
-            {/* Kolom Pencarian Pill Persis Referensi */}
-            <div className="info-showcase-search">
-              <input
-                type="search"
-                className="info-showcase-input"
-                value={tickerQuery}
-                onChange={(e) => setTickerQuery(e.target.value)}
-                placeholder="Cari dinas..."
-                aria-label="Cari dinas atau instansi"
-              />
-              {tickerQuery ? (
-                <button
-                  type="button"
-                  className="info-showcase-clear"
-                  onClick={() => setTickerQuery('')}
-                  aria-label="Hapus pencarian"
-                >
-                  ×
-                </button>
-              ) : (
-                <svg
-                  className="info-showcase-search-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-                </svg>
-              )}
-            </div>
-
             {/* Pintasan Kebutuhan Layanan Cepat (Minimalis) */}
             {topics.length > 0 && (
               <div className="info-showcase-topics">
@@ -583,12 +552,24 @@ export default function InfoSingkatShowcase({
             </div>
           </div>
 
-          {/* Kolom Kanan: Orbital Arc Logo List (Melengkung, Tidak Sejajar, Auto Atas */}
+          {/* Kolom Kanan: Orbital Arc Logo List */}
           <div
             className="info-showcase-right"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
           >
+            {shouldLoop && (
+              <button
+                type="button"
+                className={`info-showcase-pause-btn ${userPaused ? 'is-paused' : ''}`}
+                onClick={() => setUserPaused((v) => !v)}
+                aria-pressed={userPaused}
+                aria-label={userPaused ? 'Lanjutkan putaran logo dinas' : 'Jeda putaran logo dinas'}
+                title={userPaused ? 'Lanjutkan putaran' : 'Jeda putaran'}
+              >
+                {userPaused ? '▶ Putar' : '⏸ Jeda'}
+              </button>
+            )}
             <div
               ref={scrollerRef}
               className={`dinas-arc-viewport ${isMobileSmile ? 'is-smile-u' : ''} ${!shouldLoop ? 'is-centered' : ''}`}
@@ -597,16 +578,16 @@ export default function InfoSingkatShowcase({
               onTouchStart={pauseTemporarily}
               role="region"
               aria-label="Daftar instansi Pemerintah Kabupaten Purwakarta"
-              tabIndex={0}
             >
               {renderedItems.length === 0 ? (
                 <div className="dinas-ticker-empty">
-                  Tidak ada dinas yang cocok dengan “{tickerQuery}”
+                  Tidak ada dinas yang tersedia
                 </div>
               ) : (
                 <ul className="dinas-arc-list" role="list">
                   {renderedItems.map((item, index) => {
                     const isActive = singleOpdItem?.key === item.id;
+                    const isClone = shouldLoop && (index < tickerItems.length || index >= tickerItems.length * 2);
                     return (
                       <li
                         key={`${item.id}-${index}`}
@@ -614,11 +595,13 @@ export default function InfoSingkatShowcase({
                           itemRefs.current[index] = node;
                         }}
                         className="dinas-arc-item"
+                        aria-hidden={isClone || undefined}
                       >
                         <button
                           type="button"
                           className={`dinas-arc-btn ${isActive ? 'is-active' : ''}`}
                           onClick={() => onToggleOpd?.(item.id)}
+                          tabIndex={isClone ? -1 : undefined}
                           title={`${item.fullName} · ${item.totalDomain} website utama, ${item.totalSubdomain} aplikasi`}
                         >
                           <span className="dinas-arc-logo-wrap" aria-hidden="true">

@@ -168,7 +168,7 @@ export default function MasterFolderGrid({
       <div className="mfolder-section-head">
         <h2 className="flist-section-title">Kategori Data Master</h2>
         <p className="flist-section-hint">
-          Pilih folder kategori di bawah untuk melihat daftar <strong>OPD, Kecamatan, Kelurahan, Desa, atau Puskesmas</strong> Kabupaten Purwakarta
+          Pilih folder kategori di bawah untuk melihat daftar <strong>OPD (Dinas &amp; Badan), Kecamatan, Kelurahan, Desa, atau Puskesmas</strong> Kabupaten Purwakarta
         </p>
       </div>
 
@@ -180,24 +180,23 @@ export default function MasterFolderGrid({
           const isOpd = folder.key === 'OPD';
 
           return (
-            <button
-              key={folder.key}
-              ref={isOpd ? opdCardRef : undefined}
-              type="button"
-              role="listitem"
-              className={[
-                'mfolder-card',
-                `is-tone-${folder.tone}`,
-                isActive ? 'is-active' : '',
-                isEmpty ? 'is-empty' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style={{ '--folder-delay': `${index * 65}ms` }}
-              onClick={() => onSelectJenis?.(isActive ? 'all' : folder.key)}
-              aria-pressed={isActive}
-              title={folder.desc}
-            >
+            <div key={folder.key} role="listitem" className="mfolder-item">
+              <button
+                ref={isOpd ? opdCardRef : undefined}
+                type="button"
+                className={[
+                  'mfolder-card',
+                  `is-tone-${folder.tone}`,
+                  isActive ? 'is-active' : '',
+                  isEmpty ? 'is-empty' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{ '--folder-delay': `${index * 65}ms` }}
+                onClick={() => onSelectJenis?.(isActive ? 'all' : folder.key)}
+                aria-pressed={isActive}
+                title={folder.desc}
+              >
               {/* Wadah Folder 3D Kaca Buram */}
               <div
                 ref={isOpd ? opdStageRef : undefined}
@@ -254,7 +253,8 @@ export default function MasterFolderGrid({
                   <span className="mfolder-pill-arrow" aria-hidden="true">→</span>
                 </span>
               </div>
-            </button>
+              </button>
+            </div>
           );
         })}
       </div>

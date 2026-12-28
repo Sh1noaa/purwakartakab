@@ -7,7 +7,7 @@ import CopyButton from '../components/CopyButton.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
 import FloatingResetButton from '../components/FloatingResetButton.jsx';
 import { getOpdLogo, getPuskesmasLogo, DEFAULT_DINAS_LOGO, DEFAULT_PUSKESMAS_LOGO } from '../utils/opdLogos.js';
-import { toSafeExternalUrl } from '../utils/format.js';
+import { toSafeExternalUrl, toFriendlyErrorMessage } from '../utils/format.js';
 import { useResponsiveLimit } from '../utils/useResponsiveLimit.js';
 
 const JENIS_TABS = [
@@ -67,11 +67,10 @@ function getKecColorStyle(label = '') {
 function getSubJenisMeta(subJenis = '', jenis = '') {
   const key = String(subJenis || jenis || '').trim().toLowerCase();
   if (key.startsWith('kec.')) {
-    const c = getKecColorStyle(key);
     return {
       tone: 'is-desa-kec',
       icon: 'pin',
-      style: { backgroundColor: c.bg, color: c.fg, borderColor: c.border },
+      style: { backgroundColor: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' },
     };
   }
   if (key === 'dinas') return { tone: 'is-dinas', icon: 'building' };
@@ -230,6 +229,7 @@ export default function DataMasterPage({
     loading: true,
   });
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
   // Latar belakang putih polos khusus Data Master agar landing utama menyatu tanpa border
@@ -288,7 +288,7 @@ export default function DataMasterPage({
       .catch((err) => {
         if (!controller.signal.aborted) {
           setSummary((prev) => ({ ...prev, loading: false }));
-          setError(`Gagal memuat ringkasan Data Master: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
         }
       });
     return () => controller.abort();
@@ -308,14 +308,18 @@ export default function DataMasterPage({
       },
       controller.signal
     )
-      .then((res) => setTableData({ ...res, loading: false }))
-      .catch(() => {
+      .then((res) => {
+        setTableData({ ...res, loading: false });
+        setListError('');
+      })
+      .catch((err) => {
         if (!controller.signal.aborted) {
           setTableData((prev) => ({ ...prev, loading: false }));
+          setListError(toFriendlyErrorMessage(err));
         }
       });
     return () => controller.abort();
-  }, [jenisFilter, subJenisFilter, searchQuery, page, tableLimit]);
+  }, [jenisFilter, subJenisFilter, searchQuery, page, tableLimit, reloadNonce]);
 
   const scrollToTableSmooth = useCallback(() => {
     requestAnimationFrame(() => {
@@ -572,7 +576,7 @@ export default function DataMasterPage({
                 </svg>
               </button>
 
-              <div className="mfilter-dropdown" role="region" aria-label="Pilihan kategori data master">
+              <div className="mfilter-dropdown" role="region" aria-label="Pilihan kategori data master" inert={!filterOpen}>
                 <div className="mfilter-dropdown-inner">
                   <div className="mfilter-group-title">Pilih Jenis Data Master</div>
                   <div className="mfilter-options-grid" role="listbox" aria-label="Jenis data master">
@@ -677,6 +681,8 @@ export default function DataMasterPage({
             onPageChange={(p) => setPage(p)}
             emptyTitle="Tidak ada data master yang cocok"
             emptyDescription="Coba ubah filter jenis atau hapus kata kunci pencarian."
+            errorMessage={listError}
+            onRetry={() => setReloadNonce((n) => n + 1)}
             suggestions={tableData.suggestions || []}
             onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}

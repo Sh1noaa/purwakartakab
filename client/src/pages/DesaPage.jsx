@@ -15,6 +15,8 @@ import { getDesaFilters, getDesaSummary, getDesaList } from '../services/api.js'
 import {
   formatNumber,
   toReadableName,
+  formatPicDisplayName,
+  toFriendlyErrorMessage,
 } from '../utils/format.js';
 
 export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, resetSignal, onRequestReset, onNavigate }) {
@@ -33,6 +35,7 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
   const [kecChart, setKecChart] = useState([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [page, setPage] = useState(1);
@@ -49,18 +52,40 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
           count: Number(k.totalDesa || 0),
         }));
         setFilterItems(items);
-        setSelectedKec(items.map((i) => i.key));
+        const urlKec = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('kec') : null;
+        const parsedKec = urlKec
+          ? urlKec.split(',').filter((k) => items.some((i) => i.key === k))
+          : [];
+        setSelectedKec(parsedKec.length > 0 ? parsedKec : items.map((i) => i.key));
         setFiltersLoaded(true);
         setError('');
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(`Gagal memuat daftar kecamatan: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
           setFiltersLoaded(true);
         }
       });
     return () => controller.abort();
   }, [reloadNonce]);
+
+  useEffect(() => {
+    if (!filtersLoaded) return;
+    try {
+      const url = new URL(window.location.href);
+      if (filterItems.length > 0 && selectedKec.length > 0 && selectedKec.length < filterItems.length) {
+        url.searchParams.set('kec', selectedKec.join(','));
+      } else {
+        url.searchParams.delete('kec');
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore
+    }
+  }, [filtersLoaded, selectedKec, filterItems.length]);
 
   useEffect(() => {
     if (resetSignal === 0 || !filtersLoaded) return;
@@ -96,7 +121,7 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
       .catch((err) => {
         if (!controller.signal.aborted) {
           setSummaryLoading(false);
-          setError(`Gagal memuat ringkasan Desa.id: ${err.message}`);
+          setError(toFriendlyErrorMessage(err));
         }
       });
     return () => controller.abort();
@@ -116,12 +141,18 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
       },
       controller.signal
     )
-      .then((res) => setTableData({ ...res, loading: false }))
-      .catch(() => {
-        if (!controller.signal.aborted) setTableData((prev) => ({ ...prev, loading: false }));
+      .then((res) => {
+        setTableData({ ...res, loading: false });
+        setListError('');
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setTableData((prev) => ({ ...prev, loading: false }));
+          setListError(toFriendlyErrorMessage(err));
+        }
       });
     return () => controller.abort();
-  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery, page, tableLimit]);
+  }, [filtersLoaded, selectedKec, filterItems.length, searchQuery, page, tableLimit, reloadNonce]);
 
   const singleKec = selectedKec.length === 1 ? selectedKec[0] : null;
 
@@ -217,8 +248,8 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
             </span>
             <div className="flist-type-copy">
               <strong className="flist-type-title">{toReadableName(row.keterangan || 'Website Desa')}</strong>
-              <span className="flist-sub-line" title={row.picSource === 'dummy' ? 'Belum diverifikasi' : row.picNama}>
-                PIC: {row.picSource === 'dummy' ? 'Belum diverifikasi' : (row.picNama || 'Belum ditetapkan')}
+              <span className="flist-sub-line" title={formatPicDisplayName(row)}>
+                PIC: {formatPicDisplayName(row)}
               </span>
             </div>
           </div>
@@ -325,7 +356,7 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
 
       {error && (
         <div className="alert-banner" role="alert">
-          <span>Gagal memuat data domain desa. Silakan coba muat ulang.</span>
+          <span>{error}</span>
           <button type="button" className="alert-retry-btn" onClick={() => setReloadNonce((n) => n + 1)}>
             Muat Ulang
           </button>
@@ -407,7 +438,7 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
               <p className="card-hint">
                 {singleKec
                   ? `Menampilkan Kec. ${toReadableName(singleKec)} — klik lagi untuk melihat semua kecamatan`
-                  : `Menampilkan seluruh ${barData.length} kecamatan · Scroll di area grafik atau geser slider untuk melihat semuanya`}
+                  : `Menampilkan seluruh ${barData.length} kecamatan · Geser slider di bawah untuk melihat semuanya`}
               </p>
             </div>
             {singleKec && (
@@ -462,6 +493,8 @@ export default function DesaPage({ searchQuery, onSearchChange, onClearSearch, r
             getCopyText={(row) => row.domainDesa}
             emptyTitle="Tidak ada data desa yang cocok"
             emptyDescription="Coba hapus filter atau kata kunci pencarian untuk melihat seluruh desa."
+            errorMessage={listError}
+            onRetry={() => setReloadNonce((n) => n + 1)}
             suggestions={tableData.suggestions || []}
             onSelectSuggestion={onSearchChange}
             onResetFilter={isFiltered ? onRequestReset : undefined}

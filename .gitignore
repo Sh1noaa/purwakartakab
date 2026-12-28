@@ -23,3 +23,5 @@ client/dist/
 .playwright-mcp/
 .DS_Store
 Thumbs.db
+
+.impeccable/

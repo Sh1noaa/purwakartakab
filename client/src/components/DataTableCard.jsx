@@ -14,6 +14,8 @@ export default function DataTableCard({
   onPageChange,
   emptyTitle = 'Tidak ada data',
   emptyDescription = 'Coba ubah filter atau kata kunci pencarian.',
+  errorMessage = '',
+  onRetry,
   suggestions = [],
   onSelectSuggestion,
   onResetFilter,
@@ -33,15 +35,6 @@ export default function DataTableCard({
   const colTemplate =
     gridTemplate ||
     `${columns.map((c) => c.width || 'minmax(0, 1fr)').join(' ')}${isExpandable ? ' auto' : ''}`;
-
-  const handleRowKeyDown = (e, row) => {
-    if (!isExpandable) return;
-    if (e.key === 'Enter' || e.key === ' ') {
-      if (e.target.closest('a, button, input')) return;
-      e.preventDefault();
-      onRowClick(row);
-    }
-  };
 
   const handleRowMouseClick = (e, row) => {
     if (!isExpandable) return;
@@ -80,6 +73,16 @@ export default function DataTableCard({
               <span className="skeleton sk-line" style={{ width: '18%' }} />
             </div>
           ))
+        ) : errorMessage ? (
+          <div className="flist-empty flist-error-state" role="alert">
+            <p className="tbl-empty-title">Gagal memuat daftar data</p>
+            <p className="tbl-empty-desc">{errorMessage}</p>
+            {typeof onRetry === 'function' && (
+              <button type="button" className="btn-soft btn-sm" onClick={onRetry}>
+                Coba Muat Ulang
+              </button>
+            )}
+          </div>
         ) : rows.length === 0 ? (
           <div className="flist-empty" role="status">
             <p className="tbl-empty-title">{emptyTitle}</p>
@@ -133,6 +136,7 @@ export default function DataTableCard({
                         col.align === 'right' ? 'is-right' : col.align === 'center' ? 'is-center' : ''
                       }`}
                     >
+                      {col.label && <span className="sr-only">{col.label}: </span>}
                       {col.render ? col.render(row, startIdx + idx) : row[col.key]}
                     </div>
                   ))}
@@ -175,7 +179,7 @@ export default function DataTableCard({
 
       {/* Footer Paginasi Rapi */}
       <div className="tbl-footer flist-footer">
-        <span className="tbl-range">
+        <span className="tbl-range" role="status" aria-live="polite">
           {total === 0 ? (
             'Menampilkan 0 data'
           ) : (

@@ -61,6 +61,26 @@ export function toSafeExternalUrl(raw) {
   return `https://${cleaned}`;
 }
 
+export function formatPicDisplayName(row) {
+  if (!row || row.picSource === 'dummy') return 'Belum diverifikasi';
+  const name = String(row.picNama || '').trim();
+  return name && name !== '-' ? name : 'Belum ditetapkan';
+}
+
+export function toFriendlyErrorMessage(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'Koneksi internet terputus. Periksa jaringan Anda lalu tekan Coba Muat Ulang.';
+  }
+  const msg = String(err?.message || '').toLowerCase();
+  if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+    return 'Server sedang tidak dapat dijangkau. Periksa koneksi Anda dan coba muat ulang beberapa saat lagi.';
+  }
+  if (msg.includes('429')) {
+    return 'Permintaan terlalu cepat. Tunggu sebentar lalu tekan Coba Muat Ulang.';
+  }
+  return 'Data belum berhasil dimuat dari server. Silakan tekan Coba Muat Ulang.';
+}
+
 export function exportToCsv(filename, columns, rows) {
   const escapeCell = (val) => {
     let str = val === null || val === undefined ? '' : String(val);

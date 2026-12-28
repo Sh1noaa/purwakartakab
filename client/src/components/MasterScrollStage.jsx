@@ -324,11 +324,13 @@ export default function MasterScrollStage({
         introCopyRef.current.style.opacity = introFade.toFixed(3);
         introCopyRef.current.style.transform = `translate3d(0, ${introLift.toFixed(1)}px, 0)`;
         introCopyRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
+        introCopyRef.current.inert = introFade <= 0.25;
       }
       if (introFootRef.current) {
         introFootRef.current.style.opacity = introFade.toFixed(3);
         introFootRef.current.style.transform = `translate3d(0, ${(introLift * 0.75).toFixed(1)}px, 0)`;
         introFootRef.current.style.pointerEvents = introFade > 0.25 ? 'auto' : 'none';
+        introFootRef.current.inert = introFade <= 0.25;
       }
       if (scrollHintRef.current) {
         const hintAlpha = (1 - easeOutCubic(mapRange(p, 0.0, 0.14))) * easeOutCubic(mapRange(introT, 0.7, 1.0));
@@ -342,6 +344,7 @@ export default function MasterScrollStage({
         foldersLayerRef.current.style.opacity = foldersInT.toFixed(3);
         foldersLayerRef.current.style.transform = `translate3d(0, ${folderY.toFixed(1)}px, 0) scale(${folderScale.toFixed(4)})`;
         foldersLayerRef.current.style.pointerEvents = foldersInT > 0.65 ? 'auto' : 'none';
+        foldersLayerRef.current.inert = foldersInT <= 0.65;
       }
 
       // 3. 7 Kartu Logo OPD (Mekar <-> Kumpul <-> Meluncur Melengkung Masuk/Keluar Folder OPD)
@@ -485,6 +488,14 @@ export default function MasterScrollStage({
             <ul className="mstage-instant-list">
               {topRows.map((row) => {
                 const extHref = row.domain ? toSafeExternalUrl(row.domain) : null;
+                const actionHint =
+                  row.jenis === 'OPD'
+                    ? 'Subdomain →'
+                    : row.jenis === 'Kecamatan'
+                    ? 'Desa.id →'
+                    : extHref
+                    ? 'Buka Web ↗'
+                    : 'Lihat ↓';
                 return (
                   <li key={row.id || row.namaInstansi} className="mstage-instant-item">
                     <button
@@ -506,7 +517,7 @@ export default function MasterScrollStage({
                       <span className="mstage-instant-name">{row.namaInstansi}</span>
                       <span className="mstage-instant-meta">
                         <span className="mstage-instant-badge">{row.jenis}</span>
-                        <span>{row.subJenis || row.singkatan || ''}</span>
+                        <span className="mstage-instant-action">{actionHint}</span>
                       </span>
                     </button>
                   </li>
@@ -558,13 +569,11 @@ export default function MasterScrollStage({
             {HERO_OPD_CARDS.slice(1, 6).map((card, i) => (
               <div
                 key={card.abbr}
-                className="mstage-opd-card is-mobile"
+                className={`mstage-opd-card is-mobile ${i === 2 ? 'is-center' : ''}`}
                 style={{
-                  zIndex: 10 + (2 - Math.abs(i - 2)),
                   '--m-idx': i,
-                  '--m-offset': `${(i - 2) * 48}px`,
-                  '--m-rot': `${(i - 2) * 7}deg`,
-                  '--m-y': `${Math.abs(i - 2) * 7}px`,
+                  '--m-rot': `${(i - 2) * 3.5}deg`,
+                  '--m-y': `${Math.abs(i - 2) * 6}px`,
                 }}
               >
                 <div className="mstage-opd-logo-frame is-mobile">

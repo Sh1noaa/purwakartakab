@@ -67,6 +67,7 @@ export default function TopNavBar({
 }) {
   const current = PAGES.find((p) => p.id === activePage) || PAGES[0];
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobilePastHero, setMobilePastHero] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef(null);
   const headerRef = useRef(null);
@@ -115,12 +116,13 @@ export default function TopNavBar({
     let rafId = null;
     const updateScroll = () => {
       rafId = null;
-      // Di HP / tablet (<= 880px), navbar tetap normal menempel di atas tanpa efek kapsul mengambang
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
       if (window.innerWidth <= 880) {
         setIsScrolled(false);
+        setMobilePastHero(y > 320);
         return;
       }
-      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      setMobilePastHero(false);
       setIsScrolled((prev) => (prev ? y > 12 : y > 24));
     };
 
@@ -140,7 +142,7 @@ export default function TopNavBar({
     };
   }, []);
 
-  const isMasterTop = hideSearchAtTop && !isScrolled;
+  const isMasterTop = hideSearchAtTop && !isScrolled && !mobilePastHero;
 
   return (
     <header
@@ -148,6 +150,9 @@ export default function TopNavBar({
       className={`nav-header ${isScrolled ? 'is-scrolled' : ''} ${isMasterTop ? 'is-master-top' : ''} ${mobileMenuOpen ? 'is-mobile-open' : ''}`}
       role="banner"
     >
+      <a href="#main-content" className="skip-link">
+        Langsung ke konten utama
+      </a>
       <div className="nav-inner">
         {/* Kiri: Logo Diskominfo Purwakarta HD */}
         <button
@@ -241,14 +246,15 @@ export default function TopNavBar({
             className={`nav-icon-btn nav-help-btn ${showGuide ? 'is-active' : ''}`}
             onClick={onToggleGuide}
             aria-pressed={showGuide}
-            aria-label="Tampilkan atau sembunyikan panduan singkat"
+            aria-label="Panduan cara pakai portal"
             title={showGuide ? 'Sembunyikan panduan cara pakai' : 'Tampilkan panduan cara pakai'}
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" />
               <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.1-2.5 3.6" strokeLinecap="round" />
               <circle cx="12" cy="17" r="0.8" fill="currentColor" />
             </svg>
+            <span className="nav-help-label">Panduan</span>
           </button>
 
           <div
