@@ -1,0 +1,43 @@
+image: node:20-alpine
+
+stages:
+  - test
+  - build
+
+variables:
+  NODE_ENV: test
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - server/node_modules/
+    - client/node_modules/
+
+server_test:
+  stage: test
+  script:
+    - cd server
+    - npm ci || npm install
+    - npm test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+
+client_build:
+  stage: build
+  needs:
+    - server_test
+  script:
+    - cd client
+    - npm ci || npm install
+    - npm run build
+  artifacts:
+    name: "dashboard-purwakarta-dist-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - client/dist/
+    expire_in: 7 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
