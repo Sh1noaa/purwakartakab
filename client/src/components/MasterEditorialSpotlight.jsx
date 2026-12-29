@@ -399,34 +399,25 @@ export default function MasterEditorialSpotlight({
                 </div>
               );
 
-              if (isActive || isHidden) {
-                return (
-                  <article
-                    key={card.id}
-                    ref={(el) => {
-                      stackCardRefs.current[idx] = el;
-                    }}
-                    className={cardClassName}
-                    aria-hidden={isHidden || undefined}
-                  >
-                    {cardContent}
-                  </article>
-                );
-              }
-
               return (
-                <button
+                <article
                   key={card.id}
                   ref={(el) => {
                     stackCardRefs.current[idx] = el;
                   }}
-                  type="button"
                   className={cardClassName}
-                  aria-label={`Tampilkan sorotan ${card.shortTitle}`}
-                  onClick={() => setActiveIdx(idx)}
+                  aria-hidden={isHidden || undefined}
                 >
                   {cardContent}
-                </button>
+                  {!isActive && !isHidden && (
+                    <button
+                      type="button"
+                      className="mstack-slot-trigger"
+                      aria-label={`Tampilkan sorotan ${card.shortTitle}`}
+                      onClick={() => setActiveIdx(idx)}
+                    />
+                  )}
+                </article>
               );
             })}
           </div>

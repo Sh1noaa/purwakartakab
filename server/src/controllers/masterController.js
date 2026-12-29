@@ -20,6 +20,93 @@ function toTitleCase(str = '') {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function normKey(str = '') {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+async function attachDirectoryLinks(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return rows;
+
+  const [[subRows], [katRows], [desaRows]] = await Promise.all([
+    pool.query(`
+      SELECT o.nama_opd AS namaOpd, o.singkatan, COUNT(s.id) AS cnt
+      FROM opd o
+      LEFT JOIN subdomains s ON s.opd_id = o.id
+      GROUP BY o.id
+    `),
+    pool.query(`
+      SELECT k.nama_aplikasi AS namaAplikasi, COUNT(k.id) AS cnt, MAX(o.singkatan) AS singkatan
+      FROM katalog_aplikasi k
+      LEFT JOIN opd o ON o.id = k.opd_id
+      GROUP BY k.nama_aplikasi
+    `),
+    pool.query(`
+      SELECT kecamatan, COUNT(id) AS cnt
+      FROM desa_domains
+      GROUP BY kecamatan
+    `),
+  ]);
+
+  const subByKey = new Map();
+  for (const r of subRows) {
+    const cnt = Number(r.cnt || 0);
+    if (cnt <= 0) continue;
+    const entry = { count: cnt, query: r.singkatan || r.namaOpd };
+    if (r.singkatan) subByKey.set(normKey(r.singkatan), entry);
+    if (r.namaOpd) subByKey.set(normKey(r.namaOpd), entry);
+  }
+
+  const katByKey = new Map();
+  for (const r of katRows) {
+    const cnt = Number(r.cnt || 0);
+    if (cnt <= 0) continue;
+    const entry = { count: cnt, query: r.singkatan || r.namaAplikasi };
+    if (r.singkatan) katByKey.set(normKey(r.singkatan), entry);
+    if (r.namaAplikasi) katByKey.set(normKey(r.namaAplikasi), entry);
+  }
+
+  const desaByKec = new Map();
+  for (const r of desaRows) {
+    const cnt = Number(r.cnt || 0);
+    if (cnt <= 0 || !r.kecamatan) continue;
+    desaByKec.set(normKey(r.kecamatan), { count: cnt, query: toTitleCase(r.kecamatan) });
+  }
+
+  return rows.map((row) => {
+    const kSing = normKey(row.singkatan);
+    const kNama = normKey(row.namaInstansi);
+    const kecClean = normKey(
+      String(row.jenis === 'Desa' ? row.subJenis || row.singkatan : row.namaInstansi || '').replace(/^kec(?:amatan)?\.?\s*/i, '')
+    );
+
+    const subdomain =
+      (kSing && subByKey.get(kSing)) ||
+      (kNama && subByKey.get(kNama)) ||
+      (kecClean && subByKey.get(normKey(`kec ${kecClean}`))) ||
+      { count: 0, query: '' };
+
+    const katalog =
+      (kSing && katByKey.get(kSing)) ||
+      (kNama && katByKey.get(kNama)) ||
+      { count: 0, query: '' };
+
+    let desa = { count: 0, query: '' };
+    if (row.jenis === 'Desa') {
+      desa = { count: 1, query: String(row.namaInstansi || '').replace(/^Desa\s+/i, '').trim() };
+    } else if (row.jenis === 'Kecamatan' && kecClean && desaByKec.has(kecClean)) {
+      desa = desaByKec.get(kecClean);
+    }
+
+    return {
+      ...row,
+      links: { subdomain, katalog, desa },
+    };
+  });
+}
+
 // GET /api/master/summary?search=...
 export async function getMasterSummary(req, res, next) {
   try {
@@ -157,14 +244,15 @@ export async function getMasterList(req, res, next) {
             4
           );
         }
+        const enrichedDesaRows = await attachDirectoryLinks(rows);
         return res.json({
           ok: true,
           page,
           limit,
           total,
           from: total === 0 ? 0 : offset + 1,
-          to: Math.min(offset + rows.length, total),
-          rows,
+          to: Math.min(offset + enrichedDesaRows.length, total),
+          rows: enrichedDesaRows,
           suggestions,
         });
       }
@@ -236,14 +324,16 @@ export async function getMasterList(req, res, next) {
       suggestions = findFuzzySuggestions(search, candidates, 4);
     }
 
+    const enrichedRows = await attachDirectoryLinks(rows);
+
     return res.json({
       ok: true,
       page,
       limit,
       total,
       from: total === 0 ? 0 : offset + 1,
-      to: Math.min(offset + rows.length, total),
-      rows,
+      to: Math.min(offset + enrichedRows.length, total),
+      rows: enrichedRows,
       suggestions,
     });
   } catch (err) {

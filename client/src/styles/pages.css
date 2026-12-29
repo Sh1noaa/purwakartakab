@@ -2460,44 +2460,214 @@
   border-color: rgba(5, 150, 105, 0.48);
 }
 
-.master-jenis-pill.is-blue { background: #dbeafe; color: #083363; }
-.master-jenis-pill.is-cyan { background: #cffafe; color: #164e63; }
-.master-jenis-pill.is-amber { background: #fef0c7; color: #78350f; }
-.master-jenis-pill.is-green { background: #d1fae5; color: #064e3b; }
-.master-jenis-pill.is-violet { background: #ede9fe; color: #3b0764; }
+.master-dir-trigger {
+  border-radius: 6px;
+  gap: 0.34rem;
+}
 
-/* Marker pembeda sub-kategori unit */
+.master-dir-trigger.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.master-dir-trigger.is-muted {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #52525b;
+}
+
+.master-dir-trigger.is-muted:hover {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.25);
+  color: #18181b;
+}
+
+.master-dir-caret {
+  transition: transform 0.18s ease;
+}
+
+.master-dir-caret.is-open {
+  transform: rotate(180deg);
+}
+
+.master-dir-popover {
+  position: fixed;
+  z-index: 120;
+  width: 264px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08);
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.master-dir-popover.is-above {
+  transform: translateY(-100%);
+}
+
+.master-dir-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.25rem 0.45rem 0.45rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.master-dir-head strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #09090b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.master-dir-head span {
+  font-size: 0.78rem;
+  color: #52525b;
+}
+
+.master-dir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.master-dir-item {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  font-size: 0.84rem;
+}
+
+.master-dir-item.is-available {
+  cursor: pointer;
+  color: #09090b;
+  font-weight: 600;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.master-dir-item.is-available.is-blue:hover {
+  background: #eff6ff;
+  border-color: rgba(29, 99, 237, 0.25);
+  color: #1d4ed8;
+}
+
+.master-dir-item.is-available.is-violet:hover {
+  background: #f5f3ff;
+  border-color: rgba(109, 40, 217, 0.25);
+  color: #6d28d9;
+}
+
+.master-dir-item.is-available.is-green:hover {
+  background: #ecfdf5;
+  border-color: rgba(4, 120, 87, 0.25);
+  color: #047857;
+}
+
+.master-dir-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.master-dir-item.is-violet .master-dir-item-meta { color: #6d28d9; }
+.master-dir-item.is-green .master-dir-item-meta { color: #047857; }
+
+.master-dir-item.is-empty {
+  color: #71717a;
+  background: #f8fafc;
+  cursor: default;
+}
+
+.master-dir-item-empty {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: #71717a;
+  white-space: nowrap;
+}
+
+.master-jenis-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #1e293b;
+  width: fit-content;
+}
+
+.master-jenis-pill.is-blue { background: #f8fafc; color: #0f3d7a; border-color: rgba(29, 99, 237, 0.25); }
+.master-jenis-pill.is-cyan { background: #f8fafc; color: #115e59; border-color: rgba(13, 148, 136, 0.28); }
+.master-jenis-pill.is-amber { background: #f8fafc; color: #92400e; border-color: rgba(217, 119, 6, 0.3); }
+.master-jenis-pill.is-green { background: #f8fafc; color: #166534; border-color: rgba(22, 163, 74, 0.28); }
+.master-jenis-pill.is-violet { background: #f8fafc; color: #5b21b6; border-color: rgba(124, 58, 237, 0.28); }
+
+/* Tag arsitektural kotak dengan garis aksen kiri (non-pill) */
 .master-sub-marker {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.28rem 0.72rem 0.28rem 0.56rem;
-  border-radius: 999px;
+  justify-content: flex-start;
+  gap: 0.42rem;
+  padding: 0.26rem 0.62rem 0.26rem 0.52rem;
+  border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 700;
-  border: 1px solid transparent;
+  letter-spacing: -0.01em;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-left: 3.5px solid var(--marker-accent, #2563eb);
+  color: #18181b;
   width: fit-content;
   white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.master-sub-marker svg {
+  color: var(--marker-accent, #2563eb);
+  flex-shrink: 0;
 }
 
 .master-sub-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  border-radius: 2px;
+  background: var(--marker-accent, currentColor);
   flex-shrink: 0;
 }
 
-.master-sub-marker.is-dinas { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
-.master-sub-marker.is-badan { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
-.master-sub-marker.is-sekretariat { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
-.master-sub-marker.is-inspektorat { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
-.master-sub-marker.is-rsud { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
-.master-sub-marker.is-satpol { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
-.master-sub-marker.is-kecamatan { background: #cffafe; color: #155e75; border-color: #67e8f9; }
-.master-sub-marker.is-kelurahan { background: #fef9c3; color: #854d0e; border-color: #fde047; }
-.master-sub-marker.is-desa-kec { background: #dcfce7; color: #166534; border-color: #86efac; }
-.master-sub-marker.is-puskesmas { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+.master-sub-marker.is-dinas { --marker-accent: #1d4ed8; }
+.master-sub-marker.is-badan { --marker-accent: #6d28d9; }
+.master-sub-marker.is-sekretariat { --marker-accent: #334155; }
+.master-sub-marker.is-inspektorat { --marker-accent: #b45309; }
+.master-sub-marker.is-rsud { --marker-accent: #be123c; }
+.master-sub-marker.is-satpol { --marker-accent: #c2410c; }
+.master-sub-marker.is-kecamatan { --marker-accent: #0f766e; }
+.master-sub-marker.is-kelurahan { --marker-accent: #a16207; }
+.master-sub-marker.is-desa-kec { --marker-accent: #15803d; }
+.master-sub-marker.is-puskesmas { --marker-accent: #7e22ce; }
 
 /* Sub-filter pills untuk OPD (Dinas, Badan, Sekretariat, dll.) */
 .master-sub-pills {
@@ -4312,12 +4482,22 @@ body.is-master-page .flist-section-hint {
   transform: translateY(0);
 }
 
-button.mstack-card {
-  font: inherit;
-  color: inherit;
-  text-align: left;
+.mstack-slot-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
   padding: 0;
-  appearance: none;
+  cursor: pointer;
+  z-index: 8;
+  border-radius: inherit;
+}
+
+.mstack-slot-trigger:focus-visible {
+  outline: 2.5px solid var(--brand-blue);
+  outline-offset: -3px;
 }
 
 .mstack-panel-icon.is-health {

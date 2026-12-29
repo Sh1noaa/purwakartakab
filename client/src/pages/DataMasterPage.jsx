@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { getMasterSummary, getMasterList } from '../services/api.js';
 import MasterScrollStage from '../components/MasterScrollStage.jsx';
 import MasterEditorialSpotlight from '../components/MasterEditorialSpotlight.jsx';
+import MasterLinksPopover from '../components/MasterLinksPopover.jsx';
 import DataTableCard from '../components/DataTableCard.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ClosingLogoMarquee from '../components/ClosingLogoMarquee.jsx';
@@ -67,10 +68,11 @@ function getKecColorStyle(label = '') {
 function getSubJenisMeta(subJenis = '', jenis = '') {
   const key = String(subJenis || jenis || '').trim().toLowerCase();
   if (key.startsWith('kec.')) {
+    const kecTone = getKecColorStyle(subJenis);
     return {
       tone: 'is-desa-kec',
       icon: 'pin',
-      style: { backgroundColor: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' },
+      style: { '--marker-accent': kecTone.fg },
     };
   }
   if (key === 'dinas') return { tone: 'is-dinas', icon: 'building' };
@@ -455,39 +457,15 @@ export default function DataMasterPage({
                 >
                   Buka Web ↗
                 </a>
+                <MasterLinksPopover row={row} onNavigate={onNavigate} />
               </div>
             );
           }
-          if (row.jenis === 'OPD') {
-            return (
-              <div className="master-row-actions">
-                <button
-                  type="button"
-                  className="master-action-btn"
-                  onClick={() => onNavigate?.('subdomain', { search: row.singkatan || row.namaInstansi })}
-                  title={`Cari subdomain resmi milik ${row.namaInstansi}`}
-                >
-                  Subdomain →
-                </button>
-              </div>
-            );
-          }
-          if (row.jenis === 'Kecamatan') {
-            const kecQuery = String(row.namaInstansi || '').replace(/^Kecamatan\s+/i, '').trim();
-            return (
-              <div className="master-row-actions">
-                <button
-                  type="button"
-                  className="master-action-btn"
-                  onClick={() => onNavigate?.('desa', { search: kecQuery })}
-                  title={`Lihat website desa di ${row.namaInstansi}`}
-                >
-                  Desa.id →
-                </button>
-              </div>
-            );
-          }
-          return <span className="flist-sub-line">—</span>;
+          return (
+            <div className="master-row-actions">
+              <MasterLinksPopover row={row} onNavigate={onNavigate} />
+            </div>
+          );
         },
       },
     ],
