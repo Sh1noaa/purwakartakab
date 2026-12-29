@@ -26,7 +26,8 @@ export function createApp() {
   app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 
   // HTTP Security Headers
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -50,7 +51,7 @@ export function createApp() {
       "base-uri 'self'",
       "form-action 'self'",
     ];
-    if (IS_PROD) {
+    if (IS_PROD && isHttps) {
       cspParts.push('upgrade-insecure-requests');
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     }
