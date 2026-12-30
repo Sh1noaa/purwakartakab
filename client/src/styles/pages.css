@@ -2548,7 +2548,7 @@
 .master-dir-dock.is-open .master-dir-chip {
   animation:
     masterDirEmerge 0.44s cubic-bezier(0.22, 1.32, 0.36, 1) var(--launch-delay, 0ms) both,
-    masterDirFloat 3.4s ease-in-out calc(0.46s + var(--float-delay, 0s)) infinite;
+    masterDirFloat 4.6s ease-in-out calc(0.46s + var(--float-delay, 0s)) infinite;
 }
 
 .master-dir-dock.is-closing .master-dir-chip {
@@ -2575,7 +2575,7 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -4.5px, 0);
+    transform: translate3d(0, -1.8px, 0);
   }
 }
 

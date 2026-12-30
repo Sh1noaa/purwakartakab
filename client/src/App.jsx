@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import TopNavBar, { PAGES } from './components/TopNavBar.jsx';
-import MobileBottomNav from './components/MobileBottomNav.jsx';
 import GuideBanner from './components/GuideBanner.jsx';
 import BackToTopButton from './components/BackToTopButton.jsx';
 import DataMasterPage from './pages/DataMasterPage.jsx';
@@ -270,7 +269,6 @@ export default function App() {
         </footer>
       </div>
       <BackToTopButton />
-      <MobileBottomNav activePage={activePage} onNavigate={handleNavigate} />
     </div>
   );
 }

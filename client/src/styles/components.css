@@ -2990,12 +2990,12 @@
 @media (max-width: 880px) {
   .back-to-top-btn {
     left: 16px;
-    bottom: 78px;
+    bottom: 16px;
   }
 
   .floating-reset-wrap {
     right: 16px;
-    bottom: 78px;
+    bottom: 16px;
   }
 }
 

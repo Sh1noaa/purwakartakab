@@ -453,8 +453,7 @@
   object-fit: contain;
 }
 
-.nav-mobile-page-pill,
-.mobile-bottom-nav {
+.nav-mobile-page-pill {
   display: none;
 }
 
@@ -797,72 +796,8 @@
     white-space: nowrap;
   }
 
-  /* Navigasi Bawah 4 Tab Ramah Jempol Khusus Mobile/Tablet (<= 880px) */
   .app-frame {
-    padding-bottom: 6.5rem;
-  }
-
-  .mobile-bottom-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 95;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.2rem;
-    padding: 0.42rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid rgba(15, 23, 42, 0.1);
-    box-shadow: 0 -8px 24px -10px rgba(15, 23, 42, 0.12);
-  }
-
-  .mobile-bnav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.18rem;
-    min-height: 48px;
-    padding: 0.3rem 0.2rem;
-    border: none;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.74rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease;
-  }
-
-  .mobile-bnav-item:hover {
-    background: var(--bg-subtle);
-  }
-
-  .mobile-bnav-item.is-active {
-    background: var(--brand-blue-soft);
-    color: var(--brand-blue);
-    font-weight: 700;
-  }
-
-  .mobile-bnav-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-  }
-
-  .mobile-bnav-icon svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mobile-bnav-label {
-    line-height: 1.1;
-    white-space: nowrap;
+    padding-bottom: 5.5rem;
   }
 
   .nav-hamburger-btn {
@@ -1042,7 +977,7 @@
 
 @media (max-width: 580px) {
   .app-frame {
-    padding: 0 0.85rem 6.5rem;
+    padding: 0 0.85rem 5.5rem;
   }
 
   .nav-inner,
