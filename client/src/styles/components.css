@@ -735,6 +735,19 @@
   box-shadow: var(--shadow-popover);
   overflow: hidden;
   z-index: 75;
+  transform-origin: top right;
+  animation: mfpPanelEnter 0.34s var(--ease-silky) both;
+}
+
+@keyframes mfpPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .mfp-search-row {
@@ -1095,7 +1108,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 0.56s var(--ease-silky);
 }
 
 .cbc-val-num {
@@ -1106,14 +1119,14 @@
   color: var(--text-secondary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  transition: color 0.14s ease, transform 0.14s ease;
+  transition: color 0.24s ease, transform 0.34s var(--ease-silky);
 }
 
 .cbc-col.is-highlight .cbc-val-num,
 .cbc-col.is-selected .cbc-val-num {
   color: var(--cbc-accent);
   font-weight: 800;
-  transform: translateY(-2px);
+  transform: translate3d(0, -3px, 0);
 }
 
 .cbc-bar {
@@ -1122,7 +1135,7 @@
   border-radius: 7px 7px 0 0;
   background: var(--cbc-bar);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.24s ease, transform 0.34s var(--ease-silky), box-shadow 0.28s ease;
 }
 
 .cbc-col:hover .cbc-bar {
@@ -2521,10 +2534,21 @@
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
+.flist-card.is-clickable {
+  transition:
+    transform 0.36s var(--ease-silky),
+    box-shadow 0.36s var(--ease-silky),
+    border-color 0.28s ease;
+}
+
 .flist-card.is-clickable:hover {
   border-color: rgba(29, 99, 237, 0.24);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
-  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+  transform: translate3d(0, -2px, 0);
+}
+
+.flist-card.is-clickable:active {
+  transform: translate3d(0, 0, 0) scale(0.994);
 }
 
 .flist-card.is-expanded {
@@ -2742,6 +2766,25 @@
   padding: 0 1.25rem 1.25rem;
   border-top: 1px solid #f1f5f9;
   padding-top: 1rem;
+  animation: flistExpandReveal 0.4s var(--ease-silky) both;
+}
+
+@keyframes flistExpandReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mfp-panel,
+  .flist-expand-body {
+    animation: none;
+  }
 }
 
 .flist-sk-card {
