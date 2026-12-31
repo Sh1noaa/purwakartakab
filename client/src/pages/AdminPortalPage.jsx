@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { adminApi } from '../services/api.js';
 import { toReadableName } from '../utils/format.js';
+import { getOpdLogo, getPuskesmasLogo, DEFAULT_DINAS_LOGO } from '../utils/opdLogos.js';
 import CustomSelect from '../components/CustomSelect.jsx';
 import AdminAuthStage from '../components/AdminAuthStage.jsx';
 import { NavIcon } from '../components/AdminNavIcons.jsx';
@@ -25,6 +26,32 @@ const NAV_ITEMS = [
 ];
 
 const QUICK_ACCESS_IDS = ['master', 'subdomains', 'katalog', 'desa'];
+
+const QUICK_ACCESS_LOGOS = {
+  master: [
+    '/assets/logo-dinas/purwakarta.png',
+    '/assets/logo-dinas/bpbd.png',
+    '/assets/logo-dinas/disdik.png',
+    '/assets/logo-puskesmas/jatiluhur.png',
+  ],
+  subdomains: [
+    '/assets/logo-diskominfo-mark.png',
+    '/assets/logo-dinas/bapenda.jpg',
+    '/assets/logo-dinas/bkad.jpg',
+    '/assets/logo-dinas/dinkes.jpg',
+  ],
+  katalog: [
+    '/assets/logo-dinas/bapperida.jpg',
+    '/assets/logo-dinas/disdukcapil.jpg',
+    '/assets/logo-dinas/dishub.jpg',
+    '/assets/logo-dinas/dputr.jpg',
+  ],
+  desa: [
+    '/assets/logo-purwakarta-hd.png',
+    '/assets/logo-dinas/dpmd.jpg',
+    '/assets/logo-dinas/dlh.jpg',
+  ],
+};
 
 const OPD_CATEGORIES = [
   'DINAS',
@@ -764,11 +791,24 @@ export default function AdminPortalPage() {
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const pagedRows = currentList.slice(startIdx, startIdx + PAGE_SIZE);
 
-  // Normalisasi item untuk tampilan list bersih (Desktop + Mobile)
+  const opdById = useMemo(() => {
+    const map = new Map();
+    opdRows.forEach((o) => map.set(o.id, o));
+    return map;
+  }, [opdRows]);
+
+  // Normalisasi item untuk tampilan list bersih dengan logo resmi dinas / puskesmas / desa.id
   const normalizedRows = useMemo(
     () =>
       pagedRows.map((r) => {
         if (activeTab === 'master') {
+          const isPuskesmas = String(r.jenis || '').toLowerCase() === 'puskesmas' ||
+            String(r.namaInstansi || '').toLowerCase().includes('puskesmas');
+          const logo = isPuskesmas
+            ? getPuskesmasLogo(r.namaInstansi, r.domain)
+            : r.jenis === 'OPD'
+            ? getOpdLogo(r.singkatan, r.namaInstansi)
+            : DEFAULT_DINAS_LOGO;
           return {
             raw: r,
             id: r.id,
@@ -776,6 +816,7 @@ export default function AdminPortalPage() {
             sub: r.singkatan || r.domain || `Urutan ${r.urutan || '-'}`,
             col2: r.jenis,
             col3: r.subJenis || '-',
+            logo,
             tone: 'blue',
           };
         }
@@ -787,10 +828,17 @@ export default function AdminPortalPage() {
             sub: r.singkatan || r.kategori,
             col2: r.picNama || '-',
             col3: `${r.totalSubdomain || 0} web`,
+            logo: getOpdLogo(r.singkatan, r.namaOpd),
             tone: 'indigo',
           };
         }
         if (activeTab === 'subdomains') {
+          const linkedOpd = opdById.get(r.opdId);
+          const isPkm = String(r.domainName || '').toLowerCase().includes('pkm') ||
+            String(r.namaOpd || '').toLowerCase().includes('puskesmas');
+          const logo = isPkm
+            ? getPuskesmasLogo(r.namaOpd, r.domainName)
+            : getOpdLogo(linkedOpd?.singkatan || r.singkatan, r.namaOpd || linkedOpd?.namaOpd);
           return {
             raw: r,
             id: r.id,
@@ -798,11 +846,14 @@ export default function AdminPortalPage() {
             sub: toReadableName(r.namaOpd),
             col2: r.keterangan === 'WEBSITE' ? 'Website' : 'Aplikasi',
             col3: r.picNama || r.opdPicNama || '-',
+            logo,
             mono: true,
             tone: r.keterangan === 'WEBSITE' ? 'green' : 'sky',
           };
         }
         if (activeTab === 'katalog') {
+          const linkedOpd = opdById.get(r.opdId);
+          const logo = getOpdLogo(linkedOpd?.singkatan, r.namaAplikasi || linkedOpd?.namaOpd);
           return {
             raw: r,
             id: r.id,
@@ -810,6 +861,7 @@ export default function AdminPortalPage() {
             sub: toReadableName(r.namaAplikasi),
             col2: r.layanan === 'Layanan Publik' ? 'Publik' : 'Administrasi',
             col3: r.lokasiServer || '-',
+            logo,
             mono: true,
             tone: 'teal',
           };
@@ -821,11 +873,12 @@ export default function AdminPortalPage() {
           sub: `${toReadableName(r.namaDesa)} · ${toReadableName(r.kecamatan)}`,
           col2: toReadableName(r.kecamatan),
           col3: r.picNama || '-',
+          logo: DEFAULT_DINAS_LOGO,
           mono: true,
           tone: 'green',
         };
       }),
-    [pagedRows, activeTab]
+    [pagedRows, activeTab, opdById]
   );
 
   const tableColumns =
@@ -1271,6 +1324,7 @@ export default function AdminPortalPage() {
                       {QUICK_ACCESS_IDS.map((id) => {
                         const meta = NAV_ITEMS.find((n) => n.id === id);
                         const isActive = activeTab === id;
+                        const logos = QUICK_ACCESS_LOGOS[id] || [];
                         return (
                           <button
                             key={id}
@@ -1279,9 +1333,13 @@ export default function AdminPortalPage() {
                             onClick={() => switchTab(id)}
                           >
                             <div className="adm-folder-top">
-                              <span className={`adm-folder-ico ${isActive ? 'is-on-blue' : `is-${meta.tone}`}`}>
-                                <NavIcon name={id} size={17} />
-                              </span>
+                              <div className="adm-folder-logos" aria-hidden="true">
+                                {logos.map((src, idx) => (
+                                  <span key={`${id}-${idx}`} className="adm-folder-logo-dot">
+                                    <img src={src} alt="" loading="lazy" />
+                                  </span>
+                                ))}
+                              </div>
                               <span className="adm-folder-count">{countsMap[id] || 0}</span>
                             </div>
                             <div className="adm-folder-meta">
@@ -1696,8 +1754,17 @@ export default function AdminPortalPage() {
                         {normalizedRows.map((item) => (
                           <div key={item.id} className="adm-drive-row">
                             <div className="adm-row-primary">
-                              <span className={`adm-sq-ico is-${item.tone}`}>
-                                <NavIcon name={activeTab} size={15} />
+                              <span className="adm-row-logo-box">
+                                <img
+                                  src={item.logo || DEFAULT_DINAS_LOGO}
+                                  alt=""
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    if (e.currentTarget.src !== `${window.location.origin}${DEFAULT_DINAS_LOGO}`) {
+                                      e.currentTarget.src = DEFAULT_DINAS_LOGO;
+                                    }
+                                  }}
+                                />
                               </span>
                               <div className="adm-row-texts">
                                 <strong className={`adm-row-title ${item.mono ? 'tbl-mono' : ''}`}>

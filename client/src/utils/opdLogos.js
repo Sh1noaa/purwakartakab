@@ -2,6 +2,7 @@ const LOGO_BY_SINGKATAN = {
   BAKESBANGPOL: '/assets/logo-dinas/bakesbangpol.jpg',
   BAPENDA: '/assets/logo-dinas/bapenda.jpg',
   BAPPERIDA: '/assets/logo-dinas/bapperida.jpg',
+  BAPPELITBANGDA: '/assets/logo-dinas/bapperida.jpg',
   BKAD: '/assets/logo-dinas/bkad.jpg',
   BPBD: '/assets/logo-dinas/bpbd.png',
   DINKES: '/assets/logo-dinas/dinkes.jpg',
@@ -11,6 +12,7 @@ const LOGO_BY_SINGKATAN = {
   DISDIK: '/assets/logo-dinas/disdik.png',
   DISDUKCAPIL: '/assets/logo-dinas/disdukcapil.jpg',
   DISHUB: '/assets/logo-dinas/dishub.jpg',
+  DISKOMINFO: '/assets/logo-diskominfo-mark.png',
   DISPORAPARBUD: '/assets/logo-dinas/disporaparbud.jpg',
   DKUPP: '/assets/logo-dinas/dkupp.jpg',
   DLH: '/assets/logo-dinas/dlh.jpg',
@@ -18,6 +20,28 @@ const LOGO_BY_SINGKATAN = {
   DPPKB: '/assets/logo-dinas/dppkb.jpg',
   DPUTR: '/assets/logo-dinas/dputr.jpg',
 };
+
+const LOGO_BY_NAME_KEYWORD = [
+  ['KOMUNIKASI DAN INFORMATIKA', '/assets/logo-diskominfo-mark.png'],
+  ['KESATUAN BANGSA', '/assets/logo-dinas/bakesbangpol.jpg'],
+  ['PENDAPATAN DAERAH', '/assets/logo-dinas/bapenda.jpg'],
+  ['PERENCANAAN PEMBANGUNAN', '/assets/logo-dinas/bapperida.jpg'],
+  ['KEUANGAN DAN ASET', '/assets/logo-dinas/bkad.jpg'],
+  ['PENANGGULANGAN BENCANA', '/assets/logo-dinas/bpbd.png'],
+  ['DINAS KESEHATAN', '/assets/logo-dinas/dinkes.jpg'],
+  ['DINAS SOSIAL', '/assets/logo-dinas/dinsosp3a.jpg'],
+  ['KEARSIPAN DAN PERPUSTAKAAN', '/assets/logo-dinas/disarpus.jpg'],
+  ['DINAS PENDIDIKAN', '/assets/logo-dinas/disdik.png'],
+  ['KEPENDUDUKAN DAN PENCATATAN', '/assets/logo-dinas/disdukcapil.jpg'],
+  ['DINAS PERHUBUNGAN', '/assets/logo-dinas/dishub.jpg'],
+  ['KEPEMUDAAN', '/assets/logo-dinas/disporaparbud.jpg'],
+  ['PARIWISATA', '/assets/logo-dinas/disporaparbud.jpg'],
+  ['KOPERASI', '/assets/logo-dinas/dkupp.jpg'],
+  ['LINGKUNGAN HIDUP', '/assets/logo-dinas/dlh.jpg'],
+  ['PEMBERDAYAAN MASYARAKAT DAN DESA', '/assets/logo-dinas/dpmd.jpg'],
+  ['PENGENDALIAN PENDUDUK', '/assets/logo-dinas/dppkb.jpg'],
+  ['PEKERJAAN UMUM', '/assets/logo-dinas/dputr.jpg'],
+];
 
 export const DEFAULT_DINAS_LOGO = '/assets/logo-dinas/purwakarta.png';
 export const DEFAULT_PUSKESMAS_LOGO = '/assets/logo-puskesmas/jatiluhur.png';
@@ -56,6 +80,9 @@ export function getOpdLogo(singkatan, namaOpd = '') {
   const upperName = String(namaOpd || '').toUpperCase();
   for (const [abbr, src] of Object.entries(LOGO_BY_SINGKATAN)) {
     if (upperName.includes(abbr)) return src;
+  }
+  for (const [kw, src] of LOGO_BY_NAME_KEYWORD) {
+    if (upperName.includes(kw)) return src;
   }
   return DEFAULT_DINAS_LOGO;
 }
