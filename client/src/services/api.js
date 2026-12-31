@@ -71,49 +71,34 @@ async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
 let activeDownloadUrl = null;
 let activeDownloadTimer = null;
 
-async function adminDownloadBlob(path, body = {}) {
-  const headers = {
-    'X-Requested-With': 'XMLHttpRequest',
-    'Content-Type': 'application/json',
-  };
-  const csrf = readCsrfCookie() || cachedCsrfToken;
-  if (csrf) headers['X-CSRF-Token'] = csrf;
+function decodeBase64ToBytes(b64) {
+  const binary = window.atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
 
-  const res = await fetch(`${ADMIN_API_BASE}${path}`, {
+async function adminDownloadBlob(path, body = {}) {
+  // Gunakan transport JSON base64 agar ekstensi download (mis. IDM) / proxy HTTP tidak mencegat & memotong stream jadi 0 byte
+  const payload = await adminFetchJson(path, {
     method: 'POST',
-    headers,
-    credentials: 'include',
-    body: JSON.stringify(body),
+    body,
   });
 
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    try {
-      const errBody = await res.json();
-      if (errBody?.message) msg = errBody.message;
-    } catch {
-      // ignore
-    }
-    const err = new Error(msg);
-    err.status = res.status;
-    throw err;
+  if (!payload?.data || typeof payload.data !== 'string') {
+    throw new Error('Data backup dari server kosong. Coba muat ulang halaman.');
   }
 
-  const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  if (contentType.includes('application/json') || contentType.includes('text/html')) {
-    throw new Error('Respon server bukan file backup valid. Silakan muat ulang halaman dan coba lagi.');
-  }
-
-  const arrayBuffer = await res.arrayBuffer();
-  const bytes = new Uint8Array(arrayBuffer);
+  const bytes = decodeBase64ToBytes(payload.data);
   if (bytes.byteLength < 64) {
     throw new Error(`File backup kosong (${bytes.byteLength} byte). Periksa koneksi database server.`);
   }
 
-  const cd = res.headers.get('content-disposition') || '';
-  const match = cd.match(/filename="?([^";\r\n]+)"?/i);
   const fallbackName = body?.format === 'sql' ? 'dashboard_purwakarta_backup.sql' : 'dashboard_purwakarta_backup.sql.gz';
-  const filename = match?.[1] || fallbackName;
+  const filename = payload.filename || fallbackName;
 
   if (filename.endsWith('.gz') && (bytes[0] !== 0x1f || bytes[1] !== 0x8b)) {
     throw new Error('Format file arsip .sql.gz tidak valid atau korup.');
@@ -128,7 +113,8 @@ async function adminDownloadBlob(path, body = {}) {
     activeDownloadUrl = null;
   }
 
-  const blob = new Blob([bytes], { type: 'application/octet-stream' });
+  const mime = filename.endsWith('.sql') ? 'text/plain;charset=utf-8' : 'application/octet-stream';
+  const blob = new Blob([bytes], { type: mime });
   const url = window.URL.createObjectURL(blob);
   activeDownloadUrl = url;
 
@@ -139,7 +125,6 @@ async function adminDownloadBlob(path, body = {}) {
   document.body.appendChild(a);
   a.click();
   window.setTimeout(() => a.remove(), 250);
-  // Tahan URL blob 5 menit agar dialog "Keep / Simpan" browser HTTP LAN tidak memotong file menjadi 0 KB
   activeDownloadTimer = window.setTimeout(() => {
     if (activeDownloadUrl === url) {
       window.URL.revokeObjectURL(url);

@@ -227,13 +227,22 @@ export async function adminDownloadBackup(req, res, next) {
         ip,
       });
 
-      res.setHeader('Content-Type', 'application/octet-stream');
-      res.setHeader('Content-Encoding', 'identity');
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private, no-transform');
-      res.setHeader('Content-Disposition', `attachment; filename="${requestedFile}"`);
-      res.setHeader('Content-Length', String(fileBuf.length));
-      res.setHeader('X-Backup-Bytes', String(fileBuf.length));
-      return res.status(200).end(fileBuf);
+      if (req.body?.delivery === 'binary') {
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.setHeader('Content-Encoding', 'identity');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private, no-transform');
+        res.setHeader('Content-Disposition', `attachment; filename="${requestedFile}"`);
+        res.setHeader('Content-Length', String(fileBuf.length));
+        return res.status(200).end(fileBuf);
+      }
+
+      return res.json({
+        ok: true,
+        filename: requestedFile,
+        sizeBytes: fileBuf.length,
+        encoding: 'base64',
+        data: fileBuf.toString('base64'),
+      });
     }
 
     // Mode 2: Generate live SQL backup (.sql.gz atau .sql) langsung dari MySQL (tanpa shell exec)
@@ -253,14 +262,26 @@ export async function adminDownloadBackup(req, res, next) {
       ip,
     });
 
-    res.setHeader('Content-Type', compress ? 'application/octet-stream' : 'text/plain; charset=utf-8');
-    res.setHeader('Content-Encoding', 'identity');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private, no-transform');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.setHeader('Content-Length', String(buffer.length));
-    res.setHeader('X-Backup-Bytes', String(buffer.length));
-    res.setHeader('X-Backup-Tables', String(tableCount));
-    return res.status(200).end(buffer);
+    if (req.body?.delivery === 'binary') {
+      res.setHeader('Content-Type', compress ? 'application/octet-stream' : 'text/plain; charset=utf-8');
+      res.setHeader('Content-Encoding', 'identity');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private, no-transform');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('X-Backup-Bytes', String(buffer.length));
+      res.setHeader('X-Backup-Tables', String(tableCount));
+      return res.status(200).end(buffer);
+    }
+
+    return res.json({
+      ok: true,
+      filename,
+      sizeBytes: buffer.length,
+      rawBytes,
+      tableCount,
+      encoding: 'base64',
+      data: buffer.toString('base64'),
+    });
   } catch (err) {
     return next(err);
   }
