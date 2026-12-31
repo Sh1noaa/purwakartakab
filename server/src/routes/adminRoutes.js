@@ -17,7 +17,6 @@ import {
   enableAdminTotp,
   disableAdminTotp,
   getAuditLogs,
-  registerAdmin,
   listAdminUsers,
   createAdminUser,
 } from '../controllers/adminAuthController.js';
@@ -57,7 +56,6 @@ router.use(csrfProtection);
 
 // Auth endpoints
 router.post('/auth/login', loginRateLimiter, loginAdmin);
-router.post('/auth/register', loginRateLimiter, registerAdmin);
 router.post('/auth/logout', logoutAdmin);
 router.post('/auth/logout-all', requireAdminAuth, logoutAllSessions);
 router.get('/auth/session', getAdminSession);

@@ -83,21 +83,6 @@ test('Admin endpoints reject unauthenticated access with 401 and no-store header
   });
   assert.equal(dlRes.status, 401);
   assert.ok((dlRes.headers.get('cache-control') || '').includes('no-store'));
-
-  const regRes = await fetch(`${baseUrl}/api/kelola-pwk/auth/register`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-    body: JSON.stringify({
-      namaLengkap: 'Tester',
-      username: 'tester@purwakartakab.go.id',
-      password: 'PasswordKuat#2026',
-      inviteCode: 'invalid',
-    }),
-  });
-  assert.equal(regRes.status, 403);
 });
 
 test('Malformed JSON returns clean 400 without leaking stack trace', async () => {

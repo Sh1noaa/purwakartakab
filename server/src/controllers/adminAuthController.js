@@ -11,7 +11,6 @@ import {
   verifyTotpCode,
   encryptSecret,
   decryptSecret,
-  safeEqualStrings,
 } from '../utils/authCrypto.js';
 import {
   ADMIN_COOKIE_NAME,
@@ -466,80 +465,6 @@ export async function getAuditLogs(req, res, next) {
 }
 
 const VALID_ADMIN_USERNAME_RE = /^[a-zA-Z0-9._@-]{4,64}$/;
-
-// POST /api/kelola-pwk/auth/register (Hanya aktif jika ADMIN_INVITE_CODE dikonfigurasi di server)
-export async function registerAdmin(req, res, next) {
-  try {
-    const ip = getClientIp(req);
-    const configuredInvite = String(process.env.ADMIN_INVITE_CODE || '').trim();
-    if (!configuredInvite) {
-      return res.status(403).json({
-        ok: false,
-        message:
-          'Pendaftaran mandiri belum dibuka. Hubungi Superadmin Diskominfo untuk membuatkan akun melalui tab Keamanan.',
-      });
-    }
-
-    const inviteCode = String(req.body?.inviteCode || '').trim();
-    const namaLengkap = String(req.body?.namaLengkap || '').trim();
-    const username = String(req.body?.username || '').trim();
-    const password = String(req.body?.password || '');
-
-    if (!safeEqualStrings(inviteCode, configuredInvite)) {
-      await writeAuditLog({
-        username: username || null,
-        action: 'REGISTER_FAILED',
-        entity: 'admin_users',
-        detail: 'Kode otorisasi pendaftaran tidak cocok',
-        ip,
-      });
-      return res.status(403).json({ ok: false, message: 'Kode otorisasi Diskominfo tidak valid.' });
-    }
-
-    if (!namaLengkap || namaLengkap.length < 3 || namaLengkap.length > 100) {
-      return res.status(400).json({ ok: false, message: 'Nama lengkap minimal 3 karakter.' });
-    }
-    if (!VALID_ADMIN_USERNAME_RE.test(username)) {
-      return res.status(400).json({
-        ok: false,
-        message: 'Email / username 4–64 karakter (huruf, angka, ., _, @, -).',
-      });
-    }
-    const strengthError = validatePasswordStrength(password);
-    if (strengthError) {
-      return res.status(400).json({ ok: false, message: strengthError });
-    }
-
-    const [exists] = await pool.query('SELECT id FROM admin_users WHERE username = ? LIMIT 1', [username]);
-    if (exists.length > 0) {
-      return res.status(409).json({ ok: false, message: 'Email / username sudah terdaftar.' });
-    }
-
-    const passwordHash = await hashPassword(password);
-    const [result] = await pool.execute(
-      `INSERT INTO admin_users (username, nama_lengkap, password_hash, role)
-       VALUES (?, ?, ?, 'admin')`,
-      [username, namaLengkap, passwordHash]
-    );
-
-    await writeAuditLog({
-      adminId: result.insertId,
-      username,
-      action: 'REGISTER_ADMIN',
-      entity: 'admin_users',
-      entityId: result.insertId,
-      detail: `Registrasi akun admin baru (${namaLengkap})`,
-      ip,
-    });
-
-    return res.status(201).json({
-      ok: true,
-      message: 'Akun admin berhasil didaftarkan. Silakan masuk dengan kredensial baru Anda.',
-    });
-  } catch (err) {
-    return next(err);
-  }
-}
 
 // GET /api/kelola-pwk/admins (Khusus Superadmin)
 export async function listAdminUsers(req, res, next) {

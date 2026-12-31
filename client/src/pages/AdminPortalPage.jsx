@@ -775,7 +775,6 @@ export default function AdminPortalPage() {
         loginBusy={loginBusy}
         loginError={loginError}
         onLoginSubmit={handleLogin}
-        onRegisterSubmit={(payload) => adminApi.register(payload)}
       />
     );
   }

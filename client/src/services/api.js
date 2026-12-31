@@ -282,11 +282,6 @@ export const adminApi = {
       method: 'POST',
       body: totpCode ? { username, password, totpCode } : { username, password },
     }),
-  register: ({ namaLengkap, username, password, inviteCode }) =>
-    adminFetchJson('/auth/register', {
-      method: 'POST',
-      body: { namaLengkap, username, password, inviteCode },
-    }),
   listAdmins: () => adminFetchJson('/admins'),
   createAdmin: ({ namaLengkap, username, password }) =>
     adminFetchJson('/admins', {
