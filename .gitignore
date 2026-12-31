@@ -24,4 +24,8 @@ client/dist/
 .DS_Store
 Thumbs.db
 
+# Database backups
+backups/
+*.sql.gz
+
 .impeccable/
