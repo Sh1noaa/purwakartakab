@@ -11,6 +11,7 @@ server/.env.*
 client/.env
 client/.env.*
 !.env.example
+!.env.docker.example
 !server/.env.example
 
 # Build outputs

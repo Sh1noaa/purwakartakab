@@ -4,7 +4,10 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const dbHost = process.env.DB_HOST || '127.0.0.1';
-const isLocalDb = dbHost === '127.0.0.1' || dbHost === 'localhost';
+const isLocalDb =
+  dbHost === '127.0.0.1' ||
+  dbHost === 'localhost' ||
+  process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === '1';
 
 const pool = mysql.createPool({
   host: dbHost,
