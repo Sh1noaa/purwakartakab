@@ -66,10 +66,23 @@ test('CSRF protection rejects POST without X-Requested-With or with cross-site S
 });
 
 test('Admin endpoints reject unauthenticated access with 401 and no-store headers', async () => {
-  const res = await fetch(`${baseUrl}/api/kelola-pwk/opd`);
-  assert.equal(res.status, 401);
-  assert.ok((res.headers.get('cache-control') || '').includes('no-store'));
-  assert.ok((res.headers.get('x-robots-tag') || '').includes('noindex'));
+  for (const path of ['/api/kelola-pwk/opd', '/api/kelola-pwk/backup/list']) {
+    const res = await fetch(`${baseUrl}${path}`);
+    assert.equal(res.status, 401, `Expected 401 for ${path}`);
+    assert.ok((res.headers.get('cache-control') || '').includes('no-store'));
+    assert.ok((res.headers.get('x-robots-tag') || '').includes('noindex'));
+  }
+
+  const dlRes = await fetch(`${baseUrl}/api/kelola-pwk/backup/download`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify({}),
+  });
+  assert.equal(dlRes.status, 401);
+  assert.ok((dlRes.headers.get('cache-control') || '').includes('no-store'));
 });
 
 test('Malformed JSON returns clean 400 without leaking stack trace', async () => {

@@ -115,6 +115,13 @@ export default function AdminPortalPage() {
   const [katRows, setKatRows] = useState([]);
   const [desaRows, setDesaRows] = useState([]);
   const [auditRows, setAuditRows] = useState([]);
+  const [backupInfo, setBackupInfo] = useState({
+    schedule: 'Setiap 3 hari pukul 02:00',
+    cron: '0 2 */3 * *',
+    retentionDays: 30,
+    files: [],
+  });
+  const [backupDownloading, setBackupDownloading] = useState('');
   const [loadingTab, setLoadingTab] = useState(false);
 
   // Search filters & pagination per tab
@@ -236,6 +243,14 @@ export default function AdminPortalPage() {
         } else if (tab === 'security') {
           const res = await adminApi.getAuditLogs(50);
           setAuditRows(res.rows || []);
+        } else if (tab === 'backup') {
+          const res = await adminApi.listBackups();
+          setBackupInfo({
+            schedule: res.schedule || 'Setiap 3 hari pukul 02:00',
+            cron: res.cron || '0 2 */3 * *',
+            retentionDays: res.retentionDays || 30,
+            files: res.files || [],
+          });
         }
       } catch (err) {
         if (err.status === 401) {
@@ -346,6 +361,25 @@ export default function AdminPortalPage() {
       showToast('error', err.message || 'Gagal menonaktifkan 2FA.');
     } finally {
       setTotpBusy(false);
+    }
+  };
+
+  const handleDownloadBackup = async (filename = '') => {
+    const key = filename || '__live__';
+    setBackupDownloading(key);
+    try {
+      const result = await adminApi.downloadBackup(filename);
+      const kb = Math.max(1, Math.round((result.size || 0) / 1024));
+      showToast('success', `Backup ${result.filename} (${kb} KB) berhasil diunduh.`);
+    } catch (err) {
+      if (err.status === 401) {
+        setAdmin(null);
+        setLoginError('Sesi Anda telah berakhir. Silakan login kembali.');
+      } else {
+        showToast('error', err.message || 'Gagal mengunduh backup database.');
+      }
+    } finally {
+      setBackupDownloading('');
     }
   };
 
@@ -854,6 +888,13 @@ export default function AdminPortalPage() {
           </button>
           <button
             type="button"
+            className={`adm-tab-btn ${activeTab === 'backup' ? 'is-active' : ''}`}
+            onClick={() => switchTab('backup')}
+          >
+            Backup DB
+          </button>
+          <button
+            type="button"
             className={`adm-tab-btn ${activeTab === 'security' ? 'is-active' : ''}`}
             onClick={() => switchTab('security')}
           >
@@ -868,7 +909,7 @@ export default function AdminPortalPage() {
         )}
 
         {/* Konten Tab */}
-        {activeTab !== 'security' ? (
+        {activeTab !== 'security' && activeTab !== 'backup' ? (
           <section className="bento-card">
             {/* Toolbar Pencarian & Tombol Tambah */}
             <div className="adm-toolbar">
@@ -1544,6 +1585,127 @@ export default function AdminPortalPage() {
                 </div>
               </div>
             )}
+          </section>
+        ) : activeTab === 'backup' ? (
+          /* Tab Backup & Arsip Database */
+          <section className="adm-sec-grid">
+            <article className="bento-card">
+              <div className="card-head">
+                <div>
+                  <h2 className="card-title">Unduh Backup Database</h2>
+                  <p className="card-hint">
+                    Hasil backup berformat terkompresi <strong>.sql.gz</strong> (UTF-8) siap restore ke MySQL kapan saja
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div
+                  style={{
+                    background: '#f8fafc',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '14px',
+                    padding: '0.95rem 1.05rem',
+                    display: 'grid',
+                    gap: '0.45rem',
+                    fontSize: '0.86rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Jadwal Backup Otomatis Server</span>
+                    <strong>{backupInfo.schedule}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Ekspresi Cron</span>
+                    <code className="tbl-mono">{backupInfo.cron}</code>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Masa Simpan Arsip</span>
+                    <strong>{backupInfo.retentionDays} hari terakhir</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-pill-dark btn-sm"
+                    disabled={Boolean(backupDownloading)}
+                    onClick={() => handleDownloadBackup('')}
+                  >
+                    {backupDownloading === '__live__' ? 'Menyiapkan Backup...' : 'Unduh Backup Live Sekarang (.sql.gz)'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-soft btn-sm"
+                    disabled={loadingTab}
+                    onClick={() => loadAllCountsAndTab('backup', '', '')}
+                  >
+                    Muat Ulang Arsip
+                  </button>
+                </div>
+
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                  Catatan: setiap pengunduhan backup dicatat otomatis di <strong>Audit Log</strong>. Tabel sesi aktif dan rate-limit tidak disertakan demi keamanan.
+                </p>
+              </div>
+            </article>
+
+            <article className="bento-card">
+              <div className="card-head">
+                <div>
+                  <h2 className="card-title">Arsip Backup Terjadwal di Server</h2>
+                  <p className="card-hint">
+                    File otomatis hasil cron (<code>0 2 */3 * *</code>) yang tersimpan di server
+                  </p>
+                </div>
+              </div>
+
+              {backupInfo.files.length === 0 ? (
+                <div className="panel-empty" style={{ padding: '1.5rem 1rem' }}>
+                  Belum ada file arsip terjadwal di direktori server. Anda tetap dapat mengunduh snapshot terbaru kapan saja melalui tombol <strong>Unduh Backup Live Sekarang</strong> di samping.
+                </div>
+              ) : (
+                <div className="adm-table-wrap">
+                  <table className="adm-table" style={{ minWidth: '480px' }}>
+                    <thead>
+                      <tr>
+                        <th>Nama File</th>
+                        <th>Ukuran</th>
+                        <th>Waktu</th>
+                        <th style={{ textAlign: 'right' }}>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {backupInfo.files.map((file) => {
+                        const sizeLabel =
+                          file.sizeBytes >= 1024 * 1024
+                            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+                            : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`;
+                        return (
+                          <tr key={file.name}>
+                            <td className="tbl-mono">{file.name}</td>
+                            <td>{sizeLabel}</td>
+                            <td className="tbl-tiny-text">
+                              {file.modifiedAt ? new Date(file.modifiedAt).toLocaleString('id-ID') : '-'}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                className="btn-soft btn-sm"
+                                disabled={Boolean(backupDownloading)}
+                                onClick={() => handleDownloadBackup(file.name)}
+                              >
+                                {backupDownloading === file.name ? 'Mengunduh...' : 'Unduh'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </article>
           </section>
         ) : (
           /* Tab Keamanan & Audit Log */

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Backup harian MySQL untuk Dashboard Purwakarta (aman tanpa ekspos password di ps aux)
+# Backup otomatis MySQL per 3 hari pukul 02:00 (cron: 0 2 */3 * *)
+# Aman tanpa ekspos password di ps aux
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENV_FILE="${ENV_FILE:-${PROJECT_ROOT}/server/.env}"
 BACKUP_DIR="${BACKUP_DIR:-${HOME}/backups/mysql}"
-RETENTION_DAYS="${RETENTION_DAYS:-7}"
+RETENTION_DAYS="${RETENTION_DAYS:-30}"
 
 read_env() {
   local key="$1"

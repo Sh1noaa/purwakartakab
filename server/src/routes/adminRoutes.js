@@ -41,6 +41,11 @@ import {
   adminDeleteMaster,
 } from '../controllers/adminDataController.js';
 
+import {
+  adminListBackups,
+  adminDownloadBackup,
+} from '../controllers/adminBackupController.js';
+
 const router = Router();
 
 router.use(adminNoStoreHeaders);
@@ -58,6 +63,8 @@ router.post('/auth/2fa/setup', requireAdminAuth, setupAdminTotp);
 router.post('/auth/2fa/enable', requireAdminAuth, enableAdminTotp);
 router.post('/auth/2fa/disable', requireAdminAuth, disableAdminTotp);
 router.get('/audit-logs', requireAdminAuth, getAuditLogs);
+router.get('/backup/list', requireAdminAuth, adminListBackups);
+router.post('/backup/download', requireAdminAuth, adminDownloadBackup);
 
 // OPD CRUD
 router.get('/opd', requireAdminAuth, adminListOpd);

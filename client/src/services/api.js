@@ -68,6 +68,50 @@ async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
   return data;
 }
 
+async function adminDownloadBlob(path, body = {}) {
+  const headers = {
+    'X-Requested-With': 'XMLHttpRequest',
+    'Content-Type': 'application/json',
+  };
+  const csrf = readCsrfCookie() || cachedCsrfToken;
+  if (csrf) headers['X-CSRF-Token'] = csrf;
+
+  const res = await fetch(`${ADMIN_API_BASE}${path}`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.message) msg = errBody.message;
+    } catch {
+      // ignore
+    }
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+
+  const blob = await res.blob();
+  const cd = res.headers.get('content-disposition') || '';
+  const match = cd.match(/filename="?([^";\r\n]+)"?/i);
+  const filename = match?.[1] || 'dashboard_purwakarta_backup.sql.gz';
+
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1500);
+  return { filename, size: blob.size };
+}
+
 export function getHealth(signal) {
   return fetchJson(`${API_BASE}/health`, signal);
 }
@@ -208,6 +252,9 @@ export const adminApi = {
   enableTotp: (code) => adminFetchJson('/auth/2fa/enable', { method: 'POST', body: { code } }),
   disableTotp: (password) => adminFetchJson('/auth/2fa/disable', { method: 'POST', body: { password } }),
   getAuditLogs: (limit = 40) => adminFetchJson(`/audit-logs?limit=${limit}`),
+  listBackups: () => adminFetchJson('/backup/list'),
+  downloadBackup: (filename = '') =>
+    adminDownloadBlob('/backup/download', filename ? { filename } : {}),
 
   listOpd: (search = '') =>
     adminFetchJson(`/opd${search ? `?search=${encodeURIComponent(search)}` : ''}`),
