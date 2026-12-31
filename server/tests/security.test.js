@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import {
   hashPassword,
   verifyPassword,
@@ -18,6 +19,7 @@ import {
 } from '../src/utils/authCrypto.js';
 import { escapeLike, parseCookies, isOriginAllowed } from '../src/middleware/adminSecurity.js';
 import { findFuzzySuggestions } from '../src/utils/fuzzySuggest.js';
+import { buildSqlBackupPayload, isValidGzipBuffer } from '../src/controllers/adminBackupController.js';
 
 test('hashPassword & verifyPassword: valid, invalid, and missing hash timing-safe', async () => {
   const pw = 'Diskominfo#Purwakarta2026!';
@@ -155,4 +157,47 @@ test('findFuzzySuggestions catches Indonesian typos (pendikan -> Dinas Pendidika
 
   const sGibberish = findFuzzySuggestions('zzzzqqqxxx', candidates);
   assert.equal(sGibberish.length, 0);
+});
+
+test('Backup SQL/GZIP builder produces valid non-zero archives and rejects empty/corrupt gzip', async () => {
+  assert.equal(isValidGzipBuffer(Buffer.alloc(0)), false);
+  assert.equal(isValidGzipBuffer(zlib.gzipSync(Buffer.from(''))), false);
+  assert.equal(isValidGzipBuffer(Buffer.from('not-gzip-at-all')), false);
+
+  const mockPool = {
+    async query(sql) {
+      if (sql.startsWith('SHOW FULL TABLES')) {
+        return [[
+          { Tables_in_db: 'opd_master', Table_type: 'BASE TABLE' },
+          { Tables_in_db: 'admin_sessions', Table_type: 'BASE TABLE' },
+        ]];
+      }
+      if (sql.startsWith('SHOW CREATE TABLE')) {
+        return [[{
+          Table: 'opd_master',
+          'Create Table': 'CREATE TABLE `opd_master` (`id` int NOT NULL, `nama` varchar(120) NOT NULL)',
+        }]];
+      }
+      if (sql.startsWith('SELECT * FROM')) {
+        return [[
+          { id: 1, nama: "Dinas Komunikasi & 'Informatika'" },
+          { id: 2, nama: 'Badan Keuangan Daerah' },
+        ]];
+      }
+      return [[]];
+    },
+  };
+
+  const gz = await buildSqlBackupPayload(mockPool, 'dashboard_purwakarta', { compress: true });
+  assert.ok(gz.filename.endsWith('.sql.gz'));
+  assert.equal(gz.tableCount, 1);
+  assert.equal(isValidGzipBuffer(gz.buffer), true);
+  const unpacked = zlib.gunzipSync(gz.buffer).toString('utf8');
+  assert.ok(unpacked.includes('CREATE TABLE `opd_master`'));
+  assert.ok(unpacked.includes('INSERT INTO `opd_master`'));
+  assert.ok(!unpacked.includes('admin_sessions'));
+
+  const plain = await buildSqlBackupPayload(mockPool, 'dashboard_purwakarta', { compress: false });
+  assert.ok(plain.filename.endsWith('.sql'));
+  assert.ok(plain.buffer.toString('utf8').includes('CREATE TABLE `opd_master`'));
 });

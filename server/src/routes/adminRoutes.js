@@ -17,6 +17,9 @@ import {
   enableAdminTotp,
   disableAdminTotp,
   getAuditLogs,
+  registerAdmin,
+  listAdminUsers,
+  createAdminUser,
 } from '../controllers/adminAuthController.js';
 import {
   adminListOpd,
@@ -54,6 +57,7 @@ router.use(csrfProtection);
 
 // Auth endpoints
 router.post('/auth/login', loginRateLimiter, loginAdmin);
+router.post('/auth/register', loginRateLimiter, registerAdmin);
 router.post('/auth/logout', logoutAdmin);
 router.post('/auth/logout-all', requireAdminAuth, logoutAllSessions);
 router.get('/auth/session', getAdminSession);
@@ -62,6 +66,8 @@ router.post('/auth/change-password', requireAdminAuth, changeAdminPassword);
 router.post('/auth/2fa/setup', requireAdminAuth, setupAdminTotp);
 router.post('/auth/2fa/enable', requireAdminAuth, enableAdminTotp);
 router.post('/auth/2fa/disable', requireAdminAuth, disableAdminTotp);
+router.get('/admins', requireAdminAuth, listAdminUsers);
+router.post('/admins', requireAdminAuth, createAdminUser);
 router.get('/audit-logs', requireAdminAuth, getAuditLogs);
 router.get('/backup/list', requireAdminAuth, adminListBackups);
 router.post('/backup/download', requireAdminAuth, adminDownloadBackup);

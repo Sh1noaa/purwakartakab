@@ -2,7 +2,16 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { adminApi } from '../services/api.js';
 import { toReadableName } from '../utils/format.js';
 import CustomSelect from '../components/CustomSelect.jsx';
+import AdminAuthStage from '../components/AdminAuthStage.jsx';
 import '../styles/admin.css';
+
+function formatByteSize(bytes) {
+  const n = Number(bytes || 0);
+  if (!Number.isFinite(n) || n <= 0) return '0 B';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 const OPD_CATEGORIES = [
   'DINAS',
@@ -115,6 +124,9 @@ export default function AdminPortalPage() {
   const [katRows, setKatRows] = useState([]);
   const [desaRows, setDesaRows] = useState([]);
   const [auditRows, setAuditRows] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [newAdminForm, setNewAdminForm] = useState({ namaLengkap: '', username: '', password: '' });
+  const [newAdminBusy, setNewAdminBusy] = useState(false);
   const [backupInfo, setBackupInfo] = useState({
     schedule: 'Setiap 3 hari pukul 02:00',
     cron: '0 2 */3 * *',
@@ -241,8 +253,12 @@ export default function AdminPortalPage() {
           const res = await adminApi.listDesa(q);
           setDesaRows(res.rows || []);
         } else if (tab === 'security') {
-          const res = await adminApi.getAuditLogs(50);
-          setAuditRows(res.rows || []);
+          const [auditRes, adminsRes] = await Promise.all([
+            adminApi.getAuditLogs(50),
+            admin.role === 'superadmin' ? adminApi.listAdmins().catch(() => ({ rows: [] })) : Promise.resolve({ rows: [] }),
+          ]);
+          setAuditRows(auditRes.rows || []);
+          setAdminUsers(adminsRes.rows || []);
         } else if (tab === 'backup') {
           const res = await adminApi.listBackups();
           setBackupInfo({
@@ -364,13 +380,12 @@ export default function AdminPortalPage() {
     }
   };
 
-  const handleDownloadBackup = async (filename = '') => {
-    const key = filename || '__live__';
+  const handleDownloadBackup = async (filename = '', format = 'gz') => {
+    const key = filename || `__live_${format}__`;
     setBackupDownloading(key);
     try {
-      const result = await adminApi.downloadBackup(filename);
-      const kb = Math.max(1, Math.round((result.size || 0) / 1024));
-      showToast('success', `Backup ${result.filename} (${kb} KB) berhasil diunduh.`);
+      const result = await adminApi.downloadBackup(filename, format);
+      showToast('success', `Backup ${result.filename} (${formatByteSize(result.size)}) berhasil diunduh.`);
     } catch (err) {
       if (err.status === 401) {
         setAdmin(null);
@@ -380,6 +395,25 @@ export default function AdminPortalPage() {
       }
     } finally {
       setBackupDownloading('');
+    }
+  };
+
+  const handleCreateAdminUser = async (e) => {
+    e.preventDefault();
+    setNewAdminBusy(true);
+    try {
+      const res = await adminApi.createAdmin({
+        namaLengkap: newAdminForm.namaLengkap.trim(),
+        username: newAdminForm.username.trim(),
+        password: newAdminForm.password,
+      });
+      showToast('success', res?.message || 'Akun admin baru berhasil ditambahkan.');
+      setNewAdminForm({ namaLengkap: '', username: '', password: '' });
+      await loadAllCountsAndTab('security', '', '');
+    } catch (err) {
+      showToast('error', err.message || 'Gagal menambahkan akun admin.');
+    } finally {
+      setNewAdminBusy(false);
     }
   };
 
@@ -394,7 +428,7 @@ export default function AdminPortalPage() {
     setEditingId(null);
   };
 
-  const switchTab = (nextTab) => {
+  const switchTab = (nextTab, event) => {
     setActiveTab(nextTab);
     setSearchText('');
     setSubOpdFilter('');
@@ -403,6 +437,7 @@ export default function AdminPortalPage() {
     setEditingId(null);
     setConfirmDeleteId(null);
     setPage(1);
+    event?.currentTarget?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   };
 
   const openCreateForm = () => {
@@ -710,105 +745,38 @@ export default function AdminPortalPage() {
 
   if (checkingAuth) {
     return (
-      <div className="adm-shell">
-        <div className="adm-login-wrap">
-          <div className="adm-login-card">
-            <p className="adm-login-sub">Memeriksa sesi keamanan...</p>
+      <div className="adm-auth-shell">
+        <div className="adm-auth-stage">
+          <div className="adm-auth-body">
+            <div className="adm-auth-card adm-auth-checking">
+              Memeriksa sesi keamanan...
+            </div>
           </div>
         </div>
       </div>
     );
   }
 
-  // 
-  // TAMPILAN LOGIN ADMIN
-  // 
+  //
+  // TAMPILAN LOGIN & DAFTAR ADMIN
+  //
   if (!admin) {
     return (
-      <div className="adm-shell">
-        <div className="adm-login-wrap">
-          <div className="adm-login-card">
-            <div className="adm-login-brand">
-              <div className="adm-login-logo">
-                <img src="/assets/logo-diskominfo-mark.png" alt="Logo Diskominfo" />
-              </div>
-              <div>
-                <h1 className="adm-login-title">Portal Kelola Data</h1>
-                <p className="adm-login-sub">Akses Terbatas · Diskominfo Kab. Purwakarta</p>
-              </div>
-            </div>
-
-            {loginError && (
-              <div className="adm-alert is-error" role="alert">
-                {loginError}
-              </div>
-            )}
-
-            <form className="adm-form" onSubmit={handleLogin}>
-              <div className="adm-field">
-                <label htmlFor="adm-user">Username Administrator</label>
-                <input
-                  id="adm-user"
-                  type="text"
-                  className="adm-input"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                  placeholder="Masukkan username"
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className="adm-field">
-                <label htmlFor="adm-pass">Password</label>
-                <div className="adm-pw-wrap">
-                  <input
-                    id="adm-pass"
-                    type={showPw ? 'text' : 'password'}
-                    className="adm-input"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    placeholder="Masukkan password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="adm-pw-toggle"
-                    onClick={() => setShowPw((v) => !v)}
-                  >
-                    {showPw ? 'Tutup' : 'Lihat'}
-                  </button>
-                </div>
-              </div>
-
-              {requireTotp && (
-                <div className="adm-field">
-                  <label htmlFor="adm-totp">Kode Verifikasi 2FA (6 Digit Authenticator)</label>
-                  <input
-                    id="adm-totp"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    className="adm-input"
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    required
-                    autoFocus
-                  />
-                </div>
-              )}
-
-              <button type="submit" className="btn-pill-dark btn-full" disabled={loginBusy}>
-                {loginBusy ? 'Memverifikasi...' : 'Masuk ke Panel Kelola'}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
+      <AdminAuthStage
+        username={username}
+        setUsername={setUsername}
+        password={password}
+        setPassword={setPassword}
+        totpCode={totpCode}
+        setTotpCode={setTotpCode}
+        requireTotp={requireTotp}
+        showPw={showPw}
+        setShowPw={setShowPw}
+        loginBusy={loginBusy}
+        loginError={loginError}
+        onLoginSubmit={handleLogin}
+        onRegisterSubmit={(payload) => adminApi.register(payload)}
+      />
     );
   }
 
@@ -822,7 +790,7 @@ export default function AdminPortalPage() {
             <div className="adm-login-logo">
               <img src="/assets/logo-diskominfo-mark.png" alt="Logo Diskominfo" />
             </div>
-            <div>
+            <div className="adm-topbar-text">
               <h1 className="adm-topbar-title">Panel Kelola Dashboard Purwakarta</h1>
               <p className="adm-topbar-sub">
                 Perubahan data langsung tampil secara real-time di dashboard publik
@@ -831,16 +799,20 @@ export default function AdminPortalPage() {
           </div>
 
           <div className="adm-topbar-right">
-            <span className="adm-user-pill">
+            <span className="adm-user-pill" title={`${admin.namaLengkap} (${admin.username})`}>
               <span className="badge-dot is-dot-green" />
-              {admin.namaLengkap} ({admin.username})
+              <span className="adm-user-pill-text">
+                {admin.namaLengkap} ({admin.username})
+              </span>
             </span>
-            <a href="/" target="_blank" rel="noopener noreferrer" className="btn-soft btn-sm" style={{ textDecoration: 'none' }}>
-              Lihat Website Publik ↗
-            </a>
-            <button type="button" className="adm-btn-danger" onClick={handleLogout}>
-              Keluar
-            </button>
+            <div className="adm-topbar-btns">
+              <a href="/" target="_blank" rel="noopener noreferrer" className="btn-soft btn-sm adm-public-link">
+                Website Publik ↗
+              </a>
+              <button type="button" className="adm-btn-danger" onClick={handleLogout}>
+                Keluar
+              </button>
+            </div>
           </div>
         </header>
 
@@ -849,7 +821,7 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'master' ? 'is-active' : ''}`}
-            onClick={() => switchTab('master')}
+            onClick={(e) => switchTab('master', e)}
           >
             Data Master
             {masterRows.length > 0 && <span className="adm-tab-count">{masterRows.length}</span>}
@@ -857,7 +829,7 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'subdomains' ? 'is-active' : ''}`}
-            onClick={() => switchTab('subdomains')}
+            onClick={(e) => switchTab('subdomains', e)}
           >
             Subdomain & Website
             {subRows.length > 0 && <span className="adm-tab-count">{subRows.length}</span>}
@@ -865,7 +837,7 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'opd' ? 'is-active' : ''}`}
-            onClick={() => switchTab('opd')}
+            onClick={(e) => switchTab('opd', e)}
           >
             Dinas / Instansi (OPD)
             {opdRows.length > 0 && <span className="adm-tab-count">{opdRows.length}</span>}
@@ -873,7 +845,7 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'katalog' ? 'is-active' : ''}`}
-            onClick={() => switchTab('katalog')}
+            onClick={(e) => switchTab('katalog', e)}
           >
             Katalog Aplikasi
             {katRows.length > 0 && <span className="adm-tab-count">{katRows.length}</span>}
@@ -881,7 +853,7 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'desa' ? 'is-active' : ''}`}
-            onClick={() => switchTab('desa')}
+            onClick={(e) => switchTab('desa', e)}
           >
             Domain Desa.id
             {desaRows.length > 0 && <span className="adm-tab-count">{desaRows.length}</span>}
@@ -889,14 +861,14 @@ export default function AdminPortalPage() {
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'backup' ? 'is-active' : ''}`}
-            onClick={() => switchTab('backup')}
+            onClick={(e) => switchTab('backup', e)}
           >
             Backup DB
           </button>
           <button
             type="button"
             className={`adm-tab-btn ${activeTab === 'security' ? 'is-active' : ''}`}
-            onClick={() => switchTab('security')}
+            onClick={(e) => switchTab('security', e)}
           >
             Keamanan & Audit Log
           </button>
@@ -913,7 +885,7 @@ export default function AdminPortalPage() {
           <section className="bento-card">
             {/* Toolbar Pencarian & Tombol Tambah */}
             <div className="adm-toolbar">
-              <div style={{ display: 'flex', gap: '0.6rem', flex: 1, flexWrap: 'wrap' }}>
+              <div className="adm-toolbar-filters">
                 <input
                   type="search"
                   className="adm-input adm-search-box"
@@ -1009,7 +981,7 @@ export default function AdminPortalPage() {
                 {/* Form fields spesifik per tab */}
                 {activeTab === 'master' && (
                   <div className="adm-grid-3">
-                    <div className="adm-field" style={{ gridColumn: 'span 2' }}>
+                    <div className="adm-field adm-span-2">
                       <label>Nama Instansi / Unit *</label>
                       <input
                         className="adm-input"
@@ -1063,7 +1035,7 @@ export default function AdminPortalPage() {
                         placeholder="Otomatis di akhir"
                       />
                     </div>
-                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                    <div className="adm-field adm-span-full">
                       <label>Alamat Domain / Website (opsional)</label>
                       <input
                         className="adm-input"
@@ -1105,7 +1077,7 @@ export default function AdminPortalPage() {
                         placeholder="Pilih kategori instansi"
                       />
                     </div>
-                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                    <div className="adm-field adm-span-full">
                       <label>Alamat Kantor</label>
                       <input
                         className="adm-input"
@@ -1120,7 +1092,7 @@ export default function AdminPortalPage() {
                 {activeTab === 'subdomains' && (
                   <>
                     <div className="adm-grid-3">
-                      <div className="adm-field" style={{ gridColumn: 'span 2' }}>
+                      <div className="adm-field adm-span-2">
                         <label>Dinas / Instansi (OPD) *</label>
                         <CustomSelect
                           required={true}
@@ -1555,7 +1527,7 @@ export default function AdminPortalPage() {
             </div>
 
             {currentList.length > 0 && (
-              <div className="tbl-footer" style={{ marginTop: '0.5rem' }}>
+              <div className="tbl-footer adm-pager-foot">
                 <span className="tbl-range">
                   Menampilkan <strong>{startIdx + 1}–{Math.min(startIdx + pagedRows.length, currentList.length)}</strong> dari{' '}
                   <strong>{currentList.length}</strong> data
@@ -1594,45 +1566,43 @@ export default function AdminPortalPage() {
                 <div>
                   <h2 className="card-title">Unduh Backup Database</h2>
                   <p className="card-hint">
-                    Hasil backup berformat terkompresi <strong>.sql.gz</strong> (UTF-8) siap restore ke MySQL kapan saja
+                    Hasil backup terverifikasi berformat <strong>.sql.gz</strong> (kompresi) atau <strong>.sql</strong> (teks polos UTF-8) siap restore ke MySQL
                   </p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: '14px',
-                    padding: '0.95rem 1.05rem',
-                    display: 'grid',
-                    gap: '0.45rem',
-                    fontSize: '0.86rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Jadwal Backup Otomatis Server</span>
+              <div className="adm-backup-body">
+                <div className="adm-backup-meta">
+                  <div className="adm-backup-row">
+                    <span className="adm-backup-label">Jadwal Backup Otomatis Server</span>
                     <strong>{backupInfo.schedule}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Ekspresi Cron</span>
+                  <div className="adm-backup-row">
+                    <span className="adm-backup-label">Ekspresi Cron</span>
                     <code className="tbl-mono">{backupInfo.cron}</code>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Masa Simpan Arsip</span>
+                  <div className="adm-backup-row">
+                    <span className="adm-backup-label">Masa Simpan Arsip</span>
                     <strong>{backupInfo.retentionDays} hari terakhir</strong>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <div className="adm-backup-actions">
                   <button
                     type="button"
                     className="btn-pill-dark btn-sm"
                     disabled={Boolean(backupDownloading)}
-                    onClick={() => handleDownloadBackup('')}
+                    onClick={() => handleDownloadBackup('', 'gz')}
                   >
-                    {backupDownloading === '__live__' ? 'Menyiapkan Backup...' : 'Unduh Backup Live Sekarang (.sql.gz)'}
+                    {backupDownloading === '__live_gz__' ? 'Menyiapkan .sql.gz...' : 'Unduh Backup Live (.sql.gz)'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-soft btn-sm"
+                    disabled={Boolean(backupDownloading)}
+                    onClick={() => handleDownloadBackup('', 'sql')}
+                  >
+                    {backupDownloading === '__live_sql__' ? 'Menyiapkan .sql...' : 'Unduh SQL Polos (.sql)'}
                   </button>
                   <button
                     type="button"
@@ -1644,8 +1614,8 @@ export default function AdminPortalPage() {
                   </button>
                 </div>
 
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                  Catatan: setiap pengunduhan backup dicatat otomatis di <strong>Audit Log</strong>. Tabel sesi aktif dan rate-limit tidak disertakan demi keamanan.
+                <p className="adm-backup-note">
+                  Catatan: setiap pengunduhan backup dicatat otomatis di <strong>Audit Log</strong> dan divalidasi ukuran serta header gzip sebelum disimpan agar tidak pernah menghasilkan file 0 KB.
                 </p>
               </div>
             </article>
@@ -1661,41 +1631,45 @@ export default function AdminPortalPage() {
               </div>
 
               {backupInfo.files.length === 0 ? (
-                <div className="panel-empty" style={{ padding: '1.5rem 1rem' }}>
-                  Belum ada file arsip terjadwal di direktori server. Anda tetap dapat mengunduh snapshot terbaru kapan saja melalui tombol <strong>Unduh Backup Live Sekarang</strong> di samping.
+                <div className="panel-empty adm-backup-empty">
+                  Belum ada file arsip terjadwal di direktori server. Anda tetap dapat mengunduh snapshot terbaru kapan saja melalui tombol <strong>Unduh Backup Live</strong> di samping.
                 </div>
               ) : (
                 <div className="adm-table-wrap">
-                  <table className="adm-table" style={{ minWidth: '480px' }}>
+                  <table className="adm-table is-compact">
                     <thead>
                       <tr>
                         <th>Nama File</th>
                         <th>Ukuran</th>
                         <th>Waktu</th>
-                        <th style={{ textAlign: 'right' }}>Aksi</th>
+                        <th className="adm-text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody>
                       {backupInfo.files.map((file) => {
-                        const sizeLabel =
-                          file.sizeBytes >= 1024 * 1024
-                            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
-                            : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`;
+                        const isCorrupt = file.isValid === false || Number(file.sizeBytes || 0) < 64;
                         return (
                           <tr key={file.name}>
                             <td className="tbl-mono">{file.name}</td>
-                            <td>{sizeLabel}</td>
+                            <td>
+                              {isCorrupt ? (
+                                <span className="badge-soft badge-coral-soft">Rusak ({formatByteSize(file.sizeBytes)})</span>
+                              ) : (
+                                formatByteSize(file.sizeBytes)
+                              )}
+                            </td>
                             <td className="tbl-tiny-text">
                               {file.modifiedAt ? new Date(file.modifiedAt).toLocaleString('id-ID') : '-'}
                             </td>
-                            <td style={{ textAlign: 'right' }}>
+                            <td className="adm-text-right">
                               <button
                                 type="button"
                                 className="btn-soft btn-sm"
-                                disabled={Boolean(backupDownloading)}
+                                disabled={isCorrupt || Boolean(backupDownloading)}
                                 onClick={() => handleDownloadBackup(file.name)}
+                                title={isCorrupt ? 'Arsip kosong/rusak — gunakan Unduh Backup Live' : 'Unduh arsip'}
                               >
-                                {backupDownloading === file.name ? 'Mengunduh...' : 'Unduh'}
+                                {backupDownloading === file.name ? 'Mengunduh...' : isCorrupt ? 'Tidak Valid' : 'Unduh'}
                               </button>
                             </td>
                           </tr>
@@ -1726,6 +1700,7 @@ export default function AdminPortalPage() {
                   <input
                     type="password"
                     className="adm-input"
+                    autoComplete="current-password"
                     required
                     value={pwForm.currentPassword}
                     onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
@@ -1736,6 +1711,7 @@ export default function AdminPortalPage() {
                   <input
                     type="password"
                     className="adm-input"
+                    autoComplete="new-password"
                     required
                     value={pwForm.newPassword}
                     onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
@@ -1746,6 +1722,7 @@ export default function AdminPortalPage() {
                   <input
                     type="password"
                     className="adm-input"
+                    autoComplete="new-password"
                     required
                     value={pwForm.confirmPassword}
                     onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
@@ -1756,15 +1733,15 @@ export default function AdminPortalPage() {
                 </button>
               </form>
 
-              <div className="adm-section-divider" style={{ marginTop: '1.5rem' }}>
+              <div className="adm-section-divider">
                 Verifikasi 2 Langkah (2FA Authenticator) &amp; Manajemen Sesi
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+              <div className="adm-sec-stack">
+                <div className="adm-sec-row">
+                  <span className="adm-sec-status">
                     Status 2FA:{' '}
-                    <strong style={{ color: admin.totpEnabled ? '#126240' : '#4b5563' }}>
+                    <strong className={admin.totpEnabled ? 'is-on' : 'is-off'}>
                       {admin.totpEnabled ? 'Terpasang (TOTP Aktif)' : 'Belum Diaktifkan'}
                     </strong>
                   </span>
@@ -1776,7 +1753,7 @@ export default function AdminPortalPage() {
                 </div>
 
                 {totpSetup && !admin.totpEnabled && (
-                  <form className="adm-form" onSubmit={handleEnableTotp} style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '14px', border: '1px solid var(--border-subtle)' }}>
+                  <form className="adm-form adm-totp-box" onSubmit={handleEnableTotp}>
                     <div className="adm-field">
                       <label>Kunci Rahasia Authenticator (Google Authenticator / Authy)</label>
                       <input className="adm-input tbl-mono" readOnly value={totpSetup.secret} />
@@ -1793,7 +1770,7 @@ export default function AdminPortalPage() {
                         placeholder="6 digit angka"
                       />
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <div className="adm-totp-actions">
                       <button type="submit" className="btn-pill-dark btn-sm" disabled={totpBusy}>
                         Verifikasi &amp; Pasang 2FA
                       </button>
@@ -1805,8 +1782,8 @@ export default function AdminPortalPage() {
                 )}
 
                 {admin.totpEnabled && (
-                  <form className="adm-form" onSubmit={handleDisableTotp} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                    <div className="adm-field" style={{ flex: 1, minWidth: '200px' }}>
+                  <form className="adm-inline-form" onSubmit={handleDisableTotp}>
+                    <div className="adm-field">
                       <label>Konfirmasi Password untuk Nonaktifkan 2FA</label>
                       <input
                         type="password"
@@ -1823,8 +1800,8 @@ export default function AdminPortalPage() {
                   </form>
                 )}
 
-                <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <div className="adm-session-bar">
+                  <span className="adm-session-hint">
                     Cabut seluruh sesi login di browser &amp; perangkat lain
                   </span>
                   <button type="button" className="adm-btn-danger" onClick={handleLogoutAll}>
@@ -1832,6 +1809,68 @@ export default function AdminPortalPage() {
                   </button>
                 </div>
               </div>
+
+              {admin.role === 'superadmin' && (
+                <>
+                  <div className="adm-section-divider">
+                    Tambah Akun Admin Rekan Tim (Khusus Superadmin)
+                  </div>
+
+                  <form className="adm-form" onSubmit={handleCreateAdminUser}>
+                    <div className="adm-field">
+                      <label>Nama Lengkap</label>
+                      <input
+                        type="text"
+                        className="adm-input"
+                        required
+                        value={newAdminForm.namaLengkap}
+                        onChange={(e) => setNewAdminForm((p) => ({ ...p, namaLengkap: e.target.value }))}
+                        placeholder="Mis. Budi Santoso (Staf Diskominfo)"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Email atau Username Login</label>
+                      <input
+                        type="text"
+                        className="adm-input"
+                        required
+                        value={newAdminForm.username}
+                        onChange={(e) => setNewAdminForm((p) => ({ ...p, username: e.target.value }))}
+                        placeholder="Mis. budi@purwakartakab.go.id"
+                      />
+                    </div>
+                    <div className="adm-field">
+                      <label>Password Awal (min. 10 karakter + huruf besar, kecil, angka, simbol)</label>
+                      <input
+                        type="password"
+                        className="adm-input"
+                        autoComplete="new-password"
+                        required
+                        value={newAdminForm.password}
+                        onChange={(e) => setNewAdminForm((p) => ({ ...p, password: e.target.value }))}
+                        placeholder="Contoh: PwkTim#2026Baru"
+                      />
+                    </div>
+                    <button type="submit" className="btn-pill-dark btn-sm" disabled={newAdminBusy}>
+                      {newAdminBusy ? 'Menambahkan...' : '+ Tambah Akun Admin'}
+                    </button>
+                  </form>
+
+                  {adminUsers.length > 0 && (
+                    <div className="adm-admin-list">
+                      {adminUsers.map((u) => (
+                        <div key={u.id} className="adm-admin-item">
+                          <div className="adm-admin-item-meta">
+                            <strong>{u.namaLengkap}</strong>
+                            <span className="tbl-mono">{u.username}</span>
+                          </div>
+                          <span className="badge-soft">{u.role}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </article>
 
             <article className="bento-card">
@@ -1843,7 +1882,7 @@ export default function AdminPortalPage() {
               </div>
 
               <div className="adm-table-wrap">
-                <table className="adm-table" style={{ minWidth: '580px' }}>
+                <table className="adm-table is-compact">
                   <thead>
                     <tr>
                       <th>Waktu</th>

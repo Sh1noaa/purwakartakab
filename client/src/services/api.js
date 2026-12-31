@@ -68,6 +68,9 @@ async function adminFetchJson(path, { method = 'GET', body, signal } = {}) {
   return data;
 }
 
+let activeDownloadUrl = null;
+let activeDownloadTimer = null;
+
 async function adminDownloadBlob(path, body = {}) {
   const headers = {
     'X-Requested-With': 'XMLHttpRequest',
@@ -96,20 +99,55 @@ async function adminDownloadBlob(path, body = {}) {
     throw err;
   }
 
-  const blob = await res.blob();
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('application/json') || contentType.includes('text/html')) {
+    throw new Error('Respon server bukan file backup valid. Silakan muat ulang halaman dan coba lagi.');
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes.byteLength < 64) {
+    throw new Error(`File backup kosong (${bytes.byteLength} byte). Periksa koneksi database server.`);
+  }
+
   const cd = res.headers.get('content-disposition') || '';
   const match = cd.match(/filename="?([^";\r\n]+)"?/i);
-  const filename = match?.[1] || 'dashboard_purwakarta_backup.sql.gz';
+  const fallbackName = body?.format === 'sql' ? 'dashboard_purwakarta_backup.sql' : 'dashboard_purwakarta_backup.sql.gz';
+  const filename = match?.[1] || fallbackName;
 
+  if (filename.endsWith('.gz') && (bytes[0] !== 0x1f || bytes[1] !== 0x8b)) {
+    throw new Error('Format file arsip .sql.gz tidak valid atau korup.');
+  }
+
+  if (activeDownloadTimer) {
+    window.clearTimeout(activeDownloadTimer);
+    activeDownloadTimer = null;
+  }
+  if (activeDownloadUrl) {
+    window.URL.revokeObjectURL(activeDownloadUrl);
+    activeDownloadUrl = null;
+  }
+
+  const blob = new Blob([bytes], { type: 'application/octet-stream' });
   const url = window.URL.createObjectURL(blob);
+  activeDownloadUrl = url;
+
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  window.setTimeout(() => window.URL.revokeObjectURL(url), 1500);
-  return { filename, size: blob.size };
+  window.setTimeout(() => a.remove(), 250);
+  // Tahan URL blob 5 menit agar dialog "Keep / Simpan" browser HTTP LAN tidak memotong file menjadi 0 KB
+  activeDownloadTimer = window.setTimeout(() => {
+    if (activeDownloadUrl === url) {
+      window.URL.revokeObjectURL(url);
+      activeDownloadUrl = null;
+    }
+  }, 5 * 60 * 1000);
+
+  return { filename, size: bytes.byteLength };
 }
 
 export function getHealth(signal) {
@@ -244,6 +282,17 @@ export const adminApi = {
       method: 'POST',
       body: totpCode ? { username, password, totpCode } : { username, password },
     }),
+  register: ({ namaLengkap, username, password, inviteCode }) =>
+    adminFetchJson('/auth/register', {
+      method: 'POST',
+      body: { namaLengkap, username, password, inviteCode },
+    }),
+  listAdmins: () => adminFetchJson('/admins'),
+  createAdmin: ({ namaLengkap, username, password }) =>
+    adminFetchJson('/admins', {
+      method: 'POST',
+      body: { namaLengkap, username, password },
+    }),
   logout: () => adminFetchJson('/auth/logout', { method: 'POST' }),
   logoutAll: () => adminFetchJson('/auth/logout-all', { method: 'POST' }),
   changePassword: (currentPassword, newPassword) =>
@@ -253,8 +302,11 @@ export const adminApi = {
   disableTotp: (password) => adminFetchJson('/auth/2fa/disable', { method: 'POST', body: { password } }),
   getAuditLogs: (limit = 40) => adminFetchJson(`/audit-logs?limit=${limit}`),
   listBackups: () => adminFetchJson('/backup/list'),
-  downloadBackup: (filename = '') =>
-    adminDownloadBlob('/backup/download', filename ? { filename } : {}),
+  downloadBackup: (filename = '', format = 'gz') =>
+    adminDownloadBlob(
+      '/backup/download',
+      filename ? { filename } : { format }
+    ),
 
   listOpd: (search = '') =>
     adminFetchJson(`/opd${search ? `?search=${encodeURIComponent(search)}` : ''}`),
