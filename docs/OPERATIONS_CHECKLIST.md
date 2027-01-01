@@ -8,3 +8,4 @@
 - Cek sisa ruang penyimpanan server Debian dengan `df -h`.
 - Cek penggunaan RAM dan swap dengan `free -h`.
 - Pantau CPU dan RAM per container dengan `docker stats --no-stream`.
+- Pastikan halaman publik (`/`) merespons HTTP 200 tanpa error konsol.
