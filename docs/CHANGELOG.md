@@ -35,3 +35,4 @@
 
 ## Backup, CI/CD & Deployment
 - Skrip backup otomatis per 3 hari memverifikasi CREATE TABLE dan gzip -t sebelum simpan.
+- Unduhan live .sql.gz dan .sql via JSON base64 mencegah pemotongan 0 byte oleh ekstensi browser.
