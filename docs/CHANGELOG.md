@@ -3,3 +3,4 @@
 ## Core Platform
 - Frontend dibangun dengan React 18, Vite 6, dan Recharts.
 - Backend REST API memakai Express 4 dengan connection pool mysql2/promise.
+- Skema database 8 tabel inti memakai charset utf8mb4_unicode_ci.
