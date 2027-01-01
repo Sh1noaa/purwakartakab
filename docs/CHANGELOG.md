@@ -27,3 +27,4 @@
 
 ## Keamanan & Audit
 - Password admin di-hash dengan scrypt + salt 16-byte dan validasi kekuatan minimal 10 karakter.
+- Cookie sesi HttpOnly + SameSite=Strict dengan flag Secure adaptif pada koneksi HTTPS.
