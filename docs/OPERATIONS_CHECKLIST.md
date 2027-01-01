@@ -13,3 +13,4 @@
 - Verifikasi IP LAN server Debian dengan `hostname -I` setelah pergantian jaringan.
 
 ## 2. Backup & Pemulihan
+- Pastikan arsip `.sql.gz` terbaru berukuran normal (~24–30 KB, bukan 0 KB).
