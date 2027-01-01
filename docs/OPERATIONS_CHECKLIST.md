@@ -7,3 +7,4 @@
 - Pantau peringatan MySQL lewat `docker compose logs --tail=50 db`.
 - Cek sisa ruang penyimpanan server Debian dengan `df -h`.
 - Cek penggunaan RAM dan swap dengan `free -h`.
+- Pantau CPU dan RAM per container dengan `docker stats --no-stream`.
