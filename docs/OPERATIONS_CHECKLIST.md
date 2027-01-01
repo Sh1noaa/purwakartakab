@@ -38,3 +38,4 @@
 - Tarik kode terbaru di Debian dengan `cd ~/monitoring-domain && git pull origin main`.
 - Rebuild hanya container aplikasi tanpa mengganggu DB: `docker compose up -d --build app`.
 - Bersihkan cache build Docker lama secara berkala dengan `docker builder prune -f`.
+- Jalankan `npm test` di folder `server/` sebelum push perubahan backend.
