@@ -3,3 +3,4 @@
 ## 1. Pengecekan Harian
 - Cek status API dan koneksi MySQL via `curl http://127.0.0.1:5000/api/health`.
 - Pastikan kedua container (`pwk-dashboard-app`, `pwk-mysql`) berstatus `Up (healthy)` dengan `docker compose ps`.
+- Pantau error aplikasi lewat `docker compose logs --tail=50 app`.
