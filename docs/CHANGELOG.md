@@ -19,3 +19,4 @@
 
 ## Portal Kelola Internal
 - Rute panel admin tersembunyi (/gerbang-kelola-pwk) dilindungi meta noindex/nofollow.
+- Halaman login admin memakai tata letak editorial dengan ilustrasi vektor biru Diskominfo.
