@@ -22,3 +22,4 @@
 - Halaman login admin memakai tata letak editorial dengan ilustrasi vektor biru Diskominfo.
 - Workspace admin menggunakan sidebar biru melengkung dan kartu folder Akses Cepat.
 - Navigasi admin mobile dan opsi baris memakai dropdown tanpa geser horizontal.
+- CRUD penuh tersedia untuk Data Master, OPD, Subdomain, Katalog Aplikasi, dan Desa.id.
