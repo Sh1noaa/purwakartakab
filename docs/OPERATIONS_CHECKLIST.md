@@ -17,3 +17,4 @@
 - Uji integritas arsip backup berkala menggunakan `gzip -t <file>.sql.gz`.
 - Simpan salinan arsip migrasi/backup di media eksternal di luar disk server.
 - Uji tombol **Unduh `.sql.gz`** dan **Unduh `.sql`** di tab Backup DB panel admin.
+- Dokumentasikan hasil uji restore via `scripts/restore-db.sh` secara berkala.
