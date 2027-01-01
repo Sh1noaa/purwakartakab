@@ -36,3 +36,4 @@
 
 ## 4. Update & Deployment
 - Tarik kode terbaru di Debian dengan `cd ~/monitoring-domain && git pull origin main`.
+- Rebuild hanya container aplikasi tanpa mengganggu DB: `docker compose up -d --build app`.
