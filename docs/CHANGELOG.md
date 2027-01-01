@@ -24,3 +24,5 @@
 - Navigasi admin mobile dan opsi baris memakai dropdown tanpa geser horizontal.
 - CRUD penuh tersedia untuk Data Master, OPD, Subdomain, Katalog Aplikasi, dan Desa.id.
 - Superadmin dapat melihat dan menambahkan akun admin rekan tim di tab Keamanan.
+
+## Keamanan & Audit
