@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /gerbang-kelola-pwk
+Disallow: /api/kelola-pwk
