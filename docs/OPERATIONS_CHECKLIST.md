@@ -20,3 +20,4 @@
 - Dokumentasikan hasil uji restore via `scripts/restore-db.sh` secara berkala.
 - Pastikan rotasi arsip lama (`RETENTION_DAYS=30`) berjalan agar disk tidak penuh.
 - Pastikan file `.env` dan backup DB berizin `chmod 600` (hanya pemilik).
+- Verifikasi jumlah baris inti (`master_instansi`, `subdomains`, `katalog_aplikasi`, `desa_domains`, `admin_users`) pasca-restore.
