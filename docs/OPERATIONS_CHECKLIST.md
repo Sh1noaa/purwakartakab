@@ -40,3 +40,4 @@
 - Bersihkan cache build Docker lama secara berkala dengan `docker builder prune -f`.
 - Jalankan `npm test` di folder `server/` sebelum push perubahan backend.
 - Jalankan `npm run build` di folder `client/` sebelum push perubahan frontend.
+- Push perubahan ke branch `pkl-dashboard` lalu merge ke `main` di GitLab Diskominfo.
