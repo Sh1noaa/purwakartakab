@@ -35,3 +35,4 @@
 - Jika perangkat admin hilang, gunakan tombol **Keluar Semua** di tab Keamanan untuk mencabut seluruh sesi.
 
 ## 4. Update & Deployment
+- Tarik kode terbaru di Debian dengan `cd ~/monitoring-domain && git pull origin main`.
