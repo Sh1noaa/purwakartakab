@@ -10,3 +10,4 @@
 - Pantau CPU dan RAM per container dengan `docker stats --no-stream`.
 - Pastikan halaman publik (`/`) merespons HTTP 200 tanpa error konsol.
 - Pastikan rute admin (`/gerbang-kelola-pwk`) dapat diakses dan header `noindex` aktif.
+- Verifikasi IP LAN server Debian dengan `hostname -I` setelah pergantian jaringan.
