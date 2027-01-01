@@ -29,3 +29,4 @@
 - Aktifkan 2FA (Authenticator) pada akun `superadmin` untuk proteksi tambahan.
 - Ganti password admin secara berkala menggunakan minimal 10 karakter kombinasi kuat.
 - Saat naik ke domain HTTPS Diskominfo, set `TRUST_PROXY=1` di `.env` dan pasang Nginx + Certbot.
+- Cookie sesi otomatis menambahkan flag `Secure` ketika traffic datang melalui HTTPS.
