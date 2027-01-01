@@ -33,3 +33,5 @@
 - Pastikan `CLIENT_ORIGIN` hanya berisi domain/IP resmi yang diizinkan mengakses API.
 - Jangan pernah commit `.env`, `server/.env`, token PAT, atau dump `.sql.gz` ke Git publik.
 - Jika perangkat admin hilang, gunakan tombol **Keluar Semua** di tab Keamanan untuk mencabut seluruh sesi.
+
+## 4. Update & Deployment
