@@ -44,3 +44,4 @@
 - Pastikan Debian tetap di target `multi-user.target` agar RAM hemat tanpa GUI.
 
 ## 5. Troubleshooting Cepat
+- Jika `/api/health` mengembalikan `unavailable`, cek status `pwk-mysql` dan kecocokan `DB_PASSWORD` di `.env`.
