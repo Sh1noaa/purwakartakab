@@ -23,3 +23,4 @@
 - Verifikasi jumlah baris inti (`master_instansi`, `subdomains`, `katalog_aplikasi`, `desa_domains`, `admin_users`) pasca-restore.
 
 ## 3. Keamanan & Akses
+- Jalankan `sudo apt update && sudo apt upgrade -y` secara berkala di Debian Stable.
