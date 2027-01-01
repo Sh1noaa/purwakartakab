@@ -32,3 +32,5 @@
 - Rate limiter persisten MySQL membatasi abuse API dan percobaan login gagal.
 - Dukungan verifikasi 2 langkah (TOTP RFC 6238) terenkripsi AES-256-GCM.
 - Header keamanan CSP Level 3, X-Frame-Options DENY, dan pemblokiran path sensitif.
+
+## Backup, CI/CD & Deployment
