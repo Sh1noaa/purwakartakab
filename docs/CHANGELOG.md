@@ -10,3 +10,4 @@
 - Halaman Data Master mencakup OPD, Kecamatan, Kelurahan, Desa, dan Puskesmas.
 - Spotlight Data Master menggunakan transisi halus dan popover direktori terkait.
 - Halaman Data Subdomain menampilkan ringkasan KPI, grafik batang, dan filter multi-OPD.
+- Halaman Katalog Aplikasi mengelompokkan Layanan Publik dan Layanan Administrasi.
