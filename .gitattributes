@@ -1,1 +1,5 @@
 *.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+.editorconfig text eol=lf
+.gitlab-ci.yml text eol=lf
