@@ -15,3 +15,4 @@
 - Pencarian publik mendukung saran koreksi typo Bahasa Indonesia (fuzzy match).
 - Pemetaan logo resmi OPD, Diskominfo, Puskesmas, dan lambang Kab. Purwakarta.
 - Sistem animasi halus menggunakan kurva cubic-bezier(0.16, 1, 0.3, 1) dengan reduced-motion.
+- Navigasi mobile disederhanakan menjadi menu hamburger tanpa bottom bar bertumpuk.
