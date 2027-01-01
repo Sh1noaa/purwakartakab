@@ -12,3 +12,4 @@
 - Halaman Data Subdomain menampilkan ringkasan KPI, grafik batang, dan filter multi-OPD.
 - Halaman Katalog Aplikasi mengelompokkan Layanan Publik dan Layanan Administrasi.
 - Halaman Website Desa.id memetakan 133 domain desa di 17 kecamatan.
+- Pencarian publik mendukung saran koreksi typo Bahasa Indonesia (fuzzy match).
