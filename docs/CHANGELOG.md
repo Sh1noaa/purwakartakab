@@ -5,3 +5,5 @@
 - Backend REST API memakai Express 4 dengan connection pool mysql2/promise.
 - Skema database 8 tabel inti memakai charset utf8mb4_unicode_ci.
 - Inisialisasi tabel dan kolom tambahan berjalan idempoten saat server start.
+
+## Direktori Publik
