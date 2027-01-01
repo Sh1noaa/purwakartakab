@@ -5,3 +5,4 @@
 - Pastikan kedua container (`pwk-dashboard-app`, `pwk-mysql`) berstatus `Up (healthy)` dengan `docker compose ps`.
 - Pantau error aplikasi lewat `docker compose logs --tail=50 app`.
 - Pantau peringatan MySQL lewat `docker compose logs --tail=50 db`.
+- Cek sisa ruang penyimpanan server Debian dengan `df -h`.
