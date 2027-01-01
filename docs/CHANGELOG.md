@@ -7,3 +7,4 @@
 - Inisialisasi tabel dan kolom tambahan berjalan idempoten saat server start.
 
 ## Direktori Publik
+- Halaman Data Master mencakup OPD, Kecamatan, Kelurahan, Desa, dan Puskesmas.
