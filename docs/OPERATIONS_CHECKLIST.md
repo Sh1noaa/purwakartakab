@@ -14,3 +14,4 @@
 
 ## 2. Backup & Pemulihan
 - Pastikan arsip `.sql.gz` terbaru berukuran normal (~24–30 KB, bukan 0 KB).
+- Uji integritas arsip backup berkala menggunakan `gzip -t <file>.sql.gz`.
