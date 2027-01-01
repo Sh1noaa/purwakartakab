@@ -34,3 +34,4 @@
 - Header keamanan CSP Level 3, X-Frame-Options DENY, dan pemblokiran path sensitif.
 
 ## Backup, CI/CD & Deployment
+- Skrip backup otomatis per 3 hari memverifikasi CREATE TABLE dan gzip -t sebelum simpan.
