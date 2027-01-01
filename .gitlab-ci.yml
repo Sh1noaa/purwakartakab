@@ -25,22 +25,6 @@ server_test:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH
 
-deploy_ubuntu:
-  stage: deploy
-  needs:
-    - client_build
-  script:
-    - |
-      sudo -u adminpwk -H bash -lc '
-        cd /home/adminpwk/monitoring-domain &&
-        git pull origin main &&
-        cd server && (npm ci || npm install) &&
-        cd ../client && (npm ci || npm install) && npm run build &&
-        pm2 restart dashboard-pwk
-      '
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
 client_build:
   stage: build
   needs:
