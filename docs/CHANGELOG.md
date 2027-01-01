@@ -30,3 +30,4 @@
 - Cookie sesi HttpOnly + SameSite=Strict dengan flag Secure adaptif pada koneksi HTTPS.
 - Proteksi CSRF berlapis memverifikasi X-Requested-With, Origin, dan X-CSRF-Token.
 - Rate limiter persisten MySQL membatasi abuse API dan percobaan login gagal.
+- Dukungan verifikasi 2 langkah (TOTP RFC 6238) terenkripsi AES-256-GCM.
