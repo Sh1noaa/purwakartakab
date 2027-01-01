@@ -21,3 +21,4 @@
 - Rute panel admin tersembunyi (/gerbang-kelola-pwk) dilindungi meta noindex/nofollow.
 - Halaman login admin memakai tata letak editorial dengan ilustrasi vektor biru Diskominfo.
 - Workspace admin menggunakan sidebar biru melengkung dan kartu folder Akses Cepat.
+- Navigasi admin mobile dan opsi baris memakai dropdown tanpa geser horizontal.
