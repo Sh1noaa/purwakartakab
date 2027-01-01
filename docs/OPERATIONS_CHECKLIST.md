@@ -26,3 +26,4 @@
 - Jalankan `sudo apt update && sudo apt upgrade -y` secara berkala di Debian Stable.
 - Pastikan layanan SSH aktif (`systemctl status ssh`) dan gunakan password kuat atau SSH key.
 - Tinjau tab **Keamanan → Audit Log** untuk mendeteksi `LOGIN_FAILED` atau `LOGIN_LOCKED`.
+- Aktifkan 2FA (Authenticator) pada akun `superadmin` untuk proteksi tambahan.
