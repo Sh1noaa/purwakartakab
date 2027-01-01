@@ -16,3 +16,4 @@
 - Pastikan arsip `.sql.gz` terbaru berukuran normal (~24–30 KB, bukan 0 KB).
 - Uji integritas arsip backup berkala menggunakan `gzip -t <file>.sql.gz`.
 - Simpan salinan arsip migrasi/backup di media eksternal di luar disk server.
+- Uji tombol **Unduh `.sql.gz`** dan **Unduh `.sql`** di tab Backup DB panel admin.
