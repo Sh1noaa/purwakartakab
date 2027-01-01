@@ -18,3 +18,4 @@
 - Navigasi mobile disederhanakan menjadi menu hamburger tanpa bottom bar bertumpuk.
 
 ## Portal Kelola Internal
+- Rute panel admin tersembunyi (/gerbang-kelola-pwk) dilindungi meta noindex/nofollow.
