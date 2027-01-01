@@ -99,3 +99,12 @@ test('Malformed JSON returns clean 400 without leaking stack trace', async () =>
   assert.equal(body.ok, false);
   assert.equal(typeof body.stack, 'undefined');
 });
+
+test('GET /api/health returns structured JSON status without leaking internal details', async () => {
+  const res = await fetch(`${baseUrl}/api/health`);
+  assert.ok(res.status === 200 || res.status === 503);
+  const body = await res.json();
+  assert.equal(typeof body.ok, 'boolean');
+  assert.ok(body.status === 'healthy' || body.status === 'unavailable');
+  assert.equal(Object.keys(body).length, 2);
+});
