@@ -38,3 +38,4 @@
 - Unduhan live .sql.gz dan .sql via JSON base64 mencegah pemotongan 0 byte oleh ekstensi browser.
 - Multi-stage Dockerfile (node:20-alpine non-root) dan Docker Compose MySQL 8.4.
 - Pipeline GitLab CI menjalankan server test, build Vite, dan deploy otomatis.
+- Server lokal dimigrasi ke Debian 13 Stable (multi-user.target) dengan Docker Compose.
