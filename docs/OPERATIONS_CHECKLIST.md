@@ -39,3 +39,4 @@
 - Rebuild hanya container aplikasi tanpa mengganggu DB: `docker compose up -d --build app`.
 - Bersihkan cache build Docker lama secara berkala dengan `docker builder prune -f`.
 - Jalankan `npm test` di folder `server/` sebelum push perubahan backend.
+- Jalankan `npm run build` di folder `client/` sebelum push perubahan frontend.
