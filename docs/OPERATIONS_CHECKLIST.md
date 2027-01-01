@@ -52,3 +52,4 @@
 - Setelah rebuild frontend, tekan `Ctrl + Shift + R` di browser agar bundle terbaru termuat.
 - Untuk restart bersih tanpa menghapus data DB: `docker compose restart`.
 - Hindari `docker compose down -v` karena flag `-v` menghapus volume `mysql_data`.
+- Simpan log perubahan penting di `docs/CHANGELOG.md` setiap rilis baru.
