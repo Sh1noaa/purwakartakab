@@ -26,3 +26,4 @@
 - Superadmin dapat melihat dan menambahkan akun admin rekan tim di tab Keamanan.
 
 ## Keamanan & Audit
+- Password admin di-hash dengan scrypt + salt 16-byte dan validasi kekuatan minimal 10 karakter.
