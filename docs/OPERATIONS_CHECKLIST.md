@@ -48,3 +48,4 @@
 - Jika login mental kembali ke form di HTTP LAN, pastikan container sudah memakai commit terbaru (`7c7b345+`).
 - Jika akun terkunci karena salah password 5x, tunggu 15 menit atau reset `failed_attempts` di `admin_users`.
 - Jika API menolak origin (`403`), tambahkan URL browser ke variabel `CLIENT_ORIGIN` lalu restart `app`.
+- Jika port `5000` bentrok, ubah `APP_PORT` di `.env` lalu jalankan `docker compose up -d`.
