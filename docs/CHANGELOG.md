@@ -8,3 +8,4 @@
 
 ## Direktori Publik
 - Halaman Data Master mencakup OPD, Kecamatan, Kelurahan, Desa, dan Puskesmas.
+- Spotlight Data Master menggunakan transisi halus dan popover direktori terkait.
