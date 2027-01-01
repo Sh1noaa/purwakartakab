@@ -17,7 +17,7 @@ import {
   decryptSecret,
   generateRandomStrongPassword,
 } from '../src/utils/authCrypto.js';
-import { escapeLike, parseCookies, isOriginAllowed } from '../src/middleware/adminSecurity.js';
+import { escapeLike, parseCookies, isOriginAllowed, setSessionCookie } from '../src/middleware/adminSecurity.js';
 import { findFuzzySuggestions } from '../src/utils/fuzzySuggest.js';
 import { buildSqlBackupPayload, isValidGzipBuffer } from '../src/controllers/adminBackupController.js';
 
@@ -200,4 +200,32 @@ test('Backup SQL/GZIP builder produces valid non-zero archives and rejects empty
   const plain = await buildSqlBackupPayload(mockPool, 'dashboard_purwakarta', { compress: false });
   assert.ok(plain.filename.endsWith('.sql'));
   assert.ok(plain.buffer.toString('utf8').includes('CREATE TABLE `opd_master`'));
+});
+
+test('setSessionCookie sets Secure only on HTTPS requests in production', () => {
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const makeRes = (req) => {
+      const headers = {};
+      return {
+        req,
+        headers,
+        setHeader(k, v) {
+          headers[k] = v;
+        },
+      };
+    };
+
+    const httpRes = makeRes({ secure: false, headers: {} });
+    setSessionCookie(httpRes, 'a'.repeat(64), 'b'.repeat(48));
+    assert.ok(!httpRes.headers['Set-Cookie'].some((c) => c.includes('Secure')));
+
+    const httpsRes = makeRes({ secure: false, headers: { 'x-forwarded-proto': 'https' } });
+    setSessionCookie(httpsRes, 'a'.repeat(64), 'b'.repeat(48));
+    assert.ok(httpsRes.headers['Set-Cookie'].every((c) => c.includes('Secure')));
+  } finally {
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
+  }
 });
